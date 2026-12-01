@@ -815,6 +815,7 @@
       switch (e.k) {
         case 'missile': fx.flash(e.x, e.y, 14); if (v > 0.02) A.missile(mine(e) ? 1 : v); break;
         case 'flare': if (v > 0.02) A.flare(mine(e) ? 1 : v); break;
+        case 'flip': if (mine(e)) A.flip(); break;
         case 'pickup': fx.ring(e.x, e.y, 50); if (mine(e)) A.pickup(); break;
         case 'baseDown': explosion(e.x, e.y - 20, 1.6); A.baseDown(Math.max(0.3, v)); break;
         case 'shot': fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); if (v > 0.02) A.shot(v); break;

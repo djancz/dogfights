@@ -216,9 +216,18 @@
       if (bomber) {
         p.f = Math.cos(p.a) >= 0 ? 1 : -1;
       } else {
-        const wantFlip = inp.flip ||
-          (Math.abs(pitch) < 0.05 && Math.cos(p.a) * p.f < -0.25 && (p.slot < 0 || this.assist));
-        if (wantFlip && p.flipCd <= 0) { p.f = -p.f; p.flipCd = 0.28; }
+        // jak dlouho je náklon puštěný – automatický převrat hráče až po chvíli,
+        // aby krátké puštění klávesy uprostřed přemetu nezměnilo smysl ovládání
+        if (Math.abs(pitch) < 0.05) p.relT = (p.relT || 0) + dt; else p.relT = 0;
+        const inverted = Math.cos(p.a) * p.f;
+        let autoFlip;
+        if (p.slot < 0) autoFlip = Math.abs(pitch) < 0.05 && inverted < -0.25; // boti jako dřív
+        else autoFlip = this.assist && p.relT >= 0.4 && inverted < -0.5; // hráč: puštěno ≥ 0,4 s a zhruba vodorovně vzhůru nohama
+        const wantFlip = inp.flip || autoFlip;
+        if (wantFlip && p.flipCd <= 0) {
+          p.f = -p.f; p.flipCd = 0.28;
+          if (p.slot >= 0) this.event('flip', p.x, p.y, 1, { slot: p.slot, auto: !inp.flip });
+        }
       }
       p.fs += (p.f - p.fs) * Math.min(1, dt * 14);
 

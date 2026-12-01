@@ -111,7 +111,7 @@
         <tr><td>Pauza / zvuk</td><td colspan="3"><kbd>Esc</kbd> / <kbd>M</kbd></td></tr>
       </table>
       <p class="sub"><b>Gamepad:</b> levá páčka náklon · RT/LT plyn · A střelba · X bomba · B raketa · Y světlice · LB převrátit · RB přídavné spalování · Start pauza</p>
-      <p class="sub">Raketa se navede jen na zamčený cíl – držte nepřítele v zaměřovači, dokud rámeček nezčervená.<br>Když na vás letí raketa, vypusťte světlice a prudce zatočte. Bedny na padáku opraví letoun nebo doplní munici.<br>Letoun se po otočení hlavou dolů sám převrátí, když pustíte náklon. Při nízké rychlosti se letoun zhoupne (pád) –<br>přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.</p>
+      <p class="sub">Raketa se navede jen na zamčený cíl – držte nepřítele v zaměřovači, dokud rámeček nezčervená.<br>Když na vás letí raketa, vypusťte světlice a prudce zatočte. Bedny na padáku opraví letoun nebo doplní munici.<br>Když letíte vzhůru nohama a na chvíli pustíte náklon, letoun se sám převrátí (krátké puštění během přemetu nevadí). Při nízké rychlosti se letoun zhoupne (pád) –<br>přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.</p>
       <div class="btns"><button data-act="mainMenu">Zpět</button></div>`);
   }
 
