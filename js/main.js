@@ -402,7 +402,7 @@
       }
     }
     // země nesmí zmizet z obrazu
-    ty = Math.min(ty, 150 - h / (2 * zoom));
+    ty = Math.min(ty, 100 - h / (2 * zoom));
     camState.tx = tx; camState.ty = ty;
     if (!S.camInit) { R.snapCamera(tx, ty, zoom); S.camInit = true; }
     else R.setCamera(tx, ty, zoom, dt);

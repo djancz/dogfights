@@ -18,6 +18,7 @@
     canvas = cv; ctx = cv.getContext('2d');
     makeCloudSprites();
     makeGrain();
+    makePuff();
     R.resize();
   };
   R.resize = function () {
@@ -53,6 +54,28 @@
         cloudSprites.push(c);
       }
     }
+  }
+
+  let puffSpr = null;
+  function makePuff() {
+    puffSpr = document.createElement('canvas');
+    puffSpr.width = puffSpr.height = 64;
+    const g = puffSpr.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  }
+  const puffCache = {};
+  function tintedPuff(c) { // c: 0..255 šedá
+    const k = c >> 3;
+    if (puffCache[k]) return puffCache[k];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d');
+    g.drawImage(puffSpr, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = `rgb(${k * 8},${k * 8},${k * 8 + 2})`; g.fillRect(0, 0, 64, 64);
+    puffCache[k] = cv;
+    return cv;
   }
 
   function makeGrain() {
@@ -338,6 +361,26 @@
         ctx.stroke();
       }
     }
+    // hlubší vrstvy polí (perspektiva)
+    for (let i = i0; i <= i1; i++) {
+      const ia = ((i % Math.round(W / seg)) + Math.round(W / seg)) % Math.round(W / seg);
+      const h = hash(ia);
+      const w = seg * (0.75 + 0.5 * hash(ia + 7));
+      const xa = i * seg + 20, xb = i * seg + w - 20;
+      const dep = 30 + h * 34;
+      for (let b = 0; b < 3; b++) {
+        const y0 = dep + b * 46 + 4, y1 = y0 + 40 + b * 8;
+        ctx.fillStyle = pal.top[Math.floor(hash(ia * 3 + b + 11) * pal.top.length)];
+        ctx.globalAlpha = 0.55 - b * 0.1;
+        ctx.beginPath();
+        ctx.moveTo(sx(xa - b * 14), sy(terrain(xa) + y0));
+        ctx.lineTo(sx(xb + b * 14), sy(terrain(xb) + y0));
+        ctx.lineTo(sx(xb + b * 14 + 14), sy(terrain(xb) + y1));
+        ctx.lineTo(sx(xa - b * 14 - 14), sy(terrain(xa) + y1));
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
     // horní hrana trávy + živé ploty
     ctx.strokeStyle = pal.grass; ctx.lineWidth = Math.max(1.5, 3 * cam.zoom);
     ctx.beginPath();
@@ -533,7 +576,7 @@
       if (Math.abs(dd) > VW / 2 / cam.zoom + 100) continue;
       const X = sx(cam.x + dd), Y = sy(b.y + Math.sin(time * 0.5 + b.x) * 6);
       const z = cam.zoom, gy = sy(terrain(b.x));
-      ctx.strokeStyle = 'rgba(40,40,40,0.6)'; ctx.lineWidth = Math.max(1, z); ctx.beginPath(); ctx.moveTo(X, Y + 20 * z); ctx.lineTo(X, gy); ctx.stroke();
+      ctx.strokeStyle = 'rgba(40,40,40,0.35)'; ctx.lineWidth = Math.max(1, z); ctx.beginPath(); ctx.moveTo(X, Y + 20 * z); ctx.lineTo(X, gy); ctx.stroke();
       ctx.fillStyle = '#b9b08a'; ctx.beginPath(); ctx.ellipse(X, Y, 44 * z, 17 * z, 0.14, 0, TAU); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.ellipse(X - 8 * z, Y - 5 * z, 26 * z, 6 * z, 0.14, 0, TAU); ctx.fill();
       ctx.fillStyle = '#8a8060'; ctx.beginPath(); ctx.moveTo(X + 40 * z, Y); ctx.lineTo(X + 58 * z, Y - 12 * z); ctx.lineTo(X + 52 * z, Y + 10 * z); ctx.fill();
@@ -636,10 +679,12 @@
       const X = sx(cam.x + dd), Y = sy(p.y), t = p.life / p.max;
       const r = p.size * cam.zoom;
       if (X < -r || X > VW + r || Y < -r || Y > VH + r) continue;
-      if (p.k === 'dust') ctx.fillStyle = `rgba(120,100,74,${t * 0.5})`;
-      else { const c = Math.round(110 - p.dark * 80); ctx.fillStyle = `rgba(${c},${c},${c + 2},${t * (0.55 + p.dark * 0.1)})`; }
-      ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); ctx.fill();
+      const c = p.k === 'dust' ? 130 : Math.round(120 - p.dark * 95);
+      ctx.globalAlpha = t * (p.k === 'dust' ? 0.55 : 0.5 + p.dark * 0.15);
+      ctx.drawImage(tintedPuff(c), X - r, Y - r, r * 2, r * 2);
+      continue;
     }
+    ctx.globalAlpha = 1;
   }
 
   function drawEmissive(g) {
@@ -695,7 +740,7 @@
   };
   R.snapCamera = function (tx, ty, zoom) { cam.x = tx; cam.y = ty; cam.zoom = zoom; };
 
-  R.baseZoom = () => clamp(VH / 640, 0.6, 1.6);
+  R.baseZoom = () => clamp(VH / 560, 0.6, 1.8);
 
   function drawRain() {
     ctx.strokeStyle = 'rgba(190,205,220,0.35)'; ctx.lineWidth = 1;

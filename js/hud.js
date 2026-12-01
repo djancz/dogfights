@@ -27,7 +27,7 @@
     const sl = g.slots[slotIdx];
     const type = sl ? sl.type : (plane && plane.type);
     const sp = PLANES[type];
-    text(ctx, (label ? label + ' · ' : '') + (sp ? sp.name : ''), px, y + 8, 14, '#f4e4b0');
+    text(ctx, (label ? label + ' · ' : '') + (sp ? sp.name.replace('Messerschmitt', 'Me').replace('Mitsubishi ', '') : ''), px, y + 8, 13, '#f4e4b0');
     if (plane && plane.st !== 'gone') {
       const hpf = plane.hp / plane.maxhp;
       text(ctx, 'TRUP', px, y + 28, 11, '#c9bd98');
@@ -95,7 +95,7 @@
         }
       }
       // radar (pruh)
-      const rw = Math.min(520, w * 0.5), rh = 46, rx = w / 2 - rw / 2, ry = h - rh - 14;
+      const rw = Math.min(520, w * 0.5), rh = 46, rx = w / 2 - rw / 2, ry = h - rh - 34;
       ctx.fillStyle = 'rgba(15,12,8,0.5)'; ctx.fillRect(rx, ry, rw, rh);
       ctx.strokeStyle = 'rgba(240,230,200,0.3)'; ctx.strokeRect(rx + 0.5, ry + 0.5, rw, rh);
       const ref = g.humanPlane(slots[0]);
