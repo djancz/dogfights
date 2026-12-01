@@ -91,7 +91,7 @@
   }
 
   function genObjects(e) {
-    const r = DF.rng(e === 1 ? 4141 : 8282);
+    const r = DF.rng(e === 1 ? 4141 : e === 2 ? 8282 : 9393);
     const out = [];
     let x = 80;
     while (x < W - 100) {
@@ -108,6 +108,18 @@
         else if (roll < 0.86) o = { t: 'tents', n: 2 + Math.floor(r() * 3) };
         else if (roll < 0.93) o = { t: 'crater', n: 2 + Math.floor(r() * 3) };
         else o = { t: 'wagon', w: 60 };
+      } else if (e === 3) {
+        if (roll < 0.16) o = { t: 'city', n: 3 + Math.floor(r() * 4) };
+        else if (roll < 0.26) o = { t: 'turbine', n: 2 + Math.floor(r() * 3) };
+        else if (roll < 0.36) o = { t: 'tree', n: 3 + Math.floor(r() * 5) };
+        else if (roll < 0.44) o = { t: 'airfield', w: 420 };
+        else if (roll < 0.52) o = { t: 'dome', w: 60 };
+        else if (roll < 0.62) o = { t: 'pylon', n: 3 };
+        else if (roll < 0.70) o = { t: 'tanks', n: 2 + Math.floor(r() * 3) };
+        else if (roll < 0.78) o = { t: 'farm2', w: 100 };
+        else if (roll < 0.86) o = { t: 'oil', w: 90 };
+        else if (roll < 0.93) o = { t: 'factory', w: 160 };
+        else o = { t: 'ruins', n: 2 };
       } else {
         if (roll < 0.17) o = { t: 'town', n: 3 + Math.floor(r() * 4) };
         else if (roll < 0.25) o = { t: 'factory', w: 160 };
@@ -249,17 +261,18 @@
   function drawFarLayers() {
     const haze = theme.sky[2];
     const hz = theme.haze;
-    const g1 = theme.night ? '#0e1830' : era === 1 ? '#8e9aa0' : '#7b8c98';
-    const g2 = theme.night ? '#0a1224' : era === 1 ? '#74846a' : '#667a62';
-    const g3 = theme.night ? '#070d1a' : era === 1 ? '#52633f' : '#4a5d3e';
+    const g1 = theme.night ? '#0e1830' : era === 1 ? '#8e9aa0' : era === 2 ? '#7b8c98' : '#7d90a0';
+    const g2 = theme.night ? '#0a1224' : era === 1 ? '#74846a' : era === 2 ? '#667a62' : '#647b6a';
+    const g3 = theme.night ? '#070d1a' : era === 1 ? '#52633f' : era === 2 ? '#4a5d3e' : '#476043';
     hills(0.06, 0.82, 5200, 60, 150, mix(hex(g1), hex(haze), hz * 0.8), [[1, 60, 0.3], [3, 38, 1.7], [7, 14, 0.2], [13, 7, 2.2]]);
     hills(0.14, 0.88, 4100, 40, 80, mix(hex(g2), hex(haze), hz * 0.55), [[1, 36, 2.1], [4, 22, 0.5], [9, 10, 1.0], [19, 4, 0.3]]);
     // vzdálená města / siluety / požáry
-    if (era === 2) {
+    if (era >= 2) {
+      const tall = era === 3 ? 2.6 : 1;
       tiled(0.2, 4100, (ox) => {
         for (let i = 0; i < 9; i++) {
           const u = ox + i * 450 + hash(i + 5) * 120;
-          const bw = 18 + hash(i) * 30, bh = 20 + hash(i + 40) * 50;
+          const bw = 18 + hash(i) * 30, bh = (20 + hash(i + 40) * 50) * (era === 3 && i % 3 === 0 ? tall : 1);
           const x = VW / 2 + u * cam.zoom;
           const y = layerY(0.88, 40) - 90 * cam.zoom;
           ctx.fillStyle = mix(hex(g2), hex(haze), hz * 0.45);
@@ -269,7 +282,7 @@
     }
     hills(0.32, 0.93, 3500, 18, 40, mix(hex(g3), hex(haze), hz * 0.3), [[1, 14, 0.9], [5, 10, 2.2], [11, 5, 1.1], [23, 3, 0.2]], true);
     // záblesky děl na horizontu
-    if (theme.night || themeName === 'dusk' || themeName === 'storm' || themeName === 'sunset' || era === 1) {
+    if ((theme.night || themeName === 'dusk' || themeName === 'storm' || themeName === 'sunset' || era === 1) && era !== 3) {
       const ph = Math.floor(time * 1.4);
       for (let i = 0; i < 3; i++) {
         const t = (time * 1.4) % 1;
@@ -315,6 +328,7 @@
   const PAL = {
     1: { top: ['#7d8a4a', '#9a9255', '#6e7a42', '#a39a5c', '#8a7a48'], soil: '#5a4630', deep: '#2b2118', grass: '#9fae5c', hedge: '#3f5226' },
     2: { top: ['#6f8a3f', '#8a9a48', '#a08f50', '#5f7c3a', '#9a8450'], soil: '#4f4030', deep: '#231b14', grass: '#9ab85a', hedge: '#355224' },
+    3: { top: ['#6c9147', '#86a352', '#a7a35e', '#5d8743', '#93a15a'], soil: '#4d4335', deep: '#201b16', grass: '#93c25e', hedge: '#2f5126' },
   };
 
   function drawGround() {
@@ -551,6 +565,53 @@
       case 'bunker': { const X = sx(x), Y = sy(terrain(x + 30)); ctx.fillStyle = '#7d8077'; ctx.beginPath(); ctx.moveTo(X, Y + 2); ctx.lineTo(X + 8 * z, Y - 22 * z); ctx.lineTo(X + 62 * z, Y - 22 * z); ctx.lineTo(X + 72 * z, Y + 2); ctx.fill(); ctx.fillStyle = '#25262a'; ctx.fillRect(X + 22 * z, Y - 17 * z, 28 * z, 5 * z); break; }
       case 'tanks': for (let i = 0; i < o.n; i++) { const wx = x + i * 56; const X = sx(wx), Y = sy(terrain(wx)); ctx.fillStyle = '#5c6048'; ctx.fillRect(X, Y - 9 * z, 40 * z, 9 * z); ctx.fillRect(X + 9 * z, Y - 16 * z, 20 * z, 8 * z); ctx.fillRect(X + 28 * z, Y - 14 * z, 22 * z, 2.5 * z); ctx.fillStyle = '#2a2a2a'; ctx.fillRect(X - 2 * z, Y - 6 * z, 44 * z, 6 * z); ctx.fillStyle = '#444'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(X + (4 + k * 8) * z, Y - 3 * z, 2.6 * z, 0, TAU); ctx.fill(); } } break;
       case 'radar': { const X = sx(x), Y = sy(terrain(x)); ctx.strokeStyle = '#444'; ctx.lineWidth = 2.5 * z; ctx.beginPath(); ctx.moveTo(X - 10 * z, Y); ctx.lineTo(X, Y - 70 * z); ctx.lineTo(X + 10 * z, Y); ctx.moveTo(X - 6 * z, Y - 30 * z); ctx.lineTo(X + 6 * z, Y - 30 * z); ctx.stroke(); ctx.save(); ctx.translate(X, Y - 74 * z); ctx.rotate(Math.sin(time) * 0.4); ctx.strokeStyle = '#666'; ctx.strokeRect(-14 * z, -6 * z, 28 * z, 12 * z); ctx.restore(); break; }
+      case 'city': {
+        for (let i = 0; i < o.n; i++) {
+          const wx = x + i * 70, w = 50 + hash(x + i) * 22, h = 70 + hash(x + i * 2) * 140;
+          const X = sx(wx), Y = sy(terrain(wx + w / 2));
+          const cols = ['#9aa3a8', '#b3b8b4', '#7f8b93', '#c2c0b6'];
+          ctx.fillStyle = cols[(i + Math.floor(o.s * 4)) % 4]; ctx.fillRect(X, Y - h * z, w * z, h * z + 2);
+          ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(X + w * 0.7 * z, Y - h * z, w * 0.3 * z, h * z);
+          const night = theme.night;
+          for (let wy = 8; wy < h - 6; wy += 11) {
+            ctx.fillStyle = night ? (hash(wx + wy) > 0.55 ? '#f4d27a' : '#1d2330') : (i % 2 ? 'rgba(60,90,120,0.55)' : 'rgba(40,50,60,0.45)');
+            ctx.fillRect(X + 4 * z, Y - (wy + 6) * z, (w - 8) * z, 5 * z);
+          }
+          if (h > 160) { ctx.fillStyle = '#555'; ctx.fillRect(X + w * 0.5 * z, Y - (h + 22) * z, 1.6 * z, 22 * z); ctx.fillStyle = Math.floor(time * 1.5 + i) % 2 ? '#f33' : '#600'; ctx.fillRect(X + w * 0.5 * z - 1.5 * z, Y - (h + 24) * z, 4 * z, 3 * z); }
+        }
+        break;
+      }
+      case 'turbine': {
+        for (let i = 0; i < o.n; i++) {
+          const wx = x + i * 120, X = sx(wx), Y = sy(terrain(wx)), H = 130 * z;
+          ctx.fillStyle = '#e3e6e6'; ctx.beginPath(); ctx.moveTo(X - 3 * z, Y); ctx.lineTo(X - 1.4 * z, Y - H); ctx.lineTo(X + 1.4 * z, Y - H); ctx.lineTo(X + 3 * z, Y); ctx.fill();
+          ctx.fillRect(X - 3 * z, Y - H - 3 * z, 9 * z, 5 * z);
+          ctx.save(); ctx.translate(X - 3 * z, Y - H - 0.5 * z); ctx.rotate(time * 1.3 + i * 2 + o.s * 6);
+          ctx.fillStyle = '#f1f3f3';
+          for (let k = 0; k < 3; k++) { ctx.rotate(TAU / 3); ctx.beginPath(); ctx.moveTo(0, -1.6 * z); ctx.lineTo(56 * z, -0.6 * z); ctx.lineTo(56 * z, 0.4 * z); ctx.lineTo(0, 2 * z); ctx.fill(); }
+          ctx.restore();
+        }
+        break;
+      }
+      case 'dome': {
+        const X = sx(x), Y = sy(terrain(x));
+        ctx.fillStyle = '#8b8f8c'; ctx.fillRect(X - 14 * z, Y - 36 * z, 28 * z, 36 * z);
+        ctx.fillStyle = '#eef0ee'; ctx.beginPath(); ctx.arc(X, Y - 50 * z, 22 * z, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.arc(X + 6 * z, Y - 48 * z, 18 * z, -1.2, 1.9); ctx.fill();
+        break;
+      }
+      case 'pylon': {
+        let px = null, py = null;
+        ctx.lineWidth = Math.max(1, 1.4 * z);
+        for (let i = 0; i < o.n; i++) {
+          const wx = x + i * 150, X = sx(wx), Y = sy(terrain(wx));
+          ctx.strokeStyle = '#5d6266';
+          ctx.beginPath(); ctx.moveTo(X - 10 * z, Y); ctx.lineTo(X, Y - 80 * z); ctx.lineTo(X + 10 * z, Y); ctx.moveTo(X - 14 * z, Y - 62 * z); ctx.lineTo(X + 14 * z, Y - 62 * z); ctx.moveTo(X - 6 * z, Y - 30 * z); ctx.lineTo(X + 6 * z, Y - 30 * z); ctx.stroke();
+          if (px != null) { ctx.strokeStyle = 'rgba(40,40,40,0.5)'; ctx.beginPath(); ctx.moveTo(px - 13 * z, py - 62 * z); ctx.quadraticCurveTo((px + X) / 2, (py + Y) / 2 - 40 * z, X - 13 * z, Y - 62 * z); ctx.moveTo(px + 13 * z, py - 62 * z); ctx.quadraticCurveTo((px + X) / 2, (py + Y) / 2 - 40 * z, X + 13 * z, Y - 62 * z); ctx.stroke(); }
+          px = X; py = Y;
+        }
+        break;
+      }
       case 'oil': { const X = sx(x), Y = sy(terrain(x + 30)); for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#8a8d85' : '#9b9e96'; ctx.fillRect(X + i * 30 * z, Y - 34 * z, 26 * z, 34 * z); ctx.beginPath(); ctx.ellipse(X + (13 + i * 30) * z, Y - 34 * z, 13 * z, 4 * z, 0, 0, TAU); ctx.fill(); } break; }
     }
   }
@@ -589,11 +650,137 @@
       const dd = dx(cam.x, t.x);
       if (Math.abs(dd) > VW / 2 / cam.zoom + 60) continue;
       const X = sx(cam.x + dd), Y = sy(t.y), z = cam.zoom;
-      ctx.fillStyle = '#4a4638'; ctx.beginPath(); ctx.ellipse(X, Y, 22 * z, 9 * z, 0, Math.PI, TAU); ctx.fill();
-      ctx.fillStyle = '#6a6552'; ctx.fillRect(X - 9 * z, Y - 12 * z, 18 * z, 10 * z);
-      ctx.save(); ctx.translate(X, Y - 12 * z); ctx.rotate(t.ang < -3 ? -1 : t.ang);
-      ctx.fillStyle = '#2a2a2a'; ctx.fillRect(0, -1.6 * z, 30 * z, 3.2 * z); ctx.restore();
-      ctx.fillStyle = '#c43'; ctx.fillRect(X - 10 * z, Y - 22 * z, 20 * z * (t.hp / 7), 2.4 * z);
+      const ang = t.ang < -3 || t.ang > 0 ? -1 : t.ang;
+      if (t.kind === 'sam') { // odpalovací vozidlo se dvěma kontejnery
+        ctx.fillStyle = '#4f5a3c'; ctx.fillRect(X - 26 * z, Y - 12 * z, 52 * z, 8 * z);
+        ctx.fillStyle = '#3d4530'; ctx.fillRect(X + 14 * z, Y - 20 * z, 12 * z, 9 * z);
+        ctx.fillStyle = '#1e1e1e'; for (const wx of [-18, -6, 8, 20]) { ctx.beginPath(); ctx.arc(X + wx * z, Y - 3 * z, 4 * z, 0, TAU); ctx.fill(); }
+        ctx.save(); ctx.translate(X - 8 * z, Y - 13 * z); ctx.rotate(Math.max(-1.3, Math.min(-0.5, ang)));
+        ctx.fillStyle = '#5e6a48'; ctx.fillRect(0, -7 * z, 34 * z, 6 * z); ctx.fillRect(0, -0.5 * z, 34 * z, 6 * z);
+        ctx.fillStyle = '#2d3324'; ctx.fillRect(32 * z, -7 * z, 2 * z, 12.5 * z);
+        ctx.restore();
+      } else if (t.kind === 'mg') { // kulometné hnízdo z pytlů
+        ctx.fillStyle = '#8a7a58'; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.ellipse(X + i * 7 * z, Y - 3 * z, 5 * z, 3.4 * z, 0, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = '#7a6b4c'; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.ellipse(X + i * 7 * z, Y - 8 * z, 5 * z, 3.2 * z, 0, 0, TAU); ctx.fill(); }
+        ctx.save(); ctx.translate(X, Y - 11 * z); ctx.rotate(ang); ctx.fillStyle = '#222'; ctx.fillRect(0, -1 * z, 18 * z, 2 * z); ctx.restore();
+      } else {
+        const aaa = t.kind === 'aaa';
+        ctx.fillStyle = aaa ? '#525a46' : '#4a4638'; ctx.beginPath(); ctx.ellipse(X, Y, 22 * z, 9 * z, 0, Math.PI, TAU); ctx.fill();
+        ctx.fillStyle = aaa ? '#6b7656' : '#6a6552'; ctx.fillRect(X - 9 * z, Y - 12 * z, 18 * z, 10 * z);
+        if (aaa) { ctx.fillStyle = '#3b4232'; ctx.fillRect(X - 4 * z, Y - 22 * z, 8 * z, 10 * z); ctx.strokeStyle = '#888'; ctx.lineWidth = z; ctx.beginPath(); ctx.arc(X, Y - 26 * z, 5 * z, Math.PI, 0); ctx.stroke(); }
+        ctx.save(); ctx.translate(X, Y - 12 * z); ctx.rotate(ang);
+        ctx.fillStyle = '#2a2a2a';
+        if (aaa) { ctx.fillRect(0, -3 * z, 30 * z, 2 * z); ctx.fillRect(0, 1 * z, 30 * z, 2 * z); } else ctx.fillRect(0, -1.6 * z, 30 * z, 3.2 * z);
+        ctx.restore();
+      }
+      const mh = t.maxhp || 7;
+      if (t.hp < mh) { ctx.fillStyle = '#c43'; ctx.fillRect(X - 10 * z, Y - 30 * z, 20 * z * (t.hp / mh), 2.4 * z); }
+    }
+  }
+
+  function flag(X, Y, z, side) {
+    ctx.fillStyle = '#444'; ctx.fillRect(X, Y - 44 * z, 1.6 * z, 44 * z);
+    const wv = Math.sin(time * 4 + X * 0.01) * 2 * z;
+    ctx.fillStyle = side === 0 ? '#3b6bb5' : '#b5372c';
+    ctx.beginPath(); ctx.moveTo(X + 1.6 * z, Y - 44 * z); ctx.lineTo(X + 18 * z, Y - 40 * z + wv); ctx.lineTo(X + 1.6 * z, Y - 34 * z); ctx.fill();
+  }
+
+  function drawBases(g) {
+    for (const b of g.bases || []) {
+      const dd = dx(cam.x, b.x);
+      if (Math.abs(dd) > VW / 2 / cam.zoom + 160) continue;
+      const z = cam.zoom, X = sx(cam.x + dd), Y = sy(b.y), w = b.w * z, h = b.h * z, L = X - w / 2;
+      if (b.dead) { // trosky
+        ctx.fillStyle = '#3b342c';
+        ctx.beginPath(); ctx.moveTo(L, Y + 2); for (let i = 0; i <= 10; i++) ctx.lineTo(L + w * i / 10, Y - (6 + hash(b.id * 7 + i) * 16) * z); ctx.lineTo(L + w, Y + 2); ctx.fill();
+        ctx.fillStyle = '#1e1a16'; ctx.beginPath(); ctx.ellipse(X, Y + 2, w * 0.55, 6 * z, 0, 0, TAU); ctx.fill();
+        continue;
+      }
+      const hit = b.hitT > 0;
+      if (b.kind === 'hangar') {
+        const col = era === 1 ? '#a99b72' : era === 2 ? '#6f7a5e' : '#8d8f88';
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(L, Y + 2); ctx.lineTo(L, Y - h * 0.5); ctx.quadraticCurveTo(X, Y - h * 1.5, L + w, Y - h * 0.5); ctx.lineTo(L + w, Y + 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(X + w * 0.2, Y - h * 0.9, w * 0.3, h * 0.9);
+        ctx.fillStyle = '#25231f'; ctx.fillRect(L + w * 0.18, Y - h * 0.62, w * 0.64, h * 0.62 + 2);
+        if (era === 3) { ctx.fillStyle = '#7a7d76'; ctx.fillRect(L + w * 0.16, Y - h * 0.66, w * 0.68, 3 * z); }
+      } else if (b.kind === 'depot') { // sklad: nádrže + bedny
+        for (let i = 0; i < 3; i++) {
+          const tx = L + (10 + i * 28) * z;
+          ctx.fillStyle = era === 1 ? '#7d6a48' : '#8f948c';
+          if (era === 1) { ctx.fillRect(tx, Y - 20 * z, 22 * z, 20 * z); ctx.strokeStyle = '#4a3b26'; ctx.lineWidth = z; ctx.strokeRect(tx, Y - 20 * z, 22 * z, 20 * z); ctx.beginPath(); ctx.moveTo(tx, Y - 20 * z); ctx.lineTo(tx + 22 * z, Y); ctx.stroke(); }
+          else { ctx.fillRect(tx, Y - 30 * z, 24 * z, 30 * z); ctx.beginPath(); ctx.ellipse(tx + 12 * z, Y - 30 * z, 12 * z, 3.6 * z, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#b13b2c'; ctx.fillRect(tx + 4 * z, Y - 18 * z, 16 * z, 3 * z); }
+        }
+        ctx.fillStyle = '#5a5a3e'; ctx.fillRect(L + 96 * z, Y - 16 * z, 30 * z, 16 * z); ctx.fillRect(L + 102 * z, Y - 28 * z, 18 * z, 12 * z);
+      } else if (b.kind === 'radar') {
+        ctx.fillStyle = '#7d817c'; ctx.fillRect(L + 10 * z, Y - 30 * z, w - 20 * z, 30 * z);
+        ctx.fillStyle = '#4a4e4a'; for (let i = 0; i < 5; i++) ctx.fillRect(L + (18 + i * 20) * z, Y - 22 * z, 10 * z, 6 * z);
+        ctx.fillStyle = '#edefed'; ctx.beginPath(); ctx.arc(X - 20 * z, Y - 48 * z, 20 * z, 0, TAU); ctx.fill();
+        ctx.save(); ctx.translate(X + 30 * z, Y - 30 * z); ctx.scale(Math.cos(time * 2), 1);
+        ctx.strokeStyle = '#ccc'; ctx.lineWidth = 2 * z; ctx.beginPath(); ctx.arc(0, -16 * z, 16 * z, 0.2, Math.PI - 0.2); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#555'; ctx.fillRect(X + 29 * z, Y - 46 * z, 2 * z, 16 * z);
+      } else { // bunker / velitelství
+        ctx.fillStyle = era === 1 ? '#8a7f6a' : '#7d8077';
+        ctx.beginPath(); ctx.moveTo(L, Y + 2); ctx.lineTo(L + 12 * z, Y - h); ctx.lineTo(L + w - 12 * z, Y - h); ctx.lineTo(L + w, Y + 2); ctx.fill();
+        ctx.fillStyle = '#25262a'; for (let i = 0; i < 3; i++) ctx.fillRect(L + (24 + i * 30) * z, Y - h * 0.65, 18 * z, 6 * z);
+        if (era === 1) { ctx.fillStyle = '#6a5442'; ctx.fillRect(L + 6 * z, Y - h - 4 * z, w - 12 * z, 5 * z); }
+      }
+      if (hit) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(L, Y - h * 1.1, w, h * 1.1); }
+      flag(L + w + 6 * z, Y, z, b.side);
+      // ukazatel poškození
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(X - 30 * z, Y - h - 30 * z, 60 * z, 4 * z);
+      ctx.fillStyle = b.hp / b.maxhp > 0.5 ? '#d9a63a' : '#c9422f'; ctx.fillRect(X - 30 * z, Y - h - 30 * z, 60 * z * (b.hp / b.maxhp), 4 * z);
+    }
+  }
+
+  function drawPickups(g) {
+    for (const k of g.pickups || []) {
+      const dd = dx(cam.x, k.x);
+      if (Math.abs(dd) > VW / 2 / cam.zoom + 80) continue;
+      const z = cam.zoom, X = sx(cam.x + dd), Y = sy(k.y);
+      const landed = k.land > 0;
+      if (!landed) { // padák
+        const sw = Math.sin(time * 1.6 + k.id) * 0.12;
+        ctx.save(); ctx.translate(X, Y); ctx.rotate(sw);
+        ctx.strokeStyle = 'rgba(40,40,40,0.6)'; ctx.lineWidth = Math.max(0.8, z * 0.8);
+        ctx.beginPath(); ctx.moveTo(-7 * z, -6 * z); ctx.lineTo(-22 * z, -40 * z); ctx.moveTo(7 * z, -6 * z); ctx.lineTo(22 * z, -40 * z); ctx.moveTo(0, -6 * z); ctx.lineTo(0, -46 * z); ctx.stroke();
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = i % 2 ? '#f2eee2' : '#d9692f';
+          ctx.beginPath(); ctx.moveTo(0, -44 * z); ctx.arc(0, -40 * z, 24 * z, Math.PI + i * Math.PI / 4, Math.PI + (i + 1) * Math.PI / 4); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.fillStyle = '#7a5a34'; ctx.fillRect(X - 9 * z, Y - 7 * z, 18 * z, 14 * z);
+      ctx.strokeStyle = '#4a3520'; ctx.lineWidth = z; ctx.strokeRect(X - 9 * z, Y - 7 * z, 18 * z, 14 * z);
+      ctx.fillStyle = k.kind === 'repair' ? '#d33' : k.kind === 'missile' ? '#e8e8e2' : '#f0c040';
+      if (k.kind === 'repair') { ctx.fillRect(X - 1.6 * z, Y - 5 * z, 3.2 * z, 10 * z); ctx.fillRect(X - 5 * z, Y - 1.6 * z, 10 * z, 3.2 * z); }
+      else if (k.kind === 'missile') { ctx.fillRect(X - 6 * z, Y - 1 * z, 11 * z, 2 * z); ctx.beginPath(); ctx.moveTo(X + 5 * z, Y - 1 * z); ctx.lineTo(X + 7.5 * z, Y); ctx.lineTo(X + 5 * z, Y + 1 * z); ctx.fill(); }
+      else { for (let i = -1; i <= 1; i++) ctx.fillRect(X + (i * 4 - 1) * z, Y - 4 * z, 2.2 * z, 8 * z); }
+      if (landed && Math.floor(time * 3) % 2) { ctx.strokeStyle = 'rgba(255,240,180,0.8)'; ctx.strokeRect(X - 11 * z, Y - 9 * z, 22 * z, 18 * z); }
+    }
+  }
+
+  // zaměřovací rámeček kolem cíle, na který lokální hráč zamyká raketu
+  function drawLocks(g, viewSlots) {
+    if (!g.humanPlane || !viewSlots) return;
+    for (const s of viewSlots) {
+      const p = g.humanPlane(s);
+      if (!p || p.st !== 'fly' || !p.lock) continue;
+      const q = g.planeById(p.lock);
+      if (!q || q.st !== 'fly') continue;
+      const X = wsx(q.x), Y = sy(q.y);
+      const locked = p.lockT >= DF.LOCK_TIME;
+      const k = locked ? 1 : clamp(p.lockT / DF.LOCK_TIME, 0, 1);
+      const r = (PLANES[q.type].r * 1.6 + (1 - k) * 30) * cam.zoom;
+      ctx.save(); ctx.translate(X, Y);
+      if (!locked) ctx.rotate(k * Math.PI / 2);
+      ctx.strokeStyle = locked ? 'rgba(255,70,50,0.95)' : 'rgba(255,220,90,0.85)'; ctx.lineWidth = 2;
+      const c = r * 0.45;
+      for (const [sx1, sy1] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.beginPath(); ctx.moveTo(sx1 * r, sy1 * (r - c)); ctx.lineTo(sx1 * r, sy1 * r); ctx.lineTo(sx1 * (r - c), sy1 * r); ctx.stroke();
+      }
+      ctx.restore();
+      if (locked) { ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,90,70,0.95)'; ctx.fillText('LOCK', X, Y - r - 6); }
     }
   }
 
@@ -619,12 +806,17 @@
 
   function vol(x, y) { const d = Math.hypot(dx(cam.x, x), y - cam.y); return clamp(1 - d / 2400, 0, 1); }
 
-  R.consumeEvents = function (g) {
+  R.consumeEvents = function (g, viewSlots) {
     const A = DF.Audio;
     const evs = g.events; g.events = [];
+    const mine = (e) => e.slot != null && e.slot >= 0 && viewSlots && viewSlots.includes(e.slot);
     for (const e of evs) {
       const v = vol(e.x, e.y);
       switch (e.k) {
+        case 'missile': fx.flash(e.x, e.y, 14); if (v > 0.02) A.missile(mine(e) ? 1 : v); break;
+        case 'flare': if (v > 0.02) A.flare(mine(e) ? 1 : v); break;
+        case 'pickup': fx.ring(e.x, e.y, 50); if (mine(e)) A.pickup(); break;
+        case 'baseDown': explosion(e.x, e.y - 20, 1.6); A.baseDown(Math.max(0.3, v)); break;
         case 'shot': fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); if (v > 0.02) A.shot(v); break;
         case 'flak': fx.smoke(e.x, e.y, 0, -20, 5, 0.6, 0.6); if (v > 0.02) A.flak(v); break;
         case 'hit': for (let i = 0; i < 3; i++) fx.spark(e.x, e.y, (Math.random() - 0.5) * 220, (Math.random() - 0.5) * 220, 0.3); if (v > 0.05) A.hit(v); break;
@@ -653,6 +845,23 @@
       }
     }
     for (const t of g.turrets) { if (t.hp < 3 && Math.random() < dt * 10) fx.smoke(t.x, t.y - 10, 0, -30, 6, 1.2, 1); }
+    for (const m of g.missiles || []) {
+      // stopa: vlákno světlého kouře za raketou
+      const n = Math.ceil(dt * 70);
+      for (let i = 0; i < n; i++) {
+        const back = (i / n) * m.v * dt;
+        fx.smoke(m.x - Math.cos(m.a) * (8 + back), m.y - Math.sin(m.a) * (8 + back), (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, 3 + Math.random() * 2, 1.6 + Math.random() * 0.6, -1);
+      }
+    }
+    for (const f of g.flares || []) {
+      if (Math.random() < dt * 40) fx.smoke(f.x, f.y, 0, -8, 3.5, 1.0, -0.8);
+    }
+    for (const b of g.bases || []) {
+      if (Math.abs(dx(cam.x, b.x)) > VW / cam.zoom) continue;
+      const frac = b.hp / b.maxhp;
+      if (b.dead) { if (Math.random() < dt * 14) fx.smoke(b.x + (Math.random() - 0.5) * b.w * 0.6, b.y - 10, 6, -30, 10 + Math.random() * 8, 2.6, 1); if (Math.random() < dt * 8) fx.fire(b.x + (Math.random() - 0.5) * b.w * 0.5, b.y - 6, 0, -25, 8, 0.5); }
+      else if (frac < 0.6 && Math.random() < dt * (frac < 0.3 ? 14 : 6)) fx.smoke(b.x + (Math.random() - 0.5) * b.w * 0.6, b.y - b.h * 0.6, 4, -26, 8, 2, 0.8);
+    }
     const sub = dt;
     for (const p of parts) {
       p.life -= sub;
@@ -694,7 +903,7 @@
       const dd = dx(cam.x, b.x);
       const X = sx(cam.x + dd), Y = sy(b.y);
       if (X < -60 || X > VW + 60 || Y < -60 || Y > VH + 60) continue;
-      const len = 0.045;
+      const len = 0.045 * Math.min(1, 750 / (Math.abs(b.vx) + Math.abs(b.vy) + 1));
       const x1 = X - b.vx * len * cam.zoom, y1 = Y - b.vy * len * cam.zoom;
       const grd = ctx.createLinearGradient(x1, y1, X, Y);
       if (b.flak) { grd.addColorStop(0, 'rgba(255,120,40,0)'); grd.addColorStop(1, 'rgba(255,170,70,1)'); ctx.lineWidth = Math.max(2.4, 3.2 * cam.zoom); }
@@ -721,6 +930,33 @@
       const dd = dx(cam.x, p.x);
       const X = sx(cam.x + dd), Y = sy(p.y);
       ctx.save(); ctx.translate(X, Y); ctx.rotate(p.rot); ctx.fillStyle = '#2b2622'; ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size); ctx.restore();
+    }
+    // světlice
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of g.flares || []) {
+      const X = wsx(f.x), Y = sy(f.y);
+      if (X < -40 || X > VW + 40 || Y < -40 || Y > VH + 40) continue;
+      const r = (10 + Math.random() * 4) * cam.zoom * Math.min(1, f.life);
+      const g2 = ctx.createRadialGradient(X, Y, 0, X, Y, Math.max(1, r));
+      g2.addColorStop(0, 'rgba(255,255,240,1)'); g2.addColorStop(0.3, 'rgba(255,220,140,0.8)'); g2.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(X, Y, Math.max(1, r), 0, TAU); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // rakety
+    for (const m of g.missiles || []) {
+      const X = wsx(m.x), Y = sy(m.y);
+      if (X < -60 || X > VW + 60 || Y < -60 || Y > VH + 60) continue;
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(m.a); ctx.scale(cam.zoom, cam.zoom);
+      ctx.globalCompositeOperation = 'lighter';
+      const fl = 10 + Math.random() * 5;
+      const g2 = ctx.createLinearGradient(-7, 0, -7 - fl, 0);
+      g2.addColorStop(0, 'rgba(255,250,220,1)'); g2.addColorStop(0.4, 'rgba(255,170,60,0.8)'); g2.addColorStop(1, 'rgba(255,80,0,0)');
+      ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(-7, -2); ctx.lineTo(-7 - fl, 0); ctx.lineTo(-7, 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#e9e9e3'; ctx.fillRect(-7, -1.3, 13, 2.6);
+      ctx.fillStyle = '#555'; ctx.beginPath(); ctx.moveTo(6, -1.3); ctx.lineTo(9, 0); ctx.lineTo(6, 1.3); ctx.fill();
+      ctx.fillStyle = '#8a8a84'; ctx.fillRect(-7, -3, 3, 6); ctx.fillRect(2, -2.2, 1.6, 4.4);
+      ctx.restore();
     }
     // bomby
     for (const b of g.bombs) {
@@ -776,6 +1012,8 @@
     drawGround();
     drawObjects();
     drawTurrets(g);
+    drawBases(g);
+    drawPickups(g);
 
     // stíny letadel na zemi
     for (const p of g.planes) {
@@ -797,7 +1035,7 @@
       if (p.inv > 0 && Math.floor(time * 14) % 2 === 0) continue;
       ctx.save();
       ctx.translate(sx(cam.x + dd), sy(p.y)); ctx.scale(cam.zoom, cam.zoom);
-      DF.drawPlane(ctx, { type: p.type, x: 0, y: 0, a: p.a, fs: p.fs, id: p.id }, time);
+      DF.drawPlane(ctx, { type: p.type, x: 0, y: 0, a: p.a, fs: p.fs, id: p.id, thr: p.st === 'fly' ? p.thr : 0, ab: p.st === 'fly' && p.ab, missiles: p.missiles }, time);
       if (p.hitT > 0) {
         ctx.globalAlpha = Math.min(0.6, p.hitT * 3);
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, PLANES[p.type].r * 1.1, 0, TAU); ctx.fill();
@@ -816,6 +1054,7 @@
     }
 
     drawEmissive(g);
+    drawLocks(g, viewPlanes);
     if (theme.rain) drawRain();
     if (flash > 0) { ctx.fillStyle = `rgba(220,230,255,${flash * 0.55})`; ctx.fillRect(0, 0, VW, VH); }
 
@@ -826,20 +1065,24 @@
       ctx.globalCompositeOperation = 'multiply';
       ctx.fillStyle = 'rgba(232,208,160,0.5)'; ctx.fillRect(0, 0, VW, VH);
       ctx.globalCompositeOperation = 'source-over';
-    } else {
+    } else if (era === 2) {
       ctx.globalCompositeOperation = 'multiply';
       ctx.fillStyle = 'rgba(205,215,205,0.35)'; ctx.fillRect(0, 0, VW, VH);
+      ctx.globalCompositeOperation = 'source-over';
+    } else {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = 'rgba(228,234,240,0.18)'; ctx.fillRect(0, 0, VW, VH);
       ctx.globalCompositeOperation = 'source-over';
     }
     if (grain) {
       const pat = ctx.createPattern(grain, 'repeat');
       ctx.save(); ctx.translate(Math.floor(Math.random() * 160), Math.floor(Math.random() * 160));
-      ctx.globalAlpha = era === 1 ? 0.9 : 0.55; ctx.fillStyle = pat; ctx.fillRect(-160, -160, VW + 320, VH + 320); ctx.restore();
+      ctx.globalAlpha = era === 1 ? 0.9 : era === 2 ? 0.55 : 0.25; ctx.fillStyle = pat; ctx.fillRect(-160, -160, VW + 320, VH + 320); ctx.restore();
       ctx.globalAlpha = 1;
     }
     // vinětace
     const vg = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.75);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, era === 1 ? 'rgba(30,15,0,0.55)' : 'rgba(0,0,0,0.45)');
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, era === 1 ? 'rgba(30,15,0,0.55)' : era === 2 ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.32)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
     if (era === 1) { // jemné škrábance filmu
       ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;

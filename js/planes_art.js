@@ -26,6 +26,10 @@
       ctx.fillStyle = '#111';
       ctx.fillRect(-r * 0.9, -r * 0.3, r * 1.8, r * 0.6);
       ctx.fillRect(-r * 0.3, -r * 0.9, r * 0.6, r * 1.8);
+    } else if (nation === 'RU') {
+      const star = (rr) => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? rr * 0.42 : rr; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); ctx.fill(); };
+      ctx.fillStyle = '#f2f2f2'; star(r * 1.15);
+      ctx.fillStyle = '#c2151b'; star(r * 0.9);
     } else if (nation === 'JP') {
       ctx.fillStyle = '#f2f2f2'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
       ctx.fillStyle = '#c2151b'; ctx.beginPath(); ctx.arc(0, 0, r * 0.7, 0, 7); ctx.fill();
@@ -258,6 +262,137 @@
     ctx.restore();
   }
 
+  // plamen z trysky (souřadnice letadla, tryska v x0, míří do -x)
+  function exhaust(ctx, x0, h, thr, ab, time, id) {
+    const flick = 0.85 + 0.15 * Math.sin(time * 60 + id * 3);
+    const len = (ab ? 26 : 3 + thr * 7) * flick;
+    if (len < 2) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createLinearGradient(x0, 0, x0 - len, 0);
+    if (ab) { g.addColorStop(0, 'rgba(255,245,220,0.95)'); g.addColorStop(0.25, 'rgba(255,170,70,0.85)'); g.addColorStop(1, 'rgba(255,80,20,0)'); }
+    else { g.addColorStop(0, 'rgba(255,200,140,0.6)'); g.addColorStop(1, 'rgba(255,120,60,0)'); }
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x0, -h); ctx.quadraticCurveTo(x0 - len * 0.5, -h * 0.9, x0 - len, 0); ctx.quadraticCurveTo(x0 - len * 0.5, h * 0.9, x0, h); ctx.fill();
+    if (ab) { // rázové diamanty
+      ctx.fillStyle = 'rgba(190,210,255,0.55)';
+      for (let i = 1; i <= 3; i++) { const cx = x0 - len * i * 0.2; ctx.beginPath(); ctx.moveTo(cx + 2, 0); ctx.lineTo(cx, -h * 0.45); ctx.lineTo(cx - 2, 0); ctx.lineTo(cx, h * 0.45); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+
+  function missileShape(ctx, x, y, len) {
+    ctx.fillStyle = '#e8e8e2'; ctx.fillRect(x - len / 2, y - 0.6, len, 1.2);
+    ctx.fillStyle = '#4a4a46'; ctx.beginPath(); ctx.moveTo(x + len / 2, y - 0.6); ctx.lineTo(x + len / 2 + 1.6, y); ctx.lineTo(x + len / 2, y + 0.6); ctx.fill();
+    ctx.fillStyle = '#9a9a92'; ctx.fillRect(x - len / 2, y - 1.4, 1.6, 2.8); ctx.fillRect(x + len * 0.2, y - 1.1, 1.0, 2.2);
+  }
+
+  function jet(ctx, sp, time, p) {
+    const m = sp.model;
+    const twin = m !== 'f16';
+    const ru = sp.nation === 'RU';
+    exhaust(ctx, -33.5, 2.3, p.thr == null ? 0.6 : p.thr, p.ab, time, p.id || 1);
+    // zadní kýl (u dvoukýlových) – tmavší, mírně posunutý
+    if (twin) {
+      ctx.fillStyle = sp.accent; ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.moveTo(-17, -4); ctx.lineTo(-25, -16.5); ctx.lineTo(-30, -16.5); ctx.lineTo(-29, -4); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // kýl
+    ctx.fillStyle = shade(ctx, 0, -18, 0, -3, sp.cam, sp.body);
+    ctx.beginPath();
+    if (twin) { ctx.moveTo(-19, -4); ctx.lineTo(-27, -17); ctx.lineTo(-32, -17); ctx.lineTo(-31, -4); }
+    else { ctx.moveTo(-17, -4); ctx.lineTo(-27, -18.5); ctx.lineTo(-32, -18.5); ctx.lineTo(-31, -4); }
+    ctx.fill();
+    ctx.fillStyle = sp.accent; // pruh na kýlu
+    if (twin) ctx.fillRect(-31, -16.6, 4.4, 1.6); else ctx.fillRect(-31.6, -18, 4.8, 1.6);
+    // výškovka
+    ctx.fillStyle = sp.wing;
+    ctx.beginPath(); ctx.moveTo(-21, 0.4); ctx.lineTo(-36, 1.6); ctx.lineTo(-36, 3); ctx.lineTo(-22, 2.4); ctx.fill();
+    // trup
+    ctx.fillStyle = shade(ctx, 0, -6, 0, 5, sp.cam, sp.under);
+    ctx.beginPath();
+    ctx.moveTo(37, 0.6);
+    ctx.quadraticCurveTo(31, -2.6, 22, -3.6);
+    ctx.lineTo(8, -4.8);
+    ctx.lineTo(-20, -4.4);
+    ctx.lineTo(-32, -2.8); ctx.lineTo(-32, 2.8);
+    ctx.lineTo(-18, 4.4);
+    ctx.lineTo(10, 4.6);
+    ctx.quadraticCurveTo(28, 3.6, 37, 0.6);
+    ctx.fill();
+    // kamufláž (skvrny)
+    if (ru || m === 'f16') {
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(30, -2.4); ctx.lineTo(8, -4.7); ctx.lineTo(-20, -4.3); ctx.lineTo(-32, -2.7); ctx.lineTo(-32, 0); ctx.lineTo(30, 0); ctx.clip();
+      ctx.fillStyle = sp.cam; ctx.globalAlpha = 0.8;
+      ctx.beginPath(); ctx.ellipse(12, -4, 8, 2.2, 0.1, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-12, -3.4, 7, 2, -0.1, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    // radom (špička nosu)
+    ctx.fillStyle = ru ? '#5c6a72' : '#6d747a';
+    ctx.beginPath(); ctx.moveTo(37, 0.6); ctx.quadraticCurveTo(34, -1.6, 30, -2.6); ctx.lineTo(30, 3.4); ctx.quadraticCurveTo(34, 2.6, 37, 0.6); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(37, 0.6); ctx.lineTo(41, 0.5); ctx.stroke(); // pitotka
+    // sání
+    ctx.fillStyle = '#2b2e31';
+    if (m === 'f16') { ctx.beginPath(); ctx.moveTo(14, 4.2); ctx.lineTo(13, 7.2); ctx.lineTo(4, 6.8); ctx.lineTo(2, 4.4); ctx.fill(); }
+    else if (m === 'f35') { ctx.beginPath(); ctx.moveTo(10, -3.6); ctx.lineTo(13, 1.4); ctx.lineTo(4, 1.6); ctx.lineTo(3, -3.6); ctx.fill(); ctx.fillStyle = sp.body; ctx.fillRect(2, -3.8, 9, 1); }
+    else { ctx.beginPath(); ctx.moveTo(11, 3.6); ctx.lineTo(11, 7.4); ctx.lineTo(-4, 7.4); ctx.lineTo(-6, 4); ctx.fill(); ctx.fillStyle = sp.under; ctx.fillRect(-4, 6.4, 14, 1); }
+    // tryska
+    ctx.fillStyle = '#3a3b3c'; ctx.fillRect(-34, -2.6, 3, 5.2);
+    ctx.fillStyle = '#7a6a58'; ctx.fillRect(-34.6, -2.2, 0.8, 4.4);
+    // kabina
+    const cx = m === 'f16' ? 20 : 18;
+    ctx.fillStyle = ru ? 'rgba(150,200,225,0.9)' : m === 'f35' ? 'rgba(210,175,80,0.85)' : 'rgba(200,180,110,0.85)';
+    ctx.beginPath(); ctx.moveTo(cx + 7, -3.6); ctx.quadraticCurveTo(cx + 1, -9, cx - 6, -7.4); ctx.quadraticCurveTo(cx - 10, -5.8, cx - 11, -4.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(cx - 1, -6.6, 3, 0.8, -0.2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2d2a26'; ctx.beginPath(); ctx.arc(cx - 3, -5.6, 1.6, 0, 7); ctx.fill(); // pilot
+    // křídlo (boční pohled – šípové)
+    ctx.fillStyle = shade(ctx, 0, 0, 0, 4, sp.wing, sp.under);
+    ctx.beginPath(); ctx.moveTo(10, 0.6); ctx.lineTo(-13, 1.2); ctx.lineTo(-19, 3.4); ctx.lineTo(-2, 3.4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 0.5; ctx.stroke();
+    // rakety pod křídlem podle zásoby
+    const n = p.missiles == null ? (sp.missiles || 0) : p.missiles;
+    if (n >= 1) missileShape(ctx, -6, 4.6, 13);
+    if (n >= 3) missileShape(ctx, -3, 5.9, 12);
+    // insignie
+    insignia(ctx, sp.nation, -12, -1.2, 2.8, 3);
+    if (ru) { ctx.save(); ctx.translate(-27.5, -10.5); ctx.scale(0.8, 0.8); insignia(ctx, 'RU', 0, 0, 3, 3); ctx.restore(); }
+    else { ctx.fillStyle = sp.accent; ctx.font = 'bold 3px sans-serif'; ctx.fillText('AF', -30, -9); }
+  }
+
+  function jetbomber(ctx, sp, time, p) { // souřadnice ±32
+    const s = sp.len / 64;
+    ctx.save(); ctx.scale(s, s);
+    const b52 = sp.model === 'b52';
+    // kýl
+    ctx.fillStyle = sp.wing;
+    ctx.beginPath(); ctx.moveTo(-22, -3); ctx.lineTo(b52 ? -27 : -29, b52 ? -17 : -15); ctx.lineTo(b52 ? -32 : -33, b52 ? -17 : -15); ctx.lineTo(-32, -2); ctx.fill();
+    ctx.fillRect(-33, 0, 10, 1.6);
+    // trup
+    ctx.fillStyle = shade(ctx, 0, -5, 0, 4, sp.body, sp.under);
+    ctx.beginPath();
+    if (b52) { ctx.moveTo(32, 0); ctx.quadraticCurveTo(31, -4.2, 24, -4.6); ctx.lineTo(-24, -3.6); ctx.lineTo(-33, -1.2); ctx.lineTo(-33, 1.4); ctx.lineTo(-24, 3.2); ctx.lineTo(24, 3.4); ctx.quadraticCurveTo(31, 3, 32, 0); }
+    else { ctx.moveTo(34, 0.4); ctx.quadraticCurveTo(30, -3, 22, -3.4); ctx.lineTo(-22, -3); ctx.lineTo(-33, -1); ctx.lineTo(-33, 1.4); ctx.lineTo(-22, 3); ctx.lineTo(20, 3); ctx.quadraticCurveTo(30, 2.6, 34, 0.4); }
+    ctx.fill();
+    // kabina
+    ctx.fillStyle = 'rgba(40,55,70,0.9)';
+    if (b52) ctx.fillRect(24, -4.4, 4.5, 1.6); else { ctx.beginPath(); ctx.moveTo(27, -2.4); ctx.lineTo(23, -3.6); ctx.lineTo(19, -3.4); ctx.lineTo(19, -2.4); ctx.fill(); }
+    ctx.fillStyle = sp.accent; ctx.fillRect(-20, -0.8, 18, 0.9);
+    insignia(ctx, sp.nation, -16, 0.6, 2, 3);
+    // křídlo + motory
+    ctx.fillStyle = shade(ctx, 0, 0, 0, 3, sp.wing, sp.under);
+    ctx.beginPath(); ctx.moveTo(10, -0.5); ctx.lineTo(-10, 0.6); ctx.lineTo(-14, 2.2); ctx.lineTo(4, 2); ctx.fill();
+    const pods = b52 ? [[6, 3.2], [-4, 3.6]] : [[-14, 3.6]];
+    for (const [px, py] of pods) {
+      ctx.fillStyle = '#4f5550'; ctx.fillRect(px - 5, py, 10, 2.6);
+      ctx.fillStyle = '#25282a'; ctx.fillRect(px + 4.4, py + 0.2, 0.8, 2.2);
+      ctx.save(); ctx.translate(px - 5, py + 1.3); exhaust(ctx, 0, 1.1, (p.thr == null ? 0.6 : p.thr) * 0.6, false, time, (p.id || 1) + px); ctx.restore();
+    }
+    ctx.restore();
+  }
+
   DF.drawPlane = function (ctx, p, time) {
     const sp = DF.PLANES[p.type];
     ctx.save();
@@ -267,6 +402,8 @@
     if (sp.art === 'biplane') biplane(ctx, sp, time, false, p.id);
     else if (sp.art === 'triplane') biplane(ctx, sp, time, true, p.id);
     else if (sp.art === 'mono') mono(ctx, sp, time, p.id, p.type);
+    else if (sp.art === 'jet') jet(ctx, sp, time, p);
+    else if (sp.art === 'jetbomber') { ctx.scale(60 / sp.len, 60 / sp.len); jetbomber(ctx, sp, time, p); }
     else if (sp.art === 'bomber1') { ctx.scale(60 / sp.len, 60 / sp.len); bomber1(ctx, sp, time, p.id); }
     else { ctx.scale(60 / sp.len, 60 / sp.len); bomber2(ctx, sp, time, p.id, p.type); }
     ctx.restore();
@@ -276,7 +413,7 @@
   DF.drawPlaneIcon = function (ctx, type, x, y, size) {
     const sp = DF.PLANES[type];
     ctx.save(); ctx.translate(x, y); ctx.scale(size / 60, size / 60);
-    DF.drawPlane(ctx, { type, x: 0, y: 0, a: 0, fs: 1, id: 1 }, 0);
+    DF.drawPlane(ctx, { type, x: 0, y: 0, a: 0, fs: 1, id: 1, thr: 0.3 }, 0);
     ctx.restore();
   };
 })();

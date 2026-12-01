@@ -10,16 +10,16 @@
   DF.PLANES = {
     // ---------- 1. světová ----------
     camel: { era: 1, side: 0, name: 'Sopwith Camel', nation: 'GB', cls: 'light', art: 'biplane',
-      hp: 16, vmin: 115, vmax: 285, stall: 88, turn: 3.0, fire: 0.09, bombs: 0, r: 20, len: 56,
+      hp: 16, vmin: 115, vmax: 285, stall: 88, turn: 3.0, fire: 0.09, bombs: 2, r: 20, len: 56,
       body: '#6b6a3a', wing: '#8a8a52', accent: '#caa24a', under: '#b9b17a' },
     se5: { era: 1, side: 0, name: 'S.E.5a', nation: 'GB', cls: 'std', art: 'biplane',
-      hp: 19, vmin: 130, vmax: 315, stall: 100, turn: 2.5, fire: 0.085, bombs: 0, r: 20, len: 58,
+      hp: 19, vmin: 130, vmax: 315, stall: 100, turn: 2.5, fire: 0.085, bombs: 2, r: 20, len: 58,
       body: '#4f5e3a', wing: '#6e7c4c', accent: '#b8b8b8', under: '#c1bb95' },
     dri: { era: 1, side: 1, name: 'Fokker Dr.I', nation: 'DE', cls: 'light', art: 'triplane',
-      hp: 15, vmin: 105, vmax: 270, stall: 82, turn: 3.25, fire: 0.09, bombs: 0, r: 19, len: 50,
+      hp: 15, vmin: 105, vmax: 270, stall: 82, turn: 3.25, fire: 0.09, bombs: 2, r: 19, len: 50,
       body: '#a21a1a', wing: '#b8261f', accent: '#1b1b1b', under: '#c64a3c' },
     albatros: { era: 1, side: 1, name: 'Albatros D.V', nation: 'DE', cls: 'std', art: 'biplane',
-      hp: 19, vmin: 130, vmax: 322, stall: 100, turn: 2.4, fire: 0.085, bombs: 0, r: 20, len: 58,
+      hp: 19, vmin: 130, vmax: 322, stall: 100, turn: 2.4, fire: 0.085, bombs: 2, r: 20, len: 58,
       body: '#4a5560', wing: '#667380', accent: '#d8d2b8', under: '#aeb6bd' },
     handley: { era: 1, side: 0, name: 'Handley Page', nation: 'GB', cls: 'bomber', art: 'bomber1',
       hp: 40, vmin: 95, vmax: 185, stall: 60, turn: 0.9, fire: 0.18, bombs: 0, r: 40, len: 120,
@@ -46,6 +46,26 @@
     he111: { era: 2, side: 1, name: 'Heinkel He 111', nation: 'DE', cls: 'bomber', art: 'bomber2',
       hp: 52, vmin: 130, vmax: 240, stall: 80, turn: 0.8, fire: 0.14, bombs: 0, r: 44, len: 130,
       body: '#59656e', wing: '#4b565e', accent: '#e6d34a', under: '#9aa7b0' },
+    // ---------- moderní doba ----------
+    // jet: proudový, missiles/flares: zásoba raket a světlic, ab: přídavné spalování, muzzle: rychlost střel kanónu, kmh: převod rychlosti pro HUD
+    f16: { era: 3, side: 0, name: 'F-16 Fighting Falcon', nation: 'US', cls: 'std', art: 'jet', jet: true, model: 'f16',
+      hp: 26, vmin: 210, vmax: 600, stall: 160, turn: 2.55, fire: 0.05, bombs: 2, missiles: 4, flares: 8, ab: 1, muzzle: 1000, kmh: 2.2, r: 21, len: 70,
+      body: '#9aa3ab', wing: '#8c959d', accent: '#4b5560', under: '#bcc3c9', cam: '#a7b0b8' },
+    f35: { era: 3, side: 0, name: 'F-35 Lightning II', nation: 'US', cls: 'ace', art: 'jet', jet: true, model: 'f35',
+      hp: 30, vmin: 220, vmax: 590, stall: 165, turn: 2.3, fire: 0.055, bombs: 4, missiles: 6, flares: 6, ab: 1, muzzle: 1000, kmh: 2.2, r: 22, len: 72,
+      body: '#6f777e', wing: '#666e75', accent: '#3a4046', under: '#848c93', cam: '#757d84' },
+    mig29: { era: 3, side: 1, name: 'MiG-29 Fulcrum', nation: 'RU', cls: 'light', art: 'jet', jet: true, model: 'mig29',
+      hp: 24, vmin: 205, vmax: 610, stall: 155, turn: 2.75, fire: 0.05, bombs: 2, missiles: 4, flares: 10, ab: 1, muzzle: 1000, kmh: 2.2, r: 21, len: 70,
+      body: '#a9b5bd', wing: '#97a5ae', accent: '#3d4a55', under: '#c9d3d9', cam: '#7f949f' },
+    su27: { era: 3, side: 1, name: 'Su-27 Flanker', nation: 'RU', cls: 'ace', art: 'jet', jet: true, model: 'su27',
+      hp: 30, vmin: 215, vmax: 630, stall: 160, turn: 2.4, fire: 0.055, bombs: 2, missiles: 6, flares: 8, ab: 1, muzzle: 1000, kmh: 2.2, r: 23, len: 78,
+      body: '#a3bccb', wing: '#8fabbd', accent: '#2f4f6a', under: '#cfdde6', cam: '#6f93ab' },
+    b52: { era: 3, side: 0, name: 'B-52 Stratofortress', nation: 'US', cls: 'bomber', art: 'jetbomber', jet: true, model: 'b52',
+      hp: 72, vmin: 200, vmax: 340, stall: 140, turn: 0.75, fire: 0.1, bombs: 0, flares: 12, muzzle: 1000, kmh: 2.2, r: 52, len: 160,
+      body: '#7d8478', wing: '#6c7368', accent: '#3a3f38', under: '#a4aaa0' },
+    tu160: { era: 3, side: 1, name: 'Tu-160 Blackjack', nation: 'RU', cls: 'bomber', art: 'jetbomber', jet: true, model: 'tu160',
+      hp: 70, vmin: 210, vmax: 360, stall: 145, turn: 0.75, fire: 0.1, bombs: 0, flares: 12, muzzle: 1000, kmh: 2.2, r: 50, len: 156,
+      body: '#e4e6e4', wing: '#d3d6d4', accent: '#b01515', under: '#f2f3f2' },
   };
 
   // které letadlo hrají boti v dané éře za danou stranu podle role
@@ -58,12 +78,20 @@
       1: { light: 'zero', std: 'bf109', ace: 'bf109', bomber: 'he111' },
       0: { light: 'spit', std: 'spit', ace: 'mustang', bomber: 'lanc' },
     },
+    3: {
+      1: { light: 'mig29', std: 'mig29', ace: 'su27', bomber: 'tu160' },
+      0: { light: 'f16', std: 'f16', ace: 'f35', bomber: 'b52' },
+    },
   };
 
   DF.PLAYER_CHOICES = {
     1: { 0: ['camel', 'se5'], 1: ['dri', 'albatros'] },
     2: { 0: ['spit', 'mustang'], 1: ['bf109', 'zero'] },
+    3: { 0: ['f16', 'f35'], 1: ['mig29', 'su27'] },
   };
+
+  DF.ERA_NAME = { 1: 'První světová válka', 2: 'Druhá světová válka', 3: 'Moderní doba' };
+  DF.SIDE_NAME = { 1: ['Dohoda', 'Ústřední mocnosti'], 2: ['Spojenci', 'Osa'], 3: ['NATO', 'Východ'] };
 
   // témata oblohy
   DF.THEMES = {
@@ -78,17 +106,19 @@
   };
 
   // 10 levelů podle obtížnosti. enemies: [role, počet, skill]
+  // aa: protiletadlová děla, sam: raketové odpalovače (v éře 1–2 se z nich stanou další děla),
+  // bases: pozemní základny, které je nutné zničit (hlavně bombami)
   DF.LEVELS = [
     { name: 'První vzlet', theme: 'day', enemies: [['light', 1, 0.12]], aa: 0 },
     { name: 'Ranní hlídka', theme: 'dawn', enemies: [['light', 2, 0.22]], aa: 0 },
     { name: 'Mlha nad frontou', theme: 'fog', enemies: [['light', 2, 0.32], ['std', 1, 0.32]], aa: 0 },
-    { name: 'Bombardér v dohledu', theme: 'day', enemies: [['bomber', 1, 0.4], ['light', 2, 0.4]], aa: 0 },
+    { name: 'Bombardér v dohledu', theme: 'day', enemies: [['bomber', 1, 0.4], ['light', 2, 0.4]], aa: 0, bases: 1 },
     { name: 'Soumrak', theme: 'dusk', enemies: [['std', 3, 0.5]], aa: 2 },
-    { name: 'Zataženo', theme: 'overcast', enemies: [['std', 4, 0.55]], aa: 2 },
-    { name: 'Eso nad frontou', theme: 'sunset', enemies: [['ace', 1, 0.85], ['std', 2, 0.55]], aa: 3 },
-    { name: 'Bouře', theme: 'storm', enemies: [['std', 4, 0.65], ['bomber', 1, 0.6]], aa: 3 },
-    { name: 'Noční nálet', theme: 'night', enemies: [['std', 3, 0.72], ['light', 1, 0.72], ['bomber', 1, 0.7]], aa: 4 },
-    { name: 'Velké finále', theme: 'sunset', enemies: [['ace', 2, 0.88], ['std', 3, 0.78], ['bomber', 1, 0.8]], aa: 5 },
+    { name: 'Zataženo', theme: 'overcast', enemies: [['std', 3, 0.55]], aa: 2, sam: 1, bases: 2 },
+    { name: 'Eso nad frontou', theme: 'sunset', enemies: [['ace', 1, 0.85], ['std', 2, 0.55]], aa: 3, sam: 1 },
+    { name: 'Bouře', theme: 'storm', enemies: [['std', 3, 0.65], ['bomber', 1, 0.6]], aa: 3, sam: 1, bases: 2 },
+    { name: 'Noční nálet', theme: 'night', enemies: [['std', 3, 0.72], ['light', 1, 0.72], ['bomber', 1, 0.7]], aa: 3, sam: 2, bases: 2 },
+    { name: 'Velké finále', theme: 'sunset', enemies: [['ace', 2, 0.88], ['std', 3, 0.78], ['bomber', 1, 0.8]], aa: 4, sam: 2, bases: 3 },
   ];
 
   // ---------- pomocné funkce světa ----------

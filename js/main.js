@@ -16,12 +16,12 @@
     role: null, // online: host | guest
     code: '', peer: false, guestType: null,
     game: null, viewSlots: [0], local: false,
-    remoteIn: { pitch: 0, thr: 0, fire: false, bomb: false }, remoteFlip: false,
+    remoteIn: { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }, remoteEdge: { flip: false, missile: false, flare: false },
     overShown: false, camInit: false, lastSnap: 0, netAcc: 0,
   };
   window.__df = S;
 
-  const ERA_NAME = { 1: 'První světová válka', 2: 'Druhá světová válka' };
+  const ERA_NAME = DF.ERA_NAME;
   const prog = (era) => { try { return +localStorage.getItem('df_prog_' + era) || 0; } catch (e) { return 0; } };
   const setProg = (era, n) => { try { localStorage.setItem('df_prog_' + era, String(n)); } catch (e) { /* nic */ } };
 
@@ -67,16 +67,18 @@
   function clearUi() { $ui.innerHTML = ''; }
   function bar(v, max) { return `<i><em style="width:${Math.round(100 * Math.min(1, v / max))}%"></em></i>`; }
 
+  const NATION = { GB: 'Británie', DE: 'Německo', US: 'USA', JP: 'Japonsko', RU: 'Rusko' };
   function planeCard(type, act) {
     const sp = PLANES[type];
     return `<div class="card" data-act="${act}" data-type="${type}">
       <canvas data-plane="${type}"></canvas>
       <b>${sp.name}</b>
-      <div class="stat"><span>rychlost</span>${bar(sp.vmax - 250, 200)}</div>
+      <div class="stat"><span>rychlost</span>${bar(sp.vmax - 150, 500)}</div>
       <div class="stat"><span>obratnost</span>${bar(sp.turn - 1.5, 1.8)}</div>
-      <div class="stat"><span>pancíř</span>${bar(sp.hp - 10, 18)}</div>
+      <div class="stat"><span>pancíř</span>${bar(sp.hp - 10, 22)}</div>
       <div class="stat"><span>bomby</span>${bar(sp.bombs, 4)}</div>
-      <div style="opacity:.7;margin-top:4px">${sp.nation === 'GB' ? 'Británie' : sp.nation === 'DE' ? 'Německo' : sp.nation === 'US' ? 'USA' : 'Japonsko'}</div>
+      ${sp.missiles ? `<div class="stat"><span>rakety</span>${bar(sp.missiles, 6)}</div>` : ''}
+      <div style="opacity:.7;margin-top:4px">${NATION[sp.nation] || sp.nation}</div>
     </div>`;
   }
 
@@ -85,7 +87,7 @@
     S.state = 'menu'; S.game = null;
     setBackground(S.era, 'day');
     $hint.textContent = '';
-    ui(`<h1>DOGFIGHTS<small>LETECKÉ SOUBOJE 1914 – 1945</small></h1>
+    ui(`<h1>DOGFIGHTS<small>LETECKÉ SOUBOJE 1914 – DNES</small></h1>
       <div class="btns">
         <button class="primary" data-act="pickEra" data-mode="bots">Hra proti botům</button>
         <button data-act="pickEra" data-mode="local">Dva hráči – jedna klávesnice</button>
@@ -101,20 +103,25 @@
         <tr><td>Náklon nahoru / dolů</td><td><kbd>W</kbd><kbd>S</kbd> nebo <kbd>↑</kbd><kbd>↓</kbd></td><td><kbd>W</kbd><kbd>S</kbd></td><td><kbd>↑</kbd><kbd>↓</kbd></td></tr>
         <tr><td>Plyn přidat / ubrat</td><td><kbd>D</kbd><kbd>A</kbd> nebo <kbd>→</kbd><kbd>←</kbd></td><td><kbd>D</kbd><kbd>A</kbd></td><td><kbd>→</kbd><kbd>←</kbd></td></tr>
         <tr><td>Střelba</td><td><kbd>Mezerník</kbd> / <kbd>F</kbd></td><td><kbd>F</kbd> / <kbd>Mezerník</kbd></td><td><kbd>Enter</kbd></td></tr>
-        <tr><td>Bomba (WWII)</td><td><kbd>E</kbd></td><td><kbd>E</kbd></td><td><kbd>/</kbd></td></tr>
+        <tr><td>Bomba</td><td><kbd>E</kbd></td><td><kbd>E</kbd></td><td><kbd>/</kbd></td></tr>
         <tr><td>Převrátit letoun</td><td><kbd>Q</kbd> / <kbd>Shift</kbd></td><td><kbd>Q</kbd></td><td><kbd>Shift</kbd> vpravo</td></tr>
+        <tr><td>Raketa (moderní)</td><td><kbd>R</kbd></td><td><kbd>R</kbd></td><td><kbd>'</kbd></td></tr>
+        <tr><td>Světlice (moderní)</td><td><kbd>C</kbd></td><td><kbd>C</kbd></td><td><kbd>;</kbd></td></tr>
+        <tr><td>Přídavné spalování</td><td><kbd>Z</kbd> (držet)</td><td><kbd>Z</kbd></td><td><kbd>Num 0</kbd> / <kbd>AltGr</kbd></td></tr>
         <tr><td>Pauza / zvuk</td><td colspan="3"><kbd>Esc</kbd> / <kbd>M</kbd></td></tr>
       </table>
-      <p class="sub">Letoun se po otočení hlavou dolů sám převrátí, když pustíte náklon. Při nízké rychlosti se letoun zhoupne (pád) –<br>přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.</p>
+      <p class="sub"><b>Gamepad:</b> levá páčka náklon · RT/LT plyn · A střelba · X bomba · B raketa · Y světlice · LB převrátit · RB přídavné spalování · Start pauza</p>
+      <p class="sub">Raketa se navede jen na zamčený cíl – držte nepřítele v zaměřovači, dokud rámeček nezčervená.<br>Když na vás letí raketa, vypusťte světlice a prudce zatočte. Bedny na padáku opraví letoun nebo doplní munici.<br>Letoun se po otočení hlavou dolů sám převrátí, když pustíte náklon. Při nízké rychlosti se letoun zhoupne (pád) –<br>přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.</p>
       <div class="btns"><button data-act="mainMenu">Zpět</button></div>`);
   }
 
   function pickEra(d) {
     if (d && d.mode) S.mode = d.mode;
-    ui(`<h2>Vyberte válku</h2><p class="sub">${{ bots: 'Hra proti botům – 10 levelů', local: 'Duel dvou hráčů na jedné klávesnici', online: 'Online duel – vy jste hostitel' }[S.mode]}</p>
+    ui(`<h2>Vyberte éru</h2><p class="sub">${{ bots: 'Hra proti botům – 10 levelů', local: 'Duel dvou hráčů na jedné klávesnici', online: 'Online duel – vy jste hostitel' }[S.mode]}</p>
       <div class="row">
         <div class="card era-card" data-act="era" data-era="1"><h3>1914 – 1918</h3><b>Dvouplošníky</b>Sopwith Camel, S.E.5a,<br>Fokker Dr.I, Albatros D.V<br><br>pomalé, obratné, kulomety,<br>zákopy a ostnatý drát</div>
         <div class="card era-card" data-act="era" data-era="2"><h3>1939 – 1945</h3><b>Stíhačky</b>Spitfire, P-51 Mustang,<br>Messerschmitt Bf 109, Zero<br><br>rychlé, odolné, bomby,<br>města, továrny, letiště</div>
+        <div class="card era-card" data-act="era" data-era="3"><h3>1990 – dnes</h3><b>Proudové stíhačky</b>F-16, F-35,<br>MiG-29, Su-27<br><br>kanóny, naváděné rakety, světlice,<br>přídavné spalování, raketová PVO</div>
       </div>
       <div class="btns"><button class="ghost" data-act="mainMenu">Zpět</button></div>`);
   }
@@ -126,7 +133,7 @@
     if (sideLock != null) list = DF.PLAYER_CHOICES[era][sideLock];
     else list = [...DF.PLAYER_CHOICES[era][0], ...DF.PLAYER_CHOICES[era][1]];
     const title = S.mode === 'local' ? (slot === 0 ? 'Hráč 1 – vyberte letoun' : 'Hráč 2 – vyberte letoun (protistrana)') : S.mode === 'online' && S.role === 'guest' ? 'Vyberte svůj letoun' : 'Vyberte svůj letoun';
-    ui(`<h2>${title}</h2><p class="sub">${ERA_NAME[era]}${sideLock != null ? ' – ' + (sideLock === 0 ? 'Spojenci' : 'Osa') : ''}</p>
+    ui(`<h2>${title}</h2><p class="sub">${ERA_NAME[era]}${sideLock != null ? ' – ' + DF.SIDE_NAME[era][sideLock] : ''}</p>
       <div class="row">${list.map((t) => planeCard(t, 'plane')).join('')}</div>
       <div class="btns"><button class="ghost" data-act="back">Zpět</button></div>`);
   }
@@ -280,7 +287,8 @@
     } else if (d.k === 'start' && S.role === 'guest') {
       startGame(Object.assign({}, d.cfg, { remote: true, online: true }), 1);
     } else if (d.k === 'in' && S.role === 'host') {
-      S.remoteIn = d.i; if (d.i.flip) S.remoteFlip = true;
+      S.remoteIn = d.i;
+      for (const k of ['flip', 'missile', 'flare']) if (d.i[k]) S.remoteEdge[k] = true;
     } else if (d.k === 'snap' && S.role === 'guest') {
       if (S.game && S.game.cfg.remote) { S.game.applySnapshot(d.s); S.lastSnap = performance.now(); }
     }
@@ -300,12 +308,14 @@
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
     S.state = 'play'; S.overShown = false; S.camInit = false;
-    S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false }; S.remoteFlip = false;
+    S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false };
     R.setScene(cfg.era, S.game.themeName);
     R.clearFx();
     DF.Input.clearEdges();
     clearUi();
-    $hint.textContent = S.local ? 'Hráč 1: W S A D · F · E · Q        Hráč 2: ↑ ↓ ← → · Enter · / · Shift' : 'W/S náklon · A/D plyn · Mezerník střelba · E bomba · Q převrátit · Esc pauza';
+    const jet = PLANES[cfg.players[0].type].jet;
+    $hint.textContent = S.local ? 'Hráč 1: W S A D · F · E · Q' + (jet ? ' · R raketa · C světlice · Z AB' : '') + '        Hráč 2: ↑ ↓ ← → · Enter · / · Shift' + (jet ? " · ' raketa · ; světlice · Num0 AB" : '')
+      : 'W/S náklon · A/D plyn · Mezerník střelba · E bomba · Q převrátit' + (jet ? ' · R raketa · C světlice · Z přídavné spalování' : '') + ' · Esc pauza';
     setTimeout(() => { if (S.state === 'play') $hint.textContent = ''; }, 9000);
   }
 
@@ -321,6 +331,8 @@
       R.updateFx(demo, dt);
       R.draw(demo, []);
       DF.Audio.engine(false, 0, 0, S.era);
+      DF.Audio.cockpit(null);
+      if (DF.Input.pollMenu()) { const b = $ui.querySelector('button.primary:not([disabled])') || $ui.querySelector('button:not([disabled])'); if (b) b.click(); }
       DF.Input.clearEdges(); DF.Input.pausePressed();
       return;
     }
@@ -331,6 +343,7 @@
         ui(`<h2>Pauza</h2>${S.mode === 'online' ? '<p class="sub">Hra online běží dál.</p>' : ''}<div class="btns"><button class="primary" data-act="resume">Pokračovat</button><button data-act="quit">Ukončit hru</button></div>`);
       } else if (S.state === 'pause') { S.state = 'play'; clearUi(); }
     }
+    if (S.state !== 'play' && DF.Input.pollMenu()) { const b = $ui.querySelector('button.primary:not([disabled])') || $ui.querySelector('button:not([disabled])'); if (b) b.click(); }
     const online = !!g.cfg.online;
     const paused = S.state === 'pause' && !online;
     if (online && S.state === 'pause') { /* jen overlay */ }
@@ -340,19 +353,24 @@
         // klient: odeslat vstup, extrapolovat
         const inp = DF.Input.read('single')[0];
         netSendT -= dt;
-        if (inp.flip) S.pendingFlip = true;
-        if (netSendT <= 0) { netSendT = 1 / 30; DF.Net.relay({ k: 'in', i: { pitch: inp.pitch, thr: inp.thr, fire: inp.fire, bomb: inp.bomb, flip: !!S.pendingFlip } }); S.pendingFlip = false; }
+        const pend = S.pending || (S.pending = {});
+        for (const k of ['flip', 'missile', 'flare']) if (inp[k]) pend[k] = true;
+        if (netSendT <= 0) {
+          netSendT = 1 / 30;
+          DF.Net.relay({ k: 'in', i: { pitch: inp.pitch, thr: inp.thr, fire: inp.fire, bomb: inp.bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare } });
+          S.pending = {};
+        }
         g.extrapolate(dt);
         g.t += dt;
       } else {
         const inputs = S.local ? DF.Input.read('local') : DF.Input.read('single');
-        if (online) { inputs[1] = Object.assign({}, S.remoteIn, { flip: S.remoteFlip }); }
+        if (online) { inputs[1] = Object.assign({}, S.remoteIn, S.remoteEdge); }
         const n = Math.max(1, Math.ceil(dt * 60));
         for (let i = 0; i < n; i++) {
           g.step(dt / n, inputs);
-          for (const k of inputs) if (k) k.flip = false;
+          for (const k of inputs) if (k) k.flip = k.missile = k.flare = false;
         }
-        S.remoteFlip = false;
+        S.remoteEdge = { flip: false, missile: false, flare: false };
         if (online) {
           snapT -= dt;
           if (snapT <= 0) { snapT = 1 / 30; DF.Net.relay({ k: 'snap', s: g.snapshot() }); }
@@ -361,7 +379,7 @@
     }
 
     // efekty a zvuk
-    R.consumeEvents(g);
+    R.consumeEvents(g, S.viewSlots);
     if (!paused) R.updateFx(g, dt);
 
     // kamera
@@ -371,7 +389,18 @@
 
     // motor
     const me = g.humanPlane(S.viewSlots[0]);
-    if (me && me.st === 'fly' && !paused) DF.Audio.engine(true, me.v, me.thr, g.era); else DF.Audio.engine(false, 0, 0, g.era);
+    if (me && me.st === 'fly' && !paused) DF.Audio.engine(true, me.v, me.thr, g.era, me.ab); else DF.Audio.engine(false, 0, 0, g.era);
+    // kokpitové tóny: varování před raketou, zamykání cíle
+    let ck = null;
+    if (!paused && !g.over) {
+      for (const s of S.viewSlots) {
+        const p = g.humanPlane(s);
+        if (!p || p.st !== 'fly') continue;
+        if (p.warn) { ck = { warn: true, d: p.warnD }; break; }
+        if (p.lock && !ck) ck = { lock: true, locked: p.lockT >= DF.LOCK_TIME };
+      }
+    }
+    DF.Audio.cockpit(ck);
 
     // konec hry
     if (g.over && !S.overShown && (g.overT > 2.2 || g.cfg.remote)) { S.overShown = true; showOver(g); if (!g.cfg.remote) DF.Net.connected() && DF.Net.relay({ k: 'snap', s: g.snapshot() }); }
@@ -398,7 +427,7 @@
       if (p && p.st !== 'gone') {
         tx = p.x + p.vx * 0.45; ty = p.y + p.vy * 0.25 - 40;
         const sp = PLANES[p.type];
-        zoom = base * (1.04 - 0.16 * Math.min(1, p.v / sp.vmax)) * (sp.cls === 'bomber' ? 0.85 : 1);
+        zoom = base * (1.04 - 0.16 * Math.min(1, p.v / sp.vmax)) * (sp.cls === 'bomber' ? 0.85 : 1) * (sp.jet ? 0.8 : 1);
       }
     }
     // země nesmí zmizet z obrazu
@@ -417,7 +446,7 @@
       const last = S.level >= DF.LEVELS.length - 1;
       if (g.over.win) {
         setProg(S.era, Math.max(prog(S.era), S.level + 1));
-        html = `<div class="big win">${last ? 'Vítězství!' : 'Level splněn'}</div><p class="sub">${last ? 'Všech 10 levelů dokončeno – jste eso nad frontou!' : 'Nepřátelé byli sestřeleni.'}</p>
+        html = `<div class="big win">${last ? 'Vítězství!' : 'Level splněn'}</div><p class="sub">${last ? 'Všech 10 levelů dokončeno – jste eso nad frontou!' : g.bases.length ? 'Nepřátelé sestřeleni, základny zničeny.' : 'Nepřátelé byli sestřeleni.'}</p>
         <div class="btns">${last ? '' : '<button class="primary" data-act="next">Další level</button>'}<button data-act="retry">Hrát znovu</button><button data-act="levels">Výběr levelu</button><button class="ghost" data-act="quit">Hlavní menu</button></div>`;
       } else {
         html = `<div class="big lose">Sestřeleni</div><p class="sub">Došly vám letouny.</p>

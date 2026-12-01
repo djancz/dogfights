@@ -2,8 +2,23 @@
 (function () {
   const DF = window.DF;
   const { W, G, CEIL, PLANES, wrapX, dx, wrapAngle, clamp, terrain } = DF;
-  const EMPTY = { pitch: 0, thr: 0, fire: false, flip: false, bomb: false };
+  const EMPTY = { pitch: 0, thr: 0, fire: false, flip: false, bomb: false, missile: false, flare: false, ab: false };
   const MAX_AMMO = 120;
+
+  // rakety
+  const LOCK_CONE = 0.35, LOCK_RANGE = 1900, LOCK_TIME = 0.8;
+  const MISSILE_SPEED = 1150, MISSILE_TURN = 3.2, MISSILE_LIFE = 6, MISSILE_DMG = 19, MISSILE_RADIUS = 80;
+  const SEEKER_GIMBAL = 1.25; // rad – větší úhel mimo osu = ztráta cíle
+  const FLARE_CHANCE = 0.4;
+  const SAM_RANGE = 2300;
+  const BOMB_REGEN = 14, MISSILE_REGEN = 12, FLARE_REGEN = 7;
+
+  DF.LOCK_TIME = LOCK_TIME;
+
+  // druhy základen podle éry
+  const BASE_KINDS = { 1: ['hangar', 'depot', 'hq'], 2: ['hangar', 'depot', 'bunker'], 3: ['hangar', 'depot', 'radar'] };
+  const GUN_KIND = { 1: 'mg', 2: 'flak', 3: 'aaa' };
+  const PICKUP_KINDS = { 1: ['repair', 'ammo'], 2: ['repair', 'ammo'], 3: ['repair', 'ammo', 'missile'] };
 
   class Game {
     /**
@@ -18,18 +33,23 @@
       this.planes = [];
       this.bullets = [];
       this.bombs = [];
+      this.missiles = [];
+      this.flares = [];
       this.turrets = [];
+      this.bases = [];
+      this.pickups = [];
       this.events = [];
       this.netEvents = [];
       this.nextId = 1;
       this.over = null;
       this.overT = 0;
       this.slots = [];
-      this.rand = DF.rng((cfg.seed || 1234) + cfg.level * 77);
+      this.rand = DF.rng((cfg.seed || 1234) + (cfg.level || 0) * 77);
       this.assist = true;
       this.levelDef = cfg.mode === 'bots' ? DF.LEVELS[cfg.level] : null;
       this.themeName = cfg.mode === 'bots' ? this.levelDef.theme : (cfg.theme || 'day');
       this.enemyCount = 0;
+      this.pickT = 14 + this.rand() * 8;
       if (!cfg.remote) this.setup();
     }
 
@@ -63,10 +83,29 @@
         }
         this.enemyCount = i;
         const aaSkill = skillN ? skillSum / skillN : 0.5;
-        for (let k = 0; k < this.levelDef.aa; k++) {
+        const lv = this.levelDef;
+        const sam = lv.sam || 0;
+        const guns = (lv.aa || 0) + (this.era === 3 ? 0 : sam);
+        for (let k = 0; k < guns; k++) {
           const dir = k % 2 === 0 ? 1 : -1;
           const x = wrapX(hx + dir * (900 + Math.floor(k / 2) * 1700 + this.rand() * 500));
-          this.turrets.push({ id: this.nextId++, x, y: terrain(x), side: eside, hp: 7, cd: 1 + this.rand(), skill: aaSkill, ang: -1 });
+          this.addTurret(x, eside, aaSkill, GUN_KIND[this.era]);
+        }
+        if (this.era === 3) {
+          for (let k = 0; k < sam; k++) {
+            const dir = k % 2 === 0 ? -1 : 1;
+            const x = wrapX(hx + dir * (2300 + k * 1500 + this.rand() * 400));
+            this.addTurret(x, eside, aaSkill, 'sam');
+          }
+        }
+        // pozemní základny – co nejdál od místa startu
+        const nb = lv.bases || 0;
+        const kinds = BASE_KINDS[this.era];
+        for (let k = 0; k < nb; k++) {
+          const x = wrapX(hx + W / 2 + (k - (nb - 1) / 2) * 2300 + (this.rand() - 0.5) * 300);
+          const kind = kinds[k % kinds.length];
+          this.bases.push({ id: this.nextId++, x, y: terrain(x), w: 130, h: kind === 'radar' ? 70 : 46, hp: 40, maxhp: 40, side: eside, kind, dead: false });
+          this.addTurret(wrapX(x + (k % 2 ? -1 : 1) * 160), eside, aaSkill, GUN_KIND[this.era]);
         }
       } else {
         // versus: P1 spojenci vlevo, P2 osa vpravo
@@ -78,11 +117,15 @@
           const sx = wrapX(3000 + s * 2200);
           this.slots.push({ type, side, lives: 99, kills: 0, respawnT: 0, pid: 0, spawnX: sx });
           const ang = s === 0 ? 0 : Math.PI;
-          const pl = this.spawn(type, side, sx, -650, ang, { slot: s, inv: 2 });
+          const pl = this.spawn(type, side, sx, s === 0 ? -650 : -1150, ang, { slot: s, inv: 2 });
           this.slots[s].pid = pl.id;
         });
-        // pár pozemních děl pro scenérii/nebezpečí? ne – čistý souboj
       }
+    }
+
+    addTurret(x, side, skill, kind) {
+      const hp = kind === 'sam' ? 9 : kind === 'mg' ? 6 : 7;
+      this.turrets.push({ id: this.nextId++, x, y: terrain(x), side, hp, maxhp: hp, cd: 1 + this.rand() * 2, skill, ang: -1, kind });
     }
 
     spawn(type, side, x, y, a, o = {}) {
@@ -95,6 +138,8 @@
         ammo: MAX_AMMO, bombs: sp.bombs, flipCd: 0, spin: 0, skill: o.skill || 0, role: o.role || '',
         turnMul: o.skill != null && o.slot == null ? 0.62 + 0.45 * o.skill : 1,
         ai: null, tw: 0, lastHitBy: 0,
+        missiles: sp.missiles || 0, mcd: 0, mreg: 0, flares: sp.flares || 0, fcd: 0, freg: 0, breg: 0,
+        lock: 0, lockT: 0, warn: false, fuel: 1, ab: false,
       };
       this.planes.push(p);
       return p;
@@ -114,6 +159,15 @@
       if (this.cfg.remote) return;
       this.t += dt;
       for (const p of this.planes) {
+        p.warn = false;
+        p.warnD = 1e9;
+      }
+      for (const m of this.missiles) {
+        if (!m.tgt) continue;
+        const q = this.planeById(m.tgt);
+        if (q) { q.warn = true; q.warnD = Math.min(q.warnD, Math.hypot(dx(m.x, q.x), q.y - m.y)); }
+      }
+      for (const p of this.planes) {
         if (p.st === 'gone') continue;
         let inp;
         if (p.slot >= 0) inp = inputs[p.slot] || EMPTY;
@@ -122,7 +176,11 @@
       }
       this.stepBullets(dt);
       this.stepBombs(dt);
+      this.stepMissiles(dt);
+      this.stepFlares(dt);
       this.stepTurrets(dt);
+      this.stepPickups(dt);
+      for (const b of this.bases) if (b.hitT > 0) b.hitT -= dt;
       this.collidePlanes(dt);
       this.stepSlots(dt);
       // úklid
@@ -136,6 +194,7 @@
       if (p.hitT > 0) p.hitT -= dt;
       if (p.inv > 0) p.inv -= dt;
       if (p.st === 'wreck') {
+        p.ab = false;
         p.vy += 340 * dt;
         p.vx *= 1 - 0.1 * dt;
         p.x = wrapX(p.x + p.vx * dt);
@@ -163,8 +222,13 @@
       }
       p.fs += (p.f - p.fs) * Math.min(1, dt * 14);
 
-      const target = sp.vmin + (sp.vmax - sp.vmin) * p.thr;
-      p.v += (target - p.v) * 0.55 * dt + G * Math.sin(p.a) * dt;
+      // přídavné spalování
+      p.ab = !!(sp.ab && inp.ab && p.fuel > 0.02);
+      if (p.ab) p.fuel = Math.max(0, p.fuel - dt * 0.22);
+      else p.fuel = Math.min(1, p.fuel + dt * 0.09);
+
+      const target = p.ab ? sp.vmax * 1.35 : sp.vmin + (sp.vmax - sp.vmin) * p.thr;
+      p.v += (target - p.v) * (p.ab ? 1.1 : 0.55) * dt + G * Math.sin(p.a) * dt;
       p.v = clamp(p.v, 25, sp.vmax * 1.5);
       let sink = 0;
       p.stalled = false;
@@ -177,7 +241,7 @@
       }
       // pomoc při přiblížení k zemi
       const gy = terrain(p.x);
-      if (p.slot >= 0 && this.assist && Math.abs(pitch) < 0.05 && p.y > gy - 110 && Math.sin(p.a) > 0.1) {
+      if (p.slot >= 0 && this.assist && Math.abs(pitch) < 0.05 && p.y > gy - (sp.jet ? 160 : 110) && Math.sin(p.a) > 0.1) {
         p.a = wrapAngle(p.a - p.f * 1.9 * dt);
       }
       if (p.y < CEIL) { // strop
@@ -200,13 +264,23 @@
       // střelba
       p.cd -= dt;
       p.bcd -= dt;
+      p.mcd -= dt;
+      p.fcd -= dt;
       p.ammo = Math.min(MAX_AMMO, p.ammo + 5 * dt);
+      // pomalé doplňování bomb, raket a světlic
+      if (sp.bombs && p.bombs < sp.bombs) { p.breg += dt; if (p.breg >= BOMB_REGEN) { p.breg = 0; p.bombs++; } } else p.breg = 0;
+      if (sp.missiles && p.missiles < sp.missiles) { p.mreg += dt; if (p.mreg >= MISSILE_REGEN) { p.mreg = 0; p.missiles++; } } else p.mreg = 0;
+      if (sp.flares && p.flares < sp.flares) { p.freg += dt; if (p.freg >= FLARE_REGEN) { p.freg = 0; p.flares++; } } else p.freg = 0;
+
+      if (inp.flare && sp.flares && p.flares > 0 && p.fcd <= 0) this.dropFlares(p);
+
       if (!bomber) {
+        const muzzle = sp.muzzle || 650;
         if (inp.fire && p.cd <= 0 && p.ammo >= 1) {
           p.cd = sp.fire;
-          p.ammo -= 1;
+          p.ammo -= sp.jet ? 0.8 : 1;
           const ang = p.a + (this.rand() - 0.5) * 0.04;
-          this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, 650, p.vx, p.vy, 0.75, 1);
+          this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, muzzle, p.vx, p.vy, 0.75, 1);
           this.event('shot', p.x, p.y, 1, { id: p.id });
         }
         if (inp.bomb && p.bombs > 0 && p.bcd <= 0) {
@@ -215,8 +289,168 @@
           this.bombs.push({ x: p.x, y: p.y + 8, vx: p.vx * 0.9, vy: p.vy * 0.5 + 30, side: p.side, owner: p.id });
           this.event('bomb', p.x, p.y);
         }
+        if (sp.missiles) {
+          this.updateLock(p, dt);
+          if (inp.missile && p.missiles > 0 && p.mcd <= 0) this.fireMissile(p);
+        }
       } else {
         this.bomberGun(p, dt);
+      }
+    }
+
+    // ------------------------------------------------------------ rakety a světlice
+    updateLock(p, dt) {
+      let best = null, ba = LOCK_CONE;
+      for (const q of this.planes) {
+        if (q.st !== 'fly' || q.side === p.side || q.inv > 0) continue;
+        const rx = dx(p.x, q.x), ry = q.y - p.y;
+        const d = Math.hypot(rx, ry);
+        if (d > LOCK_RANGE || d < 60) continue;
+        const off = Math.abs(wrapAngle(Math.atan2(ry, rx) - p.a));
+        if (off < ba) { ba = off; best = q; }
+      }
+      if (!best) { p.lock = 0; p.lockT = 0; return; }
+      if (best.id === p.lock) p.lockT += dt;
+      else { p.lock = best.id; p.lockT = 0; }
+    }
+
+    fireMissile(p) {
+      p.mcd = 0.6;
+      p.missiles--;
+      const locked = p.lock && p.lockT >= LOCK_TIME;
+      // raketa se odpojí pod letadlem
+      const nx = -Math.sin(p.a) * p.f, ny = Math.cos(p.a) * p.f;
+      const m = {
+        id: this.nextId++, x: wrapX(p.x + nx * 8), y: p.y + ny * 8, a: p.a, v: p.v + 40,
+        tgt: locked ? p.lock : 0, flare: 0, life: MISSILE_LIFE, side: p.side, owner: p.id,
+        turn: MISSILE_TURN, vmax: MISSILE_SPEED, arm: 0.25,
+      };
+      this.missiles.push(m);
+      this.event('missile', p.x, p.y, 1, { id: p.id, slot: p.slot });
+    }
+
+    launchSam(t, target) {
+      const ang = -Math.PI / 2 + clamp(dx(t.x, target.x) / 1500, -0.7, 0.7);
+      this.missiles.push({
+        id: this.nextId++, x: t.x, y: t.y - 18, a: ang, v: 200, tgt: target.id, flare: 0,
+        life: 7, side: t.side, owner: 0, turn: 2.5 + t.skill * 0.6, vmax: 1000, arm: 0.4, sam: true,
+      });
+      this.event('missile', t.x, t.y - 18, 1, { id: 0 });
+    }
+
+    dropFlares(p) {
+      p.fcd = 0.9;
+      p.flares--;
+      for (let i = 0; i < 3; i++) {
+        const sx = (this.rand() - 0.5) * 120, sy = 30 + this.rand() * 70;
+        this.flares.push({
+          id: this.nextId++, x: p.x - Math.cos(p.a) * 20, y: p.y - Math.sin(p.a) * 20,
+          vx: p.vx * 0.35 + sx, vy: p.vy * 0.35 + sy, life: 2.6 + this.rand() * 0.6, side: p.side, tried: {},
+        });
+      }
+      this.event('flare', p.x, p.y, 1, { id: p.id, slot: p.slot });
+    }
+
+    stepFlares(dt) {
+      for (const f of this.flares) {
+        f.life -= dt;
+        f.vx *= 1 - 1.2 * dt; f.vy += 140 * dt; f.vy *= 1 - 0.6 * dt;
+        f.x = wrapX(f.x + f.vx * dt); f.y += f.vy * dt;
+        if (f.y > terrain(f.x)) f.life = 0;
+      }
+      this.flares = this.flares.filter((f) => f.life > 0);
+    }
+
+    stepMissiles(dt) {
+      for (const m of this.missiles) {
+        m.life -= dt;
+        m.arm -= dt;
+        m.v += (m.vmax - m.v) * 1.6 * dt;
+        // světlice – každou novou v zorném poli hlavice zkusí jednou
+        for (const f of this.flares) {
+          if (f.side === m.side || f.tried[m.id]) continue;
+          const rx = dx(m.x, f.x), ry = f.y - m.y, d = Math.hypot(rx, ry);
+          if (d > 1100) continue;
+          f.tried[m.id] = true;
+          if (Math.abs(wrapAngle(Math.atan2(ry, rx) - m.a)) > 0.7) continue;
+          if (m.tgt && this.rand() < FLARE_CHANCE) { m.tgt = 0; m.flare = f.id; }
+        }
+        // navádění
+        let tx = null, ty = 0, tvx = 0, tvy = 0;
+        if (m.tgt) {
+          const q = this.planeById(m.tgt);
+          if (q && q.st === 'fly') { tx = q.x; ty = q.y; tvx = q.vx; tvy = q.vy; } else m.tgt = 0;
+        } else if (m.flare) {
+          const f = this.flares.find((ff) => ff.id === m.flare);
+          if (f) { tx = f.x; ty = f.y; tvx = f.vx; tvy = f.vy; } else m.flare = 0;
+        }
+        if (tx != null) {
+          const rx = dx(m.x, tx), ry = ty - m.y;
+          const d = Math.hypot(rx, ry);
+          const tgo = d / Math.max(300, m.v);
+          const want = Math.atan2(ry + tvy * tgo * 0.7, rx + tvx * tgo * 0.7);
+          const err = wrapAngle(want - m.a);
+          if (Math.abs(wrapAngle(Math.atan2(ry, rx) - m.a)) > SEEKER_GIMBAL && m.arm < 0) { m.tgt = 0; m.flare = 0; } // cíl utekl z hlavice
+          else m.a = wrapAngle(m.a + clamp(err, -m.turn * dt, m.turn * dt));
+          if (m.flare && d < 30) { m.dead = true; this.event('boom', m.x, m.y, 0.6); continue; }
+        }
+        m.x = wrapX(m.x + Math.cos(m.a) * m.v * dt);
+        m.y += Math.sin(m.a) * m.v * dt;
+        if (m.y > terrain(m.x) - 2) { this.detonate(m, true); continue; }
+        if (m.life <= 0) { this.detonate(m, false); continue; }
+        if (m.arm > 0) continue;
+        for (const p of this.planes) {
+          if (p.st !== 'fly' || p.side === m.side) continue;
+          const r = PLANES[p.type].r + (p.id === m.tgt ? 18 : 6);
+          if (Math.abs(dx(m.x, p.x)) < r && Math.abs(p.y - m.y) < r && Math.hypot(dx(m.x, p.x), p.y - m.y) < r) { this.detonate(m, false); break; }
+        }
+        if (m.dead) continue;
+        for (const b of this.bases) {
+          if (b.dead || b.side === m.side) continue;
+          if (Math.abs(dx(b.x, m.x)) < b.w / 2 && m.y > b.y - b.h) { this.detonate(m, true); break; }
+        }
+      }
+      this.missiles = this.missiles.filter((m) => !m.dead);
+    }
+
+    detonate(m, ground) {
+      m.dead = true;
+      this.event('boom', m.x, m.y, ground ? 1.3 : 1.0);
+      for (const p of this.planes) {
+        if (p.st !== 'fly' || p.side === m.side) continue;
+        const d = Math.hypot(dx(m.x, p.x), p.y - m.y);
+        if (d < MISSILE_RADIUS) this.damage(p, MISSILE_DMG * (1 - 0.6 * d / MISSILE_RADIUS), m.owner);
+      }
+      this.groundBlast(m.x, m.y, 90, 14, 6, m.side, m.owner);
+    }
+
+    // výbuch u země: poškození základen a děl
+    groundBlast(x, y, radius, baseDmg, turretDmg, side, owner) {
+      for (const b of this.bases) {
+        if (b.dead || b.side === side) continue;
+        const ddx = Math.max(0, Math.abs(dx(x, b.x)) - b.w / 2);
+        const ddy = Math.max(0, (b.y - b.h) - y);
+        const d = Math.hypot(ddx, ddy);
+        if (d < radius) this.damageBase(b, baseDmg * (1 - 0.5 * d / radius), owner);
+      }
+      for (const t of this.turrets) {
+        if (t.side === side || t.hp <= 0) continue;
+        if (Math.abs(dx(x, t.x)) < radius * 0.8 && Math.abs(t.y - y) < radius * 0.8) {
+          t.hp -= turretDmg;
+          if (t.hp <= 0) { this.event('boom', t.x, t.y, 1.4); this.creditKill(owner); }
+        }
+      }
+    }
+
+    damageBase(b, amt, owner) {
+      if (b.dead) return;
+      b.hp -= amt;
+      b.hitT = 0.25;
+      if (b.hp <= 0) {
+        b.hp = 0; b.dead = true;
+        this.event('boom', b.x, b.y - 10, 2.6);
+        this.event('baseDown', b.x, b.y, 1, { kind: b.kind });
+        this.creditKill(owner);
       }
     }
 
@@ -229,7 +463,8 @@
 
     bomberGun(p, dt) {
       const sp = PLANES[p.type];
-      let best = null, bd = 560;
+      const muzzle = sp.muzzle ? sp.muzzle * 0.9 : 620;
+      let best = null, bd = sp.jet ? 800 : 560;
       for (const q of this.planes) {
         if (q.st !== 'fly' || q.side === p.side) continue;
         const d = Math.hypot(dx(p.x, q.x), q.y - p.y);
@@ -237,9 +472,9 @@
       }
       if (best && p.cd <= 0) {
         p.cd = sp.fire * 1.6;
-        const tx = dx(p.x, best.x) + best.vx * bd / 650, ty = best.y - p.y + best.vy * bd / 650;
+        const tx = dx(p.x, best.x) + best.vx * bd / muzzle, ty = best.y - p.y + best.vy * bd / muzzle;
         const ang = Math.atan2(ty, tx) + (this.rand() - 0.5) * (0.2 - p.skill * 0.12);
-        this.shoot(p, p.x, p.y, ang, 620, p.vx * 0.5, p.vy * 0.5, 0.9, 0.8);
+        this.shoot(p, p.x, p.y, ang, muzzle, p.vx * 0.5, p.vy * 0.5, 0.9, 0.8);
         this.event('shot', p.x, p.y, 0.7, { id: p.id });
       }
     }
@@ -272,6 +507,15 @@
             break;
           }
         }
+        if (b.life <= 0) continue;
+        for (const s of this.bases) {
+          if (s.dead || s.side === b.side) continue;
+          if (Math.abs(dx(s.x, b.x)) < s.w / 2 && b.y > s.y - s.h) {
+            b.life = 0; this.event('hit', b.x, b.y);
+            this.damageBase(s, b.dmg * 0.35, b.owner);
+            break;
+          }
+        }
       }
       this.bullets = bl.filter((b) => b.life > 0);
     }
@@ -287,6 +531,11 @@
             if (p.st === 'fly' && p.side !== b.side && Math.hypot(dx(b.x, p.x), p.y - b.y) < PLANES[p.type].r + 6) { boom = true; break; }
           }
         }
+        if (!boom) {
+          for (const s of this.bases) {
+            if (!s.dead && s.side !== b.side && Math.abs(dx(s.x, b.x)) < s.w / 2 && b.y > s.y - s.h) { boom = true; break; }
+          }
+        }
         if (boom) {
           b.dead = true;
           this.event('boom', b.x, b.y, 1.8);
@@ -295,13 +544,7 @@
             const d = Math.hypot(dx(b.x, p.x), p.y - b.y);
             if (d < 95) this.damage(p, 16 * (1 - d / 160), b.owner);
           }
-          for (const t of this.turrets) {
-            if (t.side === b.side) continue;
-            if (Math.abs(dx(b.x, t.x)) < 70 && Math.abs(t.y - b.y) < 70) {
-              t.hp -= 10;
-              if (t.hp <= 0) { this.event('boom', t.x, t.y, 1.4); this.creditKill(b.owner); }
-            }
-          }
+          this.groundBlast(b.x, b.y, 80, 24, 10, b.side, b.owner);
         }
       }
       this.bombs = this.bombs.filter((b) => !b.dead);
@@ -310,24 +553,76 @@
     stepTurrets(dt) {
       for (const t of this.turrets) {
         t.cd -= dt;
-        let best = null, bd = 1150;
+        const sam = t.kind === 'sam';
+        let best = null, bd = sam ? SAM_RANGE : t.kind === 'mg' ? 850 : t.kind === 'aaa' ? 1300 : 1150;
         for (const p of this.planes) {
-          if (p.st !== 'fly' || p.side === t.side) continue;
+          if (p.st !== 'fly' || p.side === t.side || p.inv > 0) continue;
           const d = Math.hypot(dx(t.x, p.x), p.y - t.y);
+          if (sam && terrain(p.x) - p.y < 120) continue; // nízko letící cíl SAM nevidí
           if (d < bd) { bd = d; best = p; }
         }
         if (!best) continue;
-        const flight = bd / 520;
+        if (sam) {
+          t.ang = Math.atan2(best.y - t.y, dx(t.x, best.x));
+          if (t.cd <= 0) {
+            const busy = this.missiles.some((m) => m.sam && m.tgt === best.id);
+            if (!busy) { this.launchSam(t, best); t.cd = 7 - t.skill * 2.5 + this.rand() * 2; }
+          }
+          continue;
+        }
+        const speed = t.kind === 'mg' ? 600 : t.kind === 'aaa' ? 900 : 520;
+        const flight = bd / speed;
         const tx = dx(t.x, best.x) + best.vx * flight;
         const ty = best.y - t.y + best.vy * flight;
         t.ang = Math.atan2(ty, tx);
         if (t.cd <= 0) {
-          t.cd = 0.55 + (1 - t.skill) * 0.5;
           const ang = t.ang + (this.rand() - 0.5) * (0.35 - t.skill * 0.22);
-          this.bullets.push({ x: t.x, y: t.y - 14, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520, life: 2.2, side: t.side, owner: 0, dmg: 1.2, flak: true });
-          this.event('flak', t.x, t.y - 14);
+          if (t.kind === 'mg') {
+            t.cd = 0.22 + (1 - t.skill) * 0.25;
+            this.bullets.push({ x: t.x, y: t.y - 12, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, life: 1.4, side: t.side, owner: 0, dmg: 0.6 });
+            this.event('shot', t.x, t.y - 12, 0.6, { id: 0 });
+          } else {
+            t.cd = (t.kind === 'aaa' ? 0.32 : 0.55) + (1 - t.skill) * 0.5;
+            this.bullets.push({ x: t.x, y: t.y - 14, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, life: t.kind === 'aaa' ? 1.6 : 2.2, side: t.side, owner: 0, dmg: t.kind === 'aaa' ? 1.4 : 1.2, flak: true });
+            this.event('flak', t.x, t.y - 14);
+          }
         }
       }
+    }
+
+    // ------------------------------------------------------------ bonusy na padáku
+    stepPickups(dt) {
+      this.pickT -= dt;
+      if (this.pickT <= 0 && !this.over) {
+        this.pickT = 20 + this.rand() * 12;
+        const humans = this.slots.map((s, i) => this.humanPlane(i)).filter((p) => p && p.st === 'fly');
+        if (humans.length && this.pickups.length < 2) {
+          const h = humans[Math.floor(this.rand() * humans.length)];
+          const kinds = PICKUP_KINDS[this.era];
+          const x = wrapX(h.x + (this.rand() - 0.5) * 1800);
+          this.pickups.push({ id: this.nextId++, x, y: -1300 - this.rand() * 500, vy: 55, kind: kinds[Math.floor(this.rand() * kinds.length)], land: 0 });
+        }
+      }
+      for (const k of this.pickups) {
+        const gy = terrain(k.x);
+        if (k.y < gy - 9) { k.y += k.vy * dt; k.x = wrapX(k.x + Math.sin(this.t * 0.8 + k.id) * 12 * dt); }
+        else { k.y = gy - 9; k.land += dt; if (k.land > 12) k.dead = true; }
+        for (const p of this.planes) {
+          if (p.st !== 'fly' || p.slot < 0) continue;
+          const r = PLANES[p.type].r + 24;
+          if (Math.abs(dx(p.x, k.x)) < r && Math.abs(p.y - k.y) < r) { this.collect(p, k); break; }
+        }
+      }
+      this.pickups = this.pickups.filter((k) => !k.dead);
+    }
+
+    collect(p, k) {
+      const sp = PLANES[p.type];
+      k.dead = true;
+      if (k.kind === 'repair') p.hp = Math.min(p.maxhp, p.hp + p.maxhp * 0.4);
+      else if (k.kind === 'ammo') { p.ammo = MAX_AMMO; p.bombs = sp.bombs; p.flares = sp.flares || 0; }
+      else if (k.kind === 'missile') p.missiles = Math.min((sp.missiles || 0) + 2, p.missiles + 2);
+      this.event('pickup', k.x, k.y, 1, { kind: k.kind, slot: p.slot });
     }
 
     collidePlanes(dt) {
@@ -341,6 +636,9 @@
           const lim = (PLANES[a.type].r + PLANES[b.type].r) * 0.75;
           if (Math.abs(dx(a.x, b.x)) < lim && Math.abs(a.y - b.y) < lim && Math.hypot(dx(a.x, b.x), a.y - b.y) < lim) {
             if (a.inv > 0 || b.inv > 0) continue;
+            // jedna srážka = jedno poškození (letadla se mohou překrývat několik kroků)
+            if (a.colT > this.t || b.colT > this.t) continue;
+            a.colT = b.colT = this.t + 0.6;
             this.damage(a, 11, b.id); this.damage(b, 11, a.id);
             this.event('boom', (a.x + b.x) / 2, (a.y + b.y) / 2, 0.8);
             // odraz
@@ -356,7 +654,7 @@
       if (p.st !== 'fly' || p.inv > 0) return;
       p.hp -= amt;
       p.hitT = 0.25;
-      p.lastHitBy = owner;
+      if (owner) p.lastHitBy = owner;
       if (p.hp <= 0) this.killPlane(p, owner, false);
     }
 
@@ -401,18 +699,20 @@
             if (q.st === 'fly' && q.side !== sl.side && Math.abs(dx(sx, q.x)) < 500) { sx = wrapX(sx + 1000); break; }
           }
           const ang = s === 0 ? 0 : Math.PI;
-          const np = this.spawn(sl.type, sl.side, sx, -650, ang, { slot: s, inv: 2.2 });
+          const np = this.spawn(sl.type, sl.side, sx, s === 0 ? -650 : -1150, ang, { slot: s, inv: 2.2 });
           sl.pid = np.id;
           this.event('respawn', np.x, np.y);
         }
       }
     }
 
+    basesLeft() { return this.bases.filter((b) => !b.dead).length; }
+
     checkOver(dt) {
       if (this.over) { this.overT += dt; return; }
       if (this.mode === 'bots') {
         const alive = this.planes.some((p) => p.slot < 0 && p.st === 'fly');
-        if (!alive) { this.over = { win: true }; this.overT = 0; }
+        if (!alive && this.basesLeft() === 0) { this.over = { win: true }; this.overT = 0; }
       } else {
         for (let s = 0; s < this.slots.length; s++) {
           if (this.slots[s].kills >= this.target) { this.over = { winner: s }; this.overT = 0; }
@@ -424,15 +724,20 @@
     // Online: snapshot hostitele -> klient
     snapshot() {
       const ev = this.netEvents; this.netEvents = [];
+      const r1 = (v) => Math.round(v * 10) / 10;
       return {
         t: this.t,
         planes: this.planes.map((p) => ({
           id: p.id, type: p.type, side: p.side, slot: p.slot, x: p.x, y: p.y, a: p.a, f: p.f, fs: p.fs,
           v: p.v, vx: p.vx, vy: p.vy, thr: p.thr, hp: p.hp, maxhp: p.maxhp, st: p.st, inv: p.inv,
           hitT: p.hitT, ammo: p.ammo, bombs: p.bombs, stalled: p.stalled,
+          missiles: p.missiles, flares: p.flares, fuel: p.fuel, ab: p.ab, lock: p.lock, lockT: p.lockT, warn: p.warn, warnD: p.warnD,
         })),
-        bullets: this.bullets.map((b) => [b.x, b.y, b.vx, b.vy, b.side, b.flak ? 1 : 0]),
-        bombs: this.bombs.map((b) => [b.x, b.y, b.vx, b.vy]),
+        bullets: this.bullets.map((b) => [r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.side, b.flak ? 1 : 0]),
+        bombs: this.bombs.map((b) => [r1(b.x), r1(b.y), r1(b.vx), r1(b.vy)]),
+        missiles: this.missiles.map((m) => [r1(m.x), r1(m.y), m.a, r1(m.v), m.side, m.tgt, m.id]),
+        flares: this.flares.map((f) => [r1(f.x), r1(f.y), r1(f.vx), r1(f.vy), r1(f.life), f.id]),
+        pickups: this.pickups.map((k) => [r1(k.x), r1(k.y), k.kind, k.vy, k.id, k.land]),
         slots: this.slots.map((s) => ({ pid: s.pid, kills: s.kills, lives: s.lives, respawnT: s.respawnT, waiting: s.waiting, deaths: s.deaths || 0 })),
         over: this.over,
         events: ev,
@@ -444,7 +749,9 @@
       this.planes = s.planes;
       this.bullets = s.bullets.map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], side: b[4], flak: b[5] }));
       this.bombs = s.bombs.map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3] }));
-      for (const sl of s.slots) { /* sloty */ }
+      this.missiles = (s.missiles || []).map((m) => ({ x: m[0], y: m[1], a: m[2], v: m[3], side: m[4], tgt: m[5], id: m[6] }));
+      this.flares = (s.flares || []).map((f) => ({ x: f[0], y: f[1], vx: f[2], vy: f[3], life: f[4], id: f[5] }));
+      this.pickups = (s.pickups || []).map((k) => ({ x: k[0], y: k[1], kind: k[2], vy: k[3], id: k[4], land: k[5] }));
       this.slots = s.slots.map((sl, i) => Object.assign({}, this.slots[i] || {}, sl, { type: this.cfg.players[i].type, side: PLANES[this.cfg.players[i].type].side }));
       this.over = s.over;
       for (const e of s.events) this.events.push(e);
@@ -461,6 +768,9 @@
       }
       for (const b of this.bullets) { b.x = wrapX(b.x + b.vx * dt); b.y += b.vy * dt; }
       for (const b of this.bombs) { b.vy += 380 * dt; b.x = wrapX(b.x + b.vx * dt); b.y += b.vy * dt; }
+      for (const m of this.missiles) { m.x = wrapX(m.x + Math.cos(m.a) * m.v * dt); m.y += Math.sin(m.a) * m.v * dt; }
+      for (const f of this.flares) { f.vy += 140 * dt; f.x = wrapX(f.x + f.vx * dt); f.y += f.vy * dt; f.life -= dt; }
+      for (const k of this.pickups) { if (k.y < terrain(k.x) - 9) k.y += k.vy * dt; }
     }
   }
 

@@ -2,7 +2,7 @@
 (function () {
   const DF = window.DF;
   let ctx = null, master = null, noiseBuf = null, eng = null;
-  let muted = false;
+  let muted = false, cockpitT = 0, jet = null;
 
   function init() {
     if (ctx) return;
@@ -51,7 +51,7 @@
 
   DF.Audio = {
     resume() { init(); if (ctx && ctx.state === 'suspended') ctx.resume(); },
-    toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.5; if (eng) eng.g.gain.value = 0; return muted; },
+    toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.5; if (eng) eng.g.gain.value = 0; if (jet) { jet.g.gain.value = 0; jet.og.gain.value = 0; } return muted; },
     isMuted() { return muted; },
     // vol 0..1 podle vzdálenosti
     shot(vol) { noise(0.07, 2600, 500, 0.16 * vol); },
@@ -61,7 +61,26 @@
     bomb() { tone(900, 0.7, 0.07, 'sine', 200); },
     click() { tone(520, 0.05, 0.08, 'square', 760); },
     down(vol) { tone(700, 0.9, 0.08 * vol, 'sawtooth', 90); },
-    engine(on, speed, thr, era) {
+    missile(vol) { noise(1.1, 3000, 400, 0.22 * vol, 'bandpass'); noise(0.25, 1200, 200, 0.2 * vol); },
+    flare(vol) { for (let i = 0; i < 3; i++) setTimeout(() => noise(0.08, 3500, 900, 0.12 * vol, 'highpass'), i * 70); },
+    pickup() { tone(660, 0.12, 0.08, 'triangle', 990); setTimeout(() => tone(990, 0.18, 0.08, 'triangle', 1320), 110); },
+    baseDown(vol) { noise(1.6, 600, 40, 0.5 * vol); tone(55, 0.9, 0.3 * vol, 'sine', 25); },
+    // kokpitové tóny: st = null | {warn, d} | {lock, locked}
+    cockpit(st) {
+      if (!ctx || muted) return;
+      const now = ctx.currentTime;
+      if (!st) { cockpitT = 0; return; }
+      if (now < cockpitT) return;
+      if (st.warn) { // varování: čím blíž raketa, tím rychlejší pípání
+        tone(1250, 0.06, 0.07, 'square');
+        cockpitT = now + Math.max(0.08, Math.min(0.4, st.d / 2500));
+      } else if (st.locked) {
+        tone(1650, 0.16, 0.035, 'sine'); cockpitT = now + 0.15;
+      } else if (st.lock) {
+        tone(880, 0.05, 0.035, 'sine'); cockpitT = now + 0.22;
+      }
+    },
+    engine(on, speed, thr, era, ab) {
       if (!ctx) return;
       if (!eng) {
         const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
@@ -73,6 +92,27 @@
         eng = { o1, o2, f, g };
       }
       const t = ctx.currentTime;
+      if (era === 3) {
+        // proudový motor: šum (hukot) + vysoký tón turbíny
+        if (!jet) {
+          const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+          const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 0.7;
+          const g = ctx.createGain(); g.gain.value = 0;
+          const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 900;
+          const og = ctx.createGain(); og.gain.value = 0;
+          s.connect(f); f.connect(g); g.connect(master); o.connect(og); og.connect(master);
+          s.start(); o.start();
+          jet = { f, g, o, og };
+        }
+        const k = on && !muted ? 1 : 0;
+        jet.f.frequency.setTargetAtTime(300 + thr * 500 + (ab ? 500 : 0), t, 0.2);
+        jet.g.gain.setTargetAtTime(k * (0.06 + thr * 0.05 + (ab ? 0.09 : 0)), t, 0.2);
+        jet.o.frequency.setTargetAtTime(700 + speed * 0.9 + thr * 300, t, 0.2);
+        jet.og.gain.setTargetAtTime(k * 0.006, t, 0.2);
+        eng.g.gain.setTargetAtTime(0, t, 0.1);
+        return;
+      }
+      if (jet) { jet.g.gain.setTargetAtTime(0, t, 0.1); jet.og.gain.setTargetAtTime(0, t, 0.1); }
       const base = (era === 1 ? 42 : 58) + speed * 0.14 + thr * 16;
       eng.o1.frequency.setTargetAtTime(base, t, 0.08);
       eng.o2.frequency.setTargetAtTime(base * 1.505, t, 0.08);

@@ -5,12 +5,19 @@
 
   DF.botControl = function (g, p, dt) {
     const sp = PLANES[p.type];
-    const inp = { pitch: 0, thr: 0, fire: false, flip: false, bomb: false };
-    if (!p.ai) p.ai = { target: 0, retarget: 0, phase: Math.random() * 10, jink: 0, fireDelay: 0.3 + Math.random() * 0.5, hold: 0 };
+    const inp = { pitch: 0, thr: 0, fire: false, flip: false, bomb: false, missile: false, flare: false, ab: false };
+    if (!p.ai) p.ai = { target: 0, retarget: 0, phase: Math.random() * 10, jink: 0, fireDelay: 0.3 + Math.random() * 0.5, hold: 0, mDelay: 2 + Math.random() * 3, flareCd: 0 };
     const ai = p.ai;
     const skill = p.skill;
     const bomber = sp.cls === 'bomber';
     const cosA = Math.cos(p.a), sinA = Math.sin(p.a);
+
+    // ---------- protiopatření proti raketám ----------
+    ai.flareCd -= dt;
+    if (p.warn && sp.flares && p.flares > 0 && ai.flareCd <= 0 && p.warnD < 900 + skill * 400) {
+      ai.flareCd = 1.1 + (1 - skill) * 1.2;
+      if (Math.random() < 0.35 + 0.6 * skill) inp.flare = true;
+    }
 
     // ---------- bombardér: letí rovně ve výšce ----------
     if (bomber) {
@@ -41,12 +48,14 @@
       ai.retarget = 1.2 + Math.random();
     }
 
+    const muzzle = (sp.muzzle || 650) + 50;
+    const gunRange = (sp.muzzle || 650) * 0.75 + 150;
     let desired = p.a;
     let dist = 9999, bearing = p.a;
     if (tgt) {
       const rx = dx(p.x, tgt.x), ry = tgt.y - p.y;
       dist = Math.hypot(rx, ry);
-      const tflight = dist / 700;
+      const tflight = dist / muzzle;
       const lead = 0.4 + skill * 0.7;
       const tx = rx + tgt.vx * tflight * lead - p.vx * tflight * 0.5 * lead;
       const ty = ry + tgt.vy * tflight * lead - p.vy * tflight * 0.5 * lead;
@@ -54,7 +63,7 @@
       const wobble = Math.sin(g.t * (1.3 + ai.phase * 0.1) + ai.phase) * (1 - skill) * 0.28;
       desired = bearing + wobble;
       // těsně před soupeřem: uhnout, ať nedojde ke srážce
-      if (dist < 110 && Math.abs(wrapAngle(bearing - p.a)) < 0.6) {
+      if (dist < (sp.jet ? 160 : 110) && Math.abs(wrapAngle(bearing - p.a)) < 0.6) {
         desired = p.a + (ai.phase > 5 ? 1 : -1) * 1.2;
       }
       // pod palbou: kličkovat
@@ -68,6 +77,8 @@
     } else {
       desired = p.a + Math.sin(g.t) * 0.3;
     }
+    // raketa na krku: ostrý úhyb kolmo k ní (zkušení boti)
+    if (p.warn && p.warnD < 700 && skill > 0.3) desired = p.a + (ai.phase > 5 ? 1.4 : -1.4);
     if (ai.hold > 0) { ai.hold -= dt; desired = p.a + 0.9; }
 
     // ---------- vyhýbání zemi a stropu ----------
@@ -75,7 +86,8 @@
     const clear = terrain(p.x + cosA * p.v * 0.4) - (p.y + sinA * p.v * look * 0.5);
     const gnd = terrain(p.x) - p.y;
     let emergency = false;
-    if ((clear < 140 || gnd < 110) && sinA > -0.1) {
+    const margin = sp.jet ? 200 : 140;
+    if ((clear < margin || gnd < margin - 30) && sinA > -0.1) {
       desired = cosA >= 0 ? -1.1 : -Math.PI + 1.1;
       emergency = true;
     }
@@ -92,14 +104,33 @@
     else inp.thr = p.thr < 0.85 ? 1 : 0;
     if (p.stalled) inp.pitch = clamp(-p.f * wrapAngle(Math.PI / 2 - p.a) * 3, -1, 1);
 
+    // přídavné spalování: útěk před raketou, ztráta rychlosti, dohánění vzdáleného cíle
+    if (sp.ab) {
+      const want = p.warn || p.v < sp.stall * 1.4 || (tgt && dist > 1100 && skill > 0.4);
+      inp.ab = want && (p.ab || p.fuel > 0.35);
+    }
+
     // střelba
     const aimErr = Math.abs(wrapAngle(bearing - p.a));
     const cone = 0.06 + skill * 0.1;
     ai.fireDelay -= dt;
-    if (tgt && dist < 640 && dist > 40 && aimErr < cone && !emergency) {
+    if (tgt && dist < gunRange && dist > 40 && aimErr < cone && !emergency) {
       if (ai.fireDelay <= 0) inp.fire = true;
     } else {
       ai.fireDelay = Math.max(ai.fireDelay, 0.25 + (1 - skill) * 0.45);
+    }
+
+    // rakety
+    if (sp.missiles) {
+      ai.mDelay -= dt;
+      if (p.missiles > 0 && p.lock && p.lockT >= DF.LOCK_TIME && ai.mDelay <= 0 && !emergency) {
+        const q = g.planeById(p.lock);
+        const dq = q ? Math.hypot(dx(p.x, q.x), q.y - p.y) : 0;
+        if (q && dq > 350) {
+          inp.missile = true;
+          ai.mDelay = 3 + (1 - skill) * 6 + Math.random() * 2;
+        }
+      }
     }
     return inp;
   };
