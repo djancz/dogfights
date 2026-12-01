@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dogfights – letecké souboje</title>
+<style>
+  :root { --paper:#e9dcb8; --paper2:#d8c898; --ink:#2a2118; --brass:#b8893a; --red:#9c2a1e; --leather:#1a1510; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#000; color:var(--paper); font-family: "Special Elite","Courier New",monospace; user-select:none; }
+  canvas#c { position:fixed; inset:0; display:block; }
+  #ui { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  #ui > .panel { pointer-events:auto; }
+  .panel { background:
+      linear-gradient(rgba(233,220,184,.97), rgba(216,200,152,.97)),
+      var(--paper);
+    color:var(--ink); border:3px double var(--ink); border-radius:4px; padding:26px 34px; max-width:min(940px, 94vw); max-height:92vh; overflow:auto;
+    box-shadow: 0 0 0 6px rgba(26,21,16,.85), 0 18px 60px rgba(0,0,0,.65); text-align:center; }
+  .panel.dark { background: rgba(20,16,11,.9); color:var(--paper); border-color:var(--brass); }
+  h1 { font-family: Georgia,"Times New Roman",serif; font-size: clamp(38px, 7vw, 78px); letter-spacing:.12em; margin:0; color:var(--red); text-shadow: 2px 2px 0 rgba(0,0,0,.25); font-weight:900; }
+  h1 small { display:block; font-size:.28em; letter-spacing:.5em; color:var(--ink); font-weight:400; margin-top:4px; }
+  h2 { font-family: Georgia,serif; margin:0 0 6px; font-size: 28px; letter-spacing:.06em; }
+  p.sub { margin:.2em 0 18px; opacity:.8; }
+  .btns { display:flex; flex-direction:column; gap:10px; align-items:stretch; margin-top:20px; min-width:min(340px, 80vw); }
+  button { font: inherit; font-size:18px; cursor:pointer; padding:11px 20px; border:2px solid var(--ink); background:linear-gradient(#f4ead0,#d8c898); color:var(--ink); border-radius:3px; letter-spacing:.04em; box-shadow:0 3px 0 rgba(0,0,0,.35); transition: transform .06s, background .1s; }
+  button:hover:not(:disabled) { background:linear-gradient(#fff6dc,#e6d6a2); transform: translateY(-1px); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.35); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { background:linear-gradient(#b4402f,#8a2a1e); color:#f7ecd0; border-color:#3b0f09; }
+  button.primary:hover:not(:disabled) { background:linear-gradient(#c64b39,#9c3223); }
+  button.ghost { background:transparent; box-shadow:none; border-style:dashed; font-size:15px; }
+  .row { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+  .card { width:212px; padding:10px 10px 12px; border:2px solid var(--ink); background:rgba(255,248,224,.5); cursor:pointer; border-radius:3px; text-align:center; font-size:14px; }
+  .card:hover { background:rgba(255,248,224,.95); transform:translateY(-2px); }
+  .card.sel { outline:3px solid var(--red); background:rgba(255,248,224,.95); }
+  .card canvas { width:150px; height:76px; display:block; margin:0 auto 4px; background:linear-gradient(#9cc9e6,#dcecf0); border:1px solid var(--ink); }
+  .card b { display:block; font-size:16px; margin-bottom:6px; }
+  .stat { display:flex; align-items:center; gap:6px; font-size:12px; margin:2px 0; }
+  .stat span:first-child { width:62px; text-align:right; }
+  .stat i { flex:1; height:7px; background:rgba(0,0,0,.2); position:relative; }
+  .stat i em { position:absolute; inset:0 auto 0 0; background:var(--red); }
+  .lv { display:grid; grid-template-columns: repeat(5, 1fr); gap:10px; margin-top:16px; }
+  .lv button { font-size:15px; padding:10px 6px; line-height:1.25; }
+  .lv button b { font-size:24px; display:block; font-family:Georgia,serif; }
+  .lv button small { display:block; font-size:11px; opacity:.85; margin-top:2px; }
+  .lv button.done { background:linear-gradient(#cfe0b0,#a9c47e); }
+  kbd { background:#f6efd8; border:1px solid var(--ink); border-bottom-width:3px; border-radius:3px; padding:1px 7px; font-family:inherit; font-size:14px; }
+  table.keys { margin:12px auto; border-collapse:collapse; text-align:left; font-size:15px; }
+  table.keys td, table.keys th { padding:5px 14px; border-bottom:1px dotted rgba(0,0,0,.35); }
+  .code { font-size:58px; letter-spacing:.3em; font-family:Georgia,serif; color:var(--red); margin:12px 0; user-select:text; }
+  input[type=text] { font:inherit; font-size:34px; text-align:center; width:6.2em; letter-spacing:.3em; text-transform:uppercase; padding:6px; border:2px solid var(--ink); background:#fbf4de; color:var(--ink); }
+  .seg { display:inline-flex; gap:0; margin:0 4px; }
+  .seg button { border-radius:0; padding:7px 16px; font-size:16px; box-shadow:none; }
+  .seg button.on { background:var(--ink); color:var(--paper); }
+  .msg { margin-top:10px; min-height:1.3em; color:var(--red); }
+  .hint { position:fixed; left:0; right:0; bottom:8px; text-align:center; font-size:12px; opacity:.6; pointer-events:none; text-shadow:1px 1px 2px #000; }
+  .era-card { width:300px; padding:18px; }
+  .era-card h3 { font-family:Georgia,serif; margin:6px 0; font-size:24px; }
+  .big { font-size:46px; font-family:Georgia,serif; margin:.1em 0; }
+  .win { color:#2f6a25; } .lose { color:var(--red); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<div class="hint" id="hint"></div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/input.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/planes_art.js"></script>
+<script src="js/render.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -62,7 +62,7 @@
     const im = g.createImageData(160, 160);
     for (let i = 0; i < im.data.length; i += 4) {
       const v = Math.random() * 255;
-      im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 34;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 18;
     }
     g.putImageData(im, 0, 0);
   }
@@ -695,7 +695,7 @@
   };
   R.snapCamera = function (tx, ty, zoom) { cam.x = tx; cam.y = ty; cam.zoom = zoom; };
 
-  R.baseZoom = () => clamp(VH / 880, 0.5, 1.25);
+  R.baseZoom = () => clamp(VH / 640, 0.6, 1.6);
 
   function drawRain() {
     ctx.strokeStyle = 'rgba(190,205,220,0.35)'; ctx.lineWidth = 1;

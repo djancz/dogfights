@@ -22,10 +22,10 @@
       hp: 19, vmin: 130, vmax: 322, stall: 100, turn: 2.4, fire: 0.085, bombs: 0, r: 20, len: 58,
       body: '#4a5560', wing: '#667380', accent: '#d8d2b8', under: '#aeb6bd' },
     handley: { era: 1, side: 0, name: 'Handley Page', nation: 'GB', cls: 'bomber', art: 'bomber1',
-      hp: 70, vmin: 95, vmax: 185, stall: 60, turn: 0.9, fire: 0.18, bombs: 0, r: 40, len: 120,
+      hp: 40, vmin: 95, vmax: 185, stall: 60, turn: 0.9, fire: 0.18, bombs: 0, r: 40, len: 120,
       body: '#6f7348', wing: '#8a8d5d', accent: '#caa24a', under: '#b9b17a' },
     gotha: { era: 1, side: 1, name: 'Gotha G.V', nation: 'DE', cls: 'bomber', art: 'bomber1',
-      hp: 70, vmin: 95, vmax: 185, stall: 60, turn: 0.9, fire: 0.18, bombs: 0, r: 40, len: 120,
+      hp: 40, vmin: 95, vmax: 185, stall: 60, turn: 0.9, fire: 0.18, bombs: 0, r: 40, len: 120,
       body: '#6a6e72', wing: '#8b8f92', accent: '#d8d2b8', under: '#b6b9ba' },
     // ---------- 2. světová ----------
     spit: { era: 2, side: 0, name: 'Spitfire', nation: 'GB', cls: 'std', art: 'mono',
@@ -41,10 +41,10 @@
       hp: 15, vmin: 130, vmax: 372, stall: 100, turn: 3.0, fire: 0.075, bombs: 2, r: 19, len: 60,
       body: '#c5cbc0', wing: '#b8bfb3', accent: '#b01515', under: '#dfe3d8', cam: '#c5cbc0', spin: '#1b1b1b' },
     lanc: { era: 2, side: 0, name: 'Lancaster', nation: 'GB', cls: 'bomber', art: 'bomber2',
-      hp: 95, vmin: 130, vmax: 235, stall: 80, turn: 0.8, fire: 0.14, bombs: 0, r: 46, len: 140,
+      hp: 55, vmin: 130, vmax: 235, stall: 80, turn: 0.8, fire: 0.14, bombs: 0, r: 46, len: 140,
       body: '#3f4a36', wing: '#4a5640', accent: '#2f3d5e', under: '#1f2430' },
     he111: { era: 2, side: 1, name: 'Heinkel He 111', nation: 'DE', cls: 'bomber', art: 'bomber2',
-      hp: 90, vmin: 130, vmax: 240, stall: 80, turn: 0.8, fire: 0.14, bombs: 0, r: 44, len: 130,
+      hp: 52, vmin: 130, vmax: 240, stall: 80, turn: 0.8, fire: 0.14, bombs: 0, r: 44, len: 130,
       body: '#59656e', wing: '#4b565e', accent: '#e6d34a', under: '#9aa7b0' },
   };
 
@@ -87,8 +87,8 @@
     { name: 'Zataženo', theme: 'overcast', enemies: [['std', 4, 0.55]], aa: 2 },
     { name: 'Eso nad frontou', theme: 'sunset', enemies: [['ace', 1, 0.85], ['std', 2, 0.55]], aa: 3 },
     { name: 'Bouře', theme: 'storm', enemies: [['std', 4, 0.65], ['bomber', 1, 0.6]], aa: 3 },
-    { name: 'Noční nálet', theme: 'night', enemies: [['std', 3, 0.75], ['light', 2, 0.75], ['bomber', 1, 0.7]], aa: 4 },
-    { name: 'Velké finále', theme: 'sunset', enemies: [['ace', 2, 0.95], ['std', 4, 0.8], ['bomber', 1, 0.8]], aa: 5 },
+    { name: 'Noční nálet', theme: 'night', enemies: [['std', 3, 0.72], ['light', 1, 0.72], ['bomber', 1, 0.7]], aa: 4 },
+    { name: 'Velké finále', theme: 'sunset', enemies: [['ace', 2, 0.88], ['std', 3, 0.78], ['bomber', 1, 0.8]], aa: 5 },
   ];
 
   // ---------- pomocné funkce světa ----------

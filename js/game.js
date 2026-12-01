@@ -20,6 +20,7 @@
       this.bombs = [];
       this.turrets = [];
       this.events = [];
+      this.netEvents = [];
       this.nextId = 1;
       this.over = null;
       this.overT = 0;
@@ -37,7 +38,7 @@
       if (this.mode === 'bots') {
         const type = cfg.players[0].type;
         const side = PLANES[type].side;
-        this.slots.push({ type, side, lives: 3, kills: 0, respawnT: 0, pid: 0 });
+        this.slots.push({ type, side, lives: 4, kills: 0, respawnT: 0, pid: 0 });
         const hx = 3000;
         this.slots[0].spawnX = hx;
         const pl = this.spawn(type, side, hx, -520, 0, { slot: 0, inv: 2 });
@@ -102,7 +103,11 @@
     planeById(id) { for (const p of this.planes) if (p.id === id) return p; return null; }
     humanPlane(slot) { const s = this.slots[slot]; return s ? this.planeById(s.pid) : null; }
 
-    event(k, x, y, s, extra) { this.events.push(Object.assign({ k, x, y, s: s || 1 }, extra)); }
+    event(k, x, y, s, extra) {
+      const e = Object.assign({ k, x, y, s: s || 1 }, extra);
+      this.events.push(e);
+      if (this.cfg.online) this.netEvents.push(e);
+    }
 
     // ------------------------------------------------------------
     step(dt, inputs) {
@@ -418,7 +423,7 @@
     // ------------------------------------------------------------
     // Online: snapshot hostitele -> klient
     snapshot() {
-      const ev = this.events; this.events = [];
+      const ev = this.netEvents; this.netEvents = [];
       return {
         t: this.t,
         planes: this.planes.map((p) => ({
