@@ -64,6 +64,7 @@
     missile(vol) { noise(1.1, 3000, 400, 0.22 * vol, 'bandpass'); noise(0.25, 1200, 200, 0.2 * vol); },
     flare(vol) { for (let i = 0; i < 3; i++) setTimeout(() => noise(0.08, 3500, 900, 0.12 * vol, 'highpass'), i * 70); },
     flip() { noise(0.22, 600, 2200, 0.06, 'bandpass'); },
+    ace(k) { if (k === 3) noise(0.9, 900, 200, 0.14); else noise(0.45, 500, 2400, 0.09, 'bandpass'); tone(440 + k * 110, 0.12, 0.05, 'triangle', 660 + k * 110); },
     pickup() { tone(660, 0.12, 0.08, 'triangle', 990); setTimeout(() => tone(990, 0.18, 0.08, 'triangle', 1320), 110); },
     baseDown(vol) { noise(1.6, 600, 40, 0.5 * vol); tone(55, 0.9, 0.3 * vol, 'sine', 25); },
     // kokpitové tóny: st = null | {warn, d} | {lock, locked}

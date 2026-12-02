@@ -47,6 +47,9 @@
       ai.target = tgt ? tgt.id : 0;
       ai.retarget = 1.2 + Math.random();
     }
+    // cíl schovaný za kouřovou clonou – bot ho ztratí z očí
+    if (tgt && g.smokeBlocks(p.x, p.y, tgt.x, tgt.y)) { tgt = null; ai.lost = 0.8; }
+    else if (ai.lost > 0) { ai.lost -= dt; if (ai.lost > 0) tgt = null; }
 
     const muzzle = (sp.muzzle || 650) + 50;
     const gunRange = (sp.muzzle || 650) * 0.75 + 150;
@@ -63,9 +66,9 @@
       const wobble = Math.sin(g.t * (1.3 + ai.phase * 0.1) + ai.phase) * (1 - skill) * 0.28;
       desired = bearing + wobble;
       // těsně před soupeřem: uhnout, ať nedojde ke srážce
-      if (dist < (sp.jet ? 160 : 110) && Math.abs(wrapAngle(bearing - p.a)) < 0.6) {
-        desired = p.a + (ai.phase > 5 ? 1 : -1) * 1.2;
-      }
+      const closing = -((tgt.vx - p.vx) * rx + (tgt.vy - p.vy) * ry) / Math.max(1, dist); // rychlost přibližování
+      if (dist < (sp.jet ? 160 : 110) + Math.max(0, closing) * 0.6 && Math.abs(wrapAngle(bearing - p.a)) < 0.6) ai.avoid = 0.7;
+      if (ai.avoid > 0) { ai.avoid -= dt; desired = p.a + (ai.phase > 5 ? 1 : -1) * 1.2; } // uhýbat ještě chvíli
       // pod palbou: kličkovat
       if (p.hitT > 0 && skill > 0.35) ai.jink = 0.6 + Math.random() * 0.5;
       if (ai.jink > 0) {

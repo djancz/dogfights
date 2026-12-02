@@ -16,7 +16,7 @@
     role: null, // online: host | guest
     code: '', peer: false, guestType: null,
     game: null, viewSlots: [0], local: false,
-    remoteIn: { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }, remoteEdge: { flip: false, missile: false, flare: false },
+    remoteIn: { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }, remoteEdge: { flip: false, missile: false, flare: false, ace: 0 },
     overShown: false, camInit: false, lastSnap: 0, netAcc: 0,
   };
   window.__df = S;
@@ -97,21 +97,38 @@
   }
 
   function controls() {
+    const rot = DF.Input.ctrl === 'rot';
+    const k = (...a) => a.map((x) => `<kbd>${x}</kbd>`).join('');
+    const rows = rot
+      ? `<tr><td>Otáčet proti / po směru hodinek</td><td>${k('←', '→')} nebo ${k('A', 'D')}</td><td>${k('A', 'D')}</td><td>${k('←', '→')}</td></tr>
+         <tr><td>Plyn přidat / ubrat</td><td>${k('↑', '↓')} nebo ${k('W', 'S')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
+         <tr><td>Střelba</td><td>${k('Mezerník')} / ${k('F')}</td><td>${k('F')} / ${k('Mezerník')}</td><td>${k('Enter')}</td></tr>
+         <tr><td>Bomba</td><td>${k('Shift')} / ${k('Ctrl')} / ${k('E')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>`
+      : `<tr><td>Náklon nahoru / dolů</td><td>${k('W', 'S')} nebo ${k('↑', '↓')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
+         <tr><td>Plyn přidat / ubrat</td><td>${k('D', 'A')} nebo ${k('→', '←')}</td><td>${k('D', 'A')}</td><td>${k('→', '←')}</td></tr>
+         <tr><td>Střelba</td><td>${k('Mezerník')} / ${k('F')}</td><td>${k('F')} / ${k('Mezerník')}</td><td>${k('Enter')}</td></tr>
+         <tr><td>Bomba</td><td>${k('E')} / ${k('Ctrl')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>
+         <tr><td>Převrátit letoun</td><td>${k('Q')} / ${k('Shift')}</td><td>${k('Q')}</td><td>${k('Shift')} vpravo</td></tr>`;
     ui(`<h2>Ovládání</h2>
+      <div class="row seg">
+        <button class="${rot ? 'primary' : ''}" data-act="setCtrl" data-m="rot">Rotační (doporučeno)</button>
+        <button class="${rot ? '' : 'primary'}" data-act="setCtrl" data-m="pilot">Pilotní (klasické)</button>
+      </div>
+      <p class="sub">${rot ? 'Šipka doleva letoun vždy otáčí proti směru hodinek, doprava po směru – bez ohledu na to, kam letí.<br>Letoun se sám převrací kolem osy, ovládání se ale nikdy neobrátí.' : 'Náklon je z pohledu pilota: W zvedá nos. Po převratu (Q) se smysl otočí s letounem.'}</p>
       <table class="keys">
         <tr><th></th><th>Hra proti botům / online</th><th>Hráč 1 (lokálně)</th><th>Hráč 2 (lokálně)</th></tr>
-        <tr><td>Náklon nahoru / dolů</td><td><kbd>W</kbd><kbd>S</kbd> nebo <kbd>↑</kbd><kbd>↓</kbd></td><td><kbd>W</kbd><kbd>S</kbd></td><td><kbd>↑</kbd><kbd>↓</kbd></td></tr>
-        <tr><td>Plyn přidat / ubrat</td><td><kbd>D</kbd><kbd>A</kbd> nebo <kbd>→</kbd><kbd>←</kbd></td><td><kbd>D</kbd><kbd>A</kbd></td><td><kbd>→</kbd><kbd>←</kbd></td></tr>
-        <tr><td>Střelba</td><td><kbd>Mezerník</kbd> / <kbd>F</kbd></td><td><kbd>F</kbd> / <kbd>Mezerník</kbd></td><td><kbd>Enter</kbd></td></tr>
-        <tr><td>Bomba</td><td><kbd>E</kbd></td><td><kbd>E</kbd></td><td><kbd>/</kbd></td></tr>
-        <tr><td>Převrátit letoun</td><td><kbd>Q</kbd> / <kbd>Shift</kbd></td><td><kbd>Q</kbd></td><td><kbd>Shift</kbd> vpravo</td></tr>
-        <tr><td>Raketa (moderní)</td><td><kbd>R</kbd></td><td><kbd>R</kbd></td><td><kbd>'</kbd></td></tr>
-        <tr><td>Světlice (moderní)</td><td><kbd>C</kbd></td><td><kbd>C</kbd></td><td><kbd>;</kbd></td></tr>
-        <tr><td>Přídavné spalování</td><td><kbd>Z</kbd> (držet)</td><td><kbd>Z</kbd></td><td><kbd>Num 0</kbd> / <kbd>AltGr</kbd></td></tr>
-        <tr><td>Pauza / zvuk</td><td colspan="3"><kbd>Esc</kbd> / <kbd>M</kbd></td></tr>
+        ${rows}
+        <tr><td>Esa: přemet · obrat · kouř · výkrut</td><td>${k('1', '2', '3', '4')}</td><td>${k('1', '2', '3', '4')}</td><td>Num ${k('1', '2', '3', '4')}</td></tr>
+        <tr><td>Raketa (moderní)</td><td>${k('R')}</td><td>${k('R')}</td><td>${k("'")}</td></tr>
+        <tr><td>Světlice (moderní)</td><td>${k('C')}</td><td>${k('C')}</td><td>${k(';')}</td></tr>
+        <tr><td>Přídavné spalování</td><td>${k('Z')} (držet)</td><td>${k('Z')}</td><td>${k('Num 0')} / ${k('AltGr')}</td></tr>
+        <tr><td>Pauza / zvuk</td><td colspan="3">${k('Esc')} / ${k('M')}</td></tr>
       </table>
-      <p class="sub"><b>Gamepad:</b> levá páčka náklon · RT/LT plyn · A střelba · X bomba · B raketa · Y světlice · LB převrátit · RB přídavné spalování · Start pauza</p>
-      <p class="sub">Raketa se navede jen na zamčený cíl – držte nepřítele v zaměřovači, dokud rámeček nezčervená.<br>Když na vás letí raketa, vypusťte světlice a prudce zatočte. Bedny na padáku opraví letoun nebo doplní munici.<br>Když letíte vzhůru nohama a na chvíli pustíte náklon, letoun se sám převrátí (krátké puštění během přemetu nevadí). Při nízké rychlosti se letoun zhoupne (pád) –<br>přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.</p>
+      <p class="sub"><b>Gamepad:</b> levá páčka ${rot ? 'doleva/doprava otáčí' : 'nahoru/dolů náklon · LB převrátit'} · RT/LT plyn · A střelba · X bomba · B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza</p>
+      <p class="sub"><b>Esa:</b> přemet = smyčka · obrat = půl smyčky a let opačným směrem · kouřová clona = nepřátelé vás za ní nevidí · výkrut = chvíli uhýbáte střelám.<br>
+      Poškozený letoun hůř zatáčí a táhne k zemi. Série sestřelů bez zásahu zvyšuje násobič skóre (až ×5), každých 5000 bodů život navíc.<br>
+      Raketa se navede jen na zamčený cíl – držte nepřítele v zaměřovači, dokud rámeček nezčervená. Na raketu platí světlice a prudká zatáčka.<br>
+      Při nízké rychlosti letoun ztratí vztlak – přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.</p>
       <div class="btns"><button data-act="mainMenu">Zpět</button></div>`);
   }
 
@@ -149,6 +166,29 @@
       <div class="btns"><button class="ghost" data-act="back">Zpět</button></div>`);
   }
 
+  // briefing mise před startem levelu
+  function briefing() {
+    const lv = DF.LEVELS[S.level];
+    setBackground(S.era, lv.theme);
+    const rot = DF.Input.ctrl === 'rot';
+    const tip = lv.tip === 'ctrl'
+      ? (rot ? 'Šipkami ←/→ letoun otáčíte, ↑/↓ je plyn. Letoun se sám převrací – ovládání se nikdy neobrátí.' : 'W/S zvedá a sklání nos, A/D je plyn, Q letoun převrátí.')
+      : lv.tip;
+    const best = bestScore(S.era, S.level);
+    ui(`<div class="brief">
+        <div class="brief-lv">Mise ${S.level + 1} / ${DF.LEVELS.length} · ${ERA_NAME[S.era]}</div>
+        <h2 class="brief-name">${lv.name}</h2>
+        <p class="brief-text">${DF.levelBrief(lv, S.era)}</p>
+        <hr>
+        <h3>Tip</h3>
+        <p class="brief-tip">${tip}</p>
+        ${best ? `<p class="sub">Váš rekord: ${best} bodů</p>` : ''}
+      </div>
+      <div class="btns"><button class="primary" data-act="launch">Vzlet!</button><button class="ghost" data-act="levels">Zpět</button></div>`, { cls: 'dark' });
+  }
+  const bestScore = (era, lv) => { try { return +localStorage.getItem(`df_best_${era}_${lv}`) || 0; } catch (e) { return 0; } };
+  const setBest = (era, lv, v) => { try { localStorage.setItem(`df_best_${era}_${lv}`, String(v)); } catch (e) { /* nic */ } };
+
   function targetSelect() {
     ui(`<h2>Do kolika sestřelů?</h2><p class="sub">První, kdo dosáhne cíle, vyhrává.</p>
       <div class="row">${[3, 5, 10].map((n) => `<button data-act="target" data-n="${n}">${n} sestřely</button>`).join('')}</div>
@@ -184,6 +224,7 @@
   const acts = {
     mainMenu() { leaveOnlineQuiet(); hist.length = 0; mainMenu(); },
     controls() { controls(); },
+    setCtrl(d) { DF.Input.setCtrl(d.m); controls(); },
     back() { const f = hist.pop(); if (f) f(); else mainMenu(); },
     pickEra(d) {
       hist.length = 0; hist.push(mainMenu);
@@ -212,7 +253,8 @@
         } else { hist.push(() => pickPlane(0, null)); targetSelect(); }
       }
     },
-    level(d) { S.level = +d.level; startGame({ mode: 'bots', era: S.era, level: S.level, players: [{ type: S.types[0] }] }); },
+    level(d) { S.level = +d.level; briefing(); },
+    launch() { startGame({ mode: 'bots', era: S.era, level: S.level, players: [{ type: S.types[0] }] }); },
     target(d) {
       S.target = +d.n;
       if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, players: [{ type: S.types[0] }, { type: S.types[1] }], theme: randTheme() });
@@ -226,7 +268,7 @@
     resume() { S.state = 'play'; clearUi(); },
     quit() { leaveOnlineQuiet(); hist.length = 0; mainMenu(); },
     retry() { if (S.mode === 'online') { if (S.role === 'host') hostStart(); return; } startGame(S.game.cfg); },
-    next() { S.level++; startGame({ mode: 'bots', era: S.era, level: S.level, players: [{ type: S.types[0] }] }); },
+    next() { S.level++; S.state = 'menu'; S.game = null; setBackground(S.era, DF.LEVELS[S.level].theme); briefing(); },
     levels() { levelSelect(); S.state = 'menu'; setBackground(S.era, 'day'); },
   };
 
@@ -289,6 +331,7 @@
     } else if (d.k === 'in' && S.role === 'host') {
       S.remoteIn = d.i;
       for (const k of ['flip', 'missile', 'flare']) if (d.i[k]) S.remoteEdge[k] = true;
+      if (d.i.ace) S.remoteEdge.ace = d.i.ace;
     } else if (d.k === 'snap' && S.role === 'guest') {
       if (S.game && S.game.cfg.remote) { S.game.applySnapshot(d.s); S.lastSnap = performance.now(); }
     }
@@ -308,14 +351,18 @@
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
     S.state = 'play'; S.overShown = false; S.camInit = false;
-    S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false };
+    S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
     R.setScene(cfg.era, S.game.themeName);
     R.clearFx();
     DF.Input.clearEdges();
     clearUi();
     const jet = PLANES[cfg.players[0].type].jet;
-    $hint.textContent = S.local ? 'Hráč 1: W S A D · F · E · Q' + (jet ? ' · R raketa · C světlice · Z AB' : '') + '        Hráč 2: ↑ ↓ ← → · Enter · / · Shift' + (jet ? " · ' raketa · ; světlice · Num0 AB" : '')
-      : 'W/S náklon · A/D plyn · Mezerník střelba · E bomba · Q převrátit' + (jet ? ' · R raketa · C světlice · Z přídavné spalování' : '') + ' · Esc pauza';
+    const rot = DF.Input.ctrl === 'rot';
+    $hint.textContent = S.local
+      ? (rot ? 'Hráč 1: A/D otáčení · W/S plyn · F · E · 1–4 esa' : 'Hráč 1: W S A D · F · E · Q · 1–4 esa') + (jet ? ' · R raketa · C světlice · Z AB' : '') +
+        (rot ? '        Hráč 2: ←/→ otáčení · ↑/↓ plyn · Enter · / · Num 1–4' : '        Hráč 2: ↑ ↓ ← → · Enter · / · Shift · Num 1–4') + (jet ? " · ' raketa · ; světlice · Num0 AB" : '')
+      : (rot ? '←/→ otáčení · ↑/↓ plyn · Mezerník střelba · Shift/Ctrl bomba · 1–4 esa' : 'W/S náklon · A/D plyn · Mezerník střelba · E bomba · Q převrátit · 1–4 esa') +
+        (jet ? ' · R raketa · C světlice · Z přídavné spalování' : '') + ' · Esc pauza';
     setTimeout(() => { if (S.state === 'play') $hint.textContent = ''; }, 9000);
   }
 
@@ -355,9 +402,10 @@
         netSendT -= dt;
         const pend = S.pending || (S.pending = {});
         for (const k of ['flip', 'missile', 'flare']) if (inp[k]) pend[k] = true;
+        if (inp.ace) pend.ace = inp.ace;
         if (netSendT <= 0) {
           netSendT = 1 / 30;
-          DF.Net.relay({ k: 'in', i: { pitch: inp.pitch, thr: inp.thr, fire: inp.fire, bomb: inp.bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare } });
+          DF.Net.relay({ k: 'in', i: { rot: inp.rot, turn: inp.turn, pitch: inp.pitch, thr: inp.thr, fire: inp.fire, bomb: inp.bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare, ace: pend.ace || 0 } });
           S.pending = {};
         }
         g.extrapolate(dt);
@@ -368,9 +416,9 @@
         const n = Math.max(1, Math.ceil(dt * 60));
         for (let i = 0; i < n; i++) {
           g.step(dt / n, inputs);
-          for (const k of inputs) if (k) k.flip = k.missile = k.flare = false;
+          for (const k of inputs) if (k) { k.flip = k.missile = k.flare = false; k.ace = 0; }
         }
-        S.remoteEdge = { flip: false, missile: false, flare: false };
+        S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
         if (online) {
           snapT -= dt;
           if (snapT <= 0) { snapT = 1 / 30; DF.Net.relay({ k: 'snap', s: g.snapshot() }); }
@@ -428,6 +476,10 @@
         tx = p.x + p.vx * 0.45; ty = p.y + p.vy * 0.25 - 40;
         const sp = PLANES[p.type];
         zoom = base * (1.04 - 0.16 * Math.min(1, p.v / sp.vmax)) * (sp.cls === 'bomber' ? 0.85 : 1) * (sp.jet ? 0.8 : 1);
+        // zem držet v záběru (orientace), dokud tím letoun nevytlačíme k hornímu okraji
+        const groundTy = DF.terrain(p.x) - (h * 0.32) / zoom;
+        const maxLow = p.y + (h * 0.3) / zoom;
+        ty = Math.max(ty, Math.min(groundTy, maxLow));
       }
     }
     // země nesmí zmizet z obrazu
@@ -444,12 +496,16 @@
     let html;
     if (g.mode === 'bots') {
       const last = S.level >= DF.LEVELS.length - 1;
+      const score = g.slots[0].score || 0;
+      const prevBest = bestScore(S.era, S.level);
+      if (score > prevBest) setBest(S.era, S.level, score);
+      const scoreLine = `<p class="score-line">Skóre <b>${score}</b>${score > prevBest && prevBest ? ' – nový rekord!' : prevBest ? ` · rekord ${prevBest}` : ''}</p>`;
       if (g.over.win) {
         setProg(S.era, Math.max(prog(S.era), S.level + 1));
-        html = `<div class="big win">${last ? 'Vítězství!' : 'Level splněn'}</div><p class="sub">${last ? 'Všech 10 levelů dokončeno – jste eso nad frontou!' : g.bases.length ? 'Nepřátelé sestřeleni, základny zničeny.' : 'Nepřátelé byli sestřeleni.'}</p>
+        html = `<div class="big win">${last ? 'Vítězství!' : 'Mise splněna'}</div><p class="sub">${last ? 'Všech 10 misí dokončeno – jste eso nad frontou!' : 'Všechny cíle mise byly zničeny.'}</p>${scoreLine}
         <div class="btns">${last ? '' : '<button class="primary" data-act="next">Další level</button>'}<button data-act="retry">Hrát znovu</button><button data-act="levels">Výběr levelu</button><button class="ghost" data-act="quit">Hlavní menu</button></div>`;
       } else {
-        html = `<div class="big lose">Sestřeleni</div><p class="sub">Došly vám letouny.</p>
+        html = `<div class="big lose">Sestřeleni</div><p class="sub">Došly vám letouny.</p>${scoreLine}
         <div class="btns"><button class="primary" data-act="retry">Zkusit znovu</button><button data-act="levels">Výběr levelu</button><button class="ghost" data-act="quit">Hlavní menu</button></div>`;
       }
     } else {

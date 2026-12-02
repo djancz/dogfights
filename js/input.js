@@ -1,15 +1,29 @@
-/* Dogfights – vstup z klávesnice a gamepadu */
+/* Dogfights – vstup z klávesnice a gamepadu
+ *
+ * Dva režimy ovládání (DF.Input.ctrl):
+ *  'rot'   – rotační (výchozí): ←/→ (A/D) otáčí letoun proti / po směru hodinek na obrazovce,
+ *            ↑/↓ (W/S) plyn. Převrat letounu je jen vizuální, smysl ovládání se nikdy nemění.
+ *  'pilot' – pilotní: W/S náklon z pohledu pilota, A/D plyn, Q převrátit.
+ * Vstup pro hru: { rot, turn, pitch, thr, fire, bomb, ab, flip, missile, flare, ace }
+ *  turn  – rotační režim, +1 = proti směru hodinek
+ *  pitch – pilotní režim, +1 = nos nahoru z pohledu pilota
+ *  ace   – 0 nebo číslo manévru esa 1–4 (jednorázově)
+ */
 (function () {
   const DF = window.DF;
   const down = new Set();
-  // jednorázové (edge) akce: převrátit, raketa, světlice – pro hráče 0/1 a pro režim jednoho hráče
-  const edge = { flip: [false, false], fs: false, missile: [false, false], ms: false, flare: [false, false], fls: false, pause: false, any: false };
+  // jednorázové (edge) akce pro hráče 0/1 (lokálně) a pro režim jednoho hráče
+  const edge = { flip: [false, false], fs: false, missile: [false, false], ms: false, flare: [false, false], fls: false, ace: [0, 0], as: 0, pause: false, any: false };
   const FLIP = [['KeyQ', 'ShiftLeft', 'KeyX'], ['ShiftRight', 'Period']];
   const MISSILE = [['KeyR'], ['Quote']];
   const FLARE = [['KeyC'], ['Semicolon']];
+  const ACE = [['Digit1', 'Digit2', 'Digit3', 'Digit4'], ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4']];
   const SINGLE_FLIP = ['KeyQ', 'ShiftLeft', 'ShiftRight', 'KeyX', 'Period'];
   const SINGLE_MISSILE = ['KeyR', 'Quote'];
   const SINGLE_FLARE = ['KeyC', 'Semicolon'];
+
+  let ctrl = 'rot';
+  try { if (localStorage.getItem('df_ctrl') === 'pilot') ctrl = 'pilot'; } catch (e) { /* nic */ }
 
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
@@ -23,6 +37,8 @@
         if (FLIP[s].includes(e.code)) edge.flip[s] = true;
         if (MISSILE[s].includes(e.code)) edge.missile[s] = true;
         if (FLARE[s].includes(e.code)) edge.flare[s] = true;
+        const ai = ACE[s].indexOf(e.code);
+        if (ai >= 0) { edge.ace[s] = ai + 1; edge.as = ai + 1; }
       }
       if (e.code === 'Escape' || e.code === 'KeyP') edge.pause = true;
       edge.any = true;
@@ -33,10 +49,16 @@
   window.addEventListener('blur', () => down.clear());
 
   const any = (...codes) => codes.some((c) => down.has(c));
-  const take = (obj, key, i) => { if (i == null) { const v = obj[key]; obj[key] = false; return v; } const v = obj[key][i]; obj[key][i] = false; return v; };
+  const take = (obj, key, i) => {
+    if (i == null) { const v = obj[key]; obj[key] = typeof v === 'number' ? 0 : false; return v; }
+    const v = obj[key][i]; obj[key][i] = typeof v === 'number' ? 0 : false; return v;
+  };
+  const axis = (pos, neg) => (any(...pos) ? 1 : 0) - (any(...neg) ? 1 : 0);
 
   // ------------------------------------------------------------ gamepad
-  // A=0 střelba, B=1 raketa, X=2 bomba, Y=3 světlice, LB=4 převrátit, RB=5 přídavné spalování, LT=6 / RT=7 plyn, Start=9 pauza
+  // A=0 střelba, B=1 raketa, X=2 bomba, Y=3 světlice, LB=4 převrátit, RB=5 přídavné spalování,
+  // LT=6 / RT=7 plyn, Start=9 pauza, d-pad 12–15 = esa (↑ přemet, → obrat, ↓ kouř, ← výkrut)
+  const PAD_ACE = { 12: 1, 15: 2, 13: 3, 14: 4 };
   const padPrev = [[], [], [], []];
   const padEdge = [{}, {}, {}, {}];
   function pads() {
@@ -63,59 +85,76 @@
     if (!gp) return null;
     const b = (k) => !!(gp.buttons[k] && (gp.buttons[k].pressed || gp.buttons[k].value > 0.5));
     const tv = (k) => (gp.buttons[k] ? gp.buttons[k].value : 0);
-    let ay = gp.axes[1] || 0;
-    if (Math.abs(ay) < 0.18) ay = 0;
-    // páčka dolů = nos nahoru (jako letecký knipl), d-pad jako záloha
-    let pitch = ay + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
-    const thr = tv(7) - tv(6) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0);
+    const dz = (v) => (Math.abs(v || 0) < 0.18 ? 0 : v);
+    const ax = dz(gp.axes[0]), ay = dz(gp.axes[1]);
     const e = padEdge[i];
+    let ace = 0;
+    for (const k in PAD_ACE) if (e[k]) ace = PAD_ACE[k];
     const out = {
-      pitch: Math.max(-1, Math.min(1, pitch)), thr: Math.max(-1, Math.min(1, thr)),
+      // rotační: páčka doleva = proti směru hodinek; pilotní: páčka dolů = nos nahoru (jako knipl)
+      turn: -ax, pitch: ay,
+      thr: tv(7) - tv(6),
       fire: b(0), bomb: b(2), ab: b(5),
-      flip: !!e[4], missile: !!e[1], flare: !!e[3],
+      flip: !!e[4], missile: !!e[1], flare: !!e[3], ace,
     };
     e[4] = e[1] = e[3] = false;
+    for (const k in PAD_ACE) e[k] = false;
     return out;
   }
+  const c1 = (v) => Math.max(-1, Math.min(1, v));
   function merge(k, p) {
     if (!p) return k;
     return {
-      pitch: Math.max(-1, Math.min(1, k.pitch + p.pitch)), thr: Math.max(-1, Math.min(1, k.thr + p.thr)),
+      rot: k.rot,
+      turn: c1(k.turn + p.turn), pitch: c1(k.pitch + p.pitch), thr: c1(k.thr + p.thr),
       fire: k.fire || p.fire, bomb: k.bomb || p.bomb, ab: k.ab || p.ab,
-      flip: k.flip || p.flip, missile: k.missile || p.missile, flare: k.flare || p.flare,
+      flip: k.flip || p.flip, missile: k.missile || p.missile, flare: k.flare || p.flare, ace: k.ace || p.ace,
     };
   }
 
+  // klávesové sady: [otáčení +, otáčení −, plyn +, plyn −] podle režimu
+  function keysFor(set) {
+    const rot = ctrl === 'rot';
+    if (set === 'p1') return rot
+      ? { turn: axis(['KeyA'], ['KeyD']), pitch: 0, thr: axis(['KeyW'], ['KeyS']) }
+      : { turn: 0, pitch: axis(['KeyW'], ['KeyS']), thr: axis(['KeyD'], ['KeyA']) };
+    if (set === 'p2') return rot
+      ? { turn: axis(['ArrowLeft'], ['ArrowRight']), pitch: 0, thr: axis(['ArrowUp'], ['ArrowDown']) }
+      : { turn: 0, pitch: axis(['ArrowUp'], ['ArrowDown']), thr: axis(['ArrowRight'], ['ArrowLeft']) };
+    return rot
+      ? { turn: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']), pitch: 0, thr: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']) }
+      : { turn: 0, pitch: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), thr: axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']) };
+  }
+
   DF.Input = {
+    get ctrl() { return ctrl; },
+    setCtrl(m) { ctrl = m === 'pilot' ? 'pilot' : 'rot'; try { localStorage.setItem('df_ctrl', ctrl); } catch (e) { /* nic */ } },
     // vrací pole vstupů pro sloty podle režimu: 'single' | 'local'
     read(layout) {
       const ps = pollPads();
+      const rot = ctrl === 'rot';
       const out = [];
       if (layout === 'local') {
-        out.push(merge({
-          pitch: (any('KeyW') ? 1 : 0) - (any('KeyS') ? 1 : 0),
-          thr: (any('KeyD') ? 1 : 0) - (any('KeyA') ? 1 : 0),
+        out.push(merge(Object.assign({ rot }, keysFor('p1'), {
           fire: any('KeyF', 'Space'), bomb: any('KeyE'), ab: any('KeyZ'),
-          flip: take(edge, 'flip', 0), missile: take(edge, 'missile', 0), flare: take(edge, 'flare', 0),
-        }, padInput(ps[0], 0)));
-        out.push(merge({
-          pitch: (any('ArrowUp') ? 1 : 0) - (any('ArrowDown') ? 1 : 0),
-          thr: (any('ArrowRight') ? 1 : 0) - (any('ArrowLeft') ? 1 : 0),
+          flip: take(edge, 'flip', 0), missile: take(edge, 'missile', 0), flare: take(edge, 'flare', 0), ace: take(edge, 'ace', 0),
+        }), padInput(ps[0], 0)));
+        out.push(merge(Object.assign({ rot }, keysFor('p2'), {
           fire: any('Enter', 'ControlRight', 'NumpadEnter'), bomb: any('Slash'), ab: any('Numpad0', 'AltRight'),
-          flip: take(edge, 'flip', 1), missile: take(edge, 'missile', 1), flare: take(edge, 'flare', 1),
-        }, padInput(ps[1], 1)));
-        edge.fs = edge.ms = edge.fls = false;
+          flip: take(edge, 'flip', 1), missile: take(edge, 'missile', 1), flare: take(edge, 'flare', 1), ace: take(edge, 'ace', 1),
+        }), padInput(ps[1], 1)));
+        edge.fs = edge.ms = edge.fls = false; edge.as = 0;
       } else {
-        out.push(merge({
-          pitch: (any('KeyW', 'ArrowUp') ? 1 : 0) - (any('KeyS', 'ArrowDown') ? 1 : 0),
-          thr: (any('KeyD', 'ArrowRight') ? 1 : 0) - (any('KeyA', 'ArrowLeft') ? 1 : 0),
+        out.push(merge(Object.assign({ rot }, keysFor('single'), {
           fire: any('Space', 'KeyF', 'Enter', 'ControlRight'),
-          bomb: any('KeyE', 'KeyB', 'Slash'),
+          // v rotačním režimu se Shift nepoužívá k převratu, slouží (jako Ctrl) k bombám
+          bomb: any('KeyE', 'KeyB', 'Slash', 'ControlLeft') || (rot && any('ShiftLeft', 'ShiftRight')),
           ab: any('KeyZ', 'Numpad0'),
-          flip: take(edge, 'fs'), missile: take(edge, 'ms'), flare: take(edge, 'fls'),
-        }, padInput(ps[0], 0)));
+          flip: take(edge, 'fs'), missile: take(edge, 'ms'), flare: take(edge, 'fls'), ace: take(edge, 'as'),
+        }), padInput(ps[0], 0)));
         edge.flip[0] = edge.flip[1] = false;
         edge.missile[0] = edge.missile[1] = edge.flare[0] = edge.flare[1] = false;
+        edge.ace[0] = edge.ace[1] = 0;
       }
       return out;
     },
@@ -134,6 +173,7 @@
       edge.flip[0] = edge.flip[1] = edge.fs = false;
       edge.missile[0] = edge.missile[1] = edge.ms = false;
       edge.flare[0] = edge.flare[1] = edge.fls = false;
+      edge.ace[0] = edge.ace[1] = edge.as = 0;
       edge.pause = false;
       for (const e of padEdge) for (const k in e) e[k] = false;
     },

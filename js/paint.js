@@ -1,0 +1,240 @@
+/* Dogfights – předrenderovaná „malovaná“ grafika: pásy hor a kopců se šumem, osvětlením svahů,
+ * sněhem, lesy a oparem; textury země; mraky. Vše procedurálně, generuje se jednou při změně scény. */
+(function () {
+  const DF = window.DF;
+  const TAU = Math.PI * 2;
+
+  // ------------------------------------------------------------ šum (periodický ve směru x)
+  function lattice(seed, nx, ny) {
+    const r = DF.rng(seed);
+    const a = new Float32Array(nx * ny);
+    for (let i = 0; i < a.length; i++) a[i] = r();
+    return a;
+  }
+  const sstep = (t) => t * t * (3 - 2 * t);
+  // 2D value noise s periodou px v ose x (y se opakuje po 64)
+  function noise2(tab, px, x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = sstep(x - ix), fy = sstep(y - iy);
+    const x0 = ((ix % px) + px) % px, x1 = (x0 + 1) % px;
+    const y0 = ((iy % 64) + 64) % 64, y1 = (y0 + 1) % 64;
+    const a = tab[y0 * px + x0], b = tab[y0 * px + x1], c = tab[y1 * px + x0], d = tab[y1 * px + x1];
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  // fBm: oktávy s periodou px·2^o (aby se pás bezešvě opakoval)
+  function makeFbm(seed, px, oct) {
+    const tabs = [];
+    for (let o = 0; o < oct; o++) tabs.push(lattice(seed + o * 101, px << o, 64));
+    return (x, y) => {
+      let s = 0, amp = 0.5, norm = 0;
+      for (let o = 0; o < oct; o++) {
+        const m = 1 << o;
+        s += noise2(tabs[o], px * m, x * m, y * m) * amp;
+        norm += amp; amp *= 0.5;
+      }
+      return s / norm;
+    };
+  }
+
+  function rgb(hex) { const v = parseInt(hex.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mixc = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  /**
+   * Malovaný pás krajiny (opakuje se horizontálně).
+   * o: { w, amp, seed, cells, ridged, rock, grass, forest, snow, haze, hazeK, snowLine, treeLine, light, sun, trees, snowy }
+   * Vrací { canvas, scale, w, h, base } – canvas v poloviční velikosti (scale = 2), base = y úpatí v px pásu (1:1).
+   */
+  function makeRange(o) {
+    const S = 2; // poloviční rozlišení = měkčí malovaný vzhled a rychlé generování
+    const cw = Math.round(o.w / S);
+    const amp = o.amp / S;
+    const top = 16 / S + amp * 1.05;
+    const base = top; // úpatí: výška 0
+    const ch = Math.ceil(base + (o.depth || 260) / S);
+    const cells = o.cells || 6;
+    const K = o.layers || 3; // počet hřebenů za sebou (vzadu vyšší a zamlženější)
+    const TP = Math.max(4, Math.round(cw / 10)), SP = Math.max(4, Math.round(cw / 5)); // celé periody = bez švu
+    const tex = makeFbm(o.seed + 7, TP, 4);
+    const streak = makeFbm(o.seed + 13, SP, 3);
+    // profily hřebenů
+    const Hs = [], Ss = [];
+    for (let k = 0; k < K; k++) {
+      const ridge = makeFbm(o.seed + k * 31, cells + k * 2, 5);
+      const H = new Float32Array(cw);
+      const kk = K > 1 ? k / (K - 1) : 1; // 0 = zadní, 1 = přední
+      const a = amp * (1 - kk * (o.front == null ? 0.55 : o.front));
+      for (let u = 0; u < cw; u++) {
+        const x = (u / cw) * (cells + k * 2);
+        let n = ridge(x, 0.5 + k);
+        if (o.ridged) { n = 1 - Math.abs(2 * n - 1); n = Math.pow(n, 1.6); } // ostré štíty
+        else n = clamp((n - 0.2) / 0.6, 0, 1);
+        H[u] = (0.08 + 0.92 * n) * a;
+      }
+      const S2 = new Float32Array(cw);
+      for (let u = 0; u < cw; u++) S2[u] = (H[(u + 1) % cw] - H[(u - 1 + cw) % cw]) / 2;
+      Hs.push(H); Ss.push(S2);
+    }
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    const g = cv.getContext('2d');
+    const im = g.createImageData(cw, ch);
+    const D = im.data;
+    const rock = rgb(o.rock), grass = rgb(o.grass), forest = rgb(o.forest || o.grass), snow = rgb(o.snow || '#f3f6f9');
+    const snowShade = rgb(o.snowShade || '#8fa3bd');
+    const haze = rgb(o.haze);
+    const sun = o.sun || -1; // -1 = světlo zleva
+    const ridgeYs = new Float32Array(cw); // horní obrys (pro stromy)
+    for (let u = 0; u < cw; u++) {
+      let topAll = ch;
+      for (let k = 0; k < K; k++) topAll = Math.min(topAll, base - Hs[k][u]);
+      ridgeYs[u] = topAll;
+      const y0 = Math.max(0, Math.floor(topAll));
+      for (let v = y0; v < ch; v++) {
+        // viditelný hřeben = nejbližší (nejvyšší k), jehož obrys je nad pixelem
+        let k = -1, cover = 0;
+        for (let q = K - 1; q >= 0; q--) {
+          const c0 = v - (base - Hs[q][u]) + 0.5;
+          if (c0 > 0) { k = q; cover = clamp(c0, 0, 1); break; }
+        }
+        if (k < 0) continue;
+        if (cover < 1) for (let q = k - 1; q >= 0; q--) if (v - (base - Hs[q][u]) >= 1) { cover = 1; break; } // hrana před zadním hřebenem
+        const H = Hs[k], slope = Ss[k][u];
+        const top = base - H[u];
+        const d = v - top; // hloubka pod hřebenem
+        const kk = K > 1 ? k / (K - 1) : 1;
+        const above = base - v;
+        const rel = clamp(above / Math.max(1, amp), -1, 1);
+        const tu = (u / cw) * TP, tv = v / 6 + k * 9;
+        const n = tex(tu, tv);
+        const su = (u / cw) * SP + d * 0.05 * (k % 2 ? 1 : -1), sv = v / 15 + k * 5;
+        const st = streak(su, sv);
+        const tl0 = (o.treeLine == null ? 0.35 : o.treeLine) + (n - 0.5) * 0.25;
+        // les: skvrnitá textura korun; skála: rýhy
+        const gx = rel < tl0 ? (tex(tu + 0.3, tv) - tex(tu - 0.3, tv)) * 1.1 : streak(su + 0.4, sv) - streak(su - 0.4, sv);
+        // u hrany rozhoduje sklon hřebene, hlouběji reliéf (rýhy, žebra), který se v dálce/hloubce ztrácí
+        const edge = Math.exp(-d / (6 + amp * 0.12));
+        const relief = 0.35 + 0.65 * Math.exp(-d / (amp * 0.7));
+        let light = 0.82 - slope * sun * 1.1 * edge - gx * sun * 1.1 * relief * (1 - edge * 0.6) + (n - 0.5) * 0.22 + edge * 0.08;
+        light = clamp(light, 0.32, 1.3);
+        // povrch podle výšky: les/tráva dole, skála výš, sníh na vrcholcích
+        let col;
+        const tl = tl0;
+        if (rel < tl) col = mixc(forest, grass, clamp((n - 0.35) * 2.2, 0, 1));
+        else col = mixc(grass, rock, clamp((rel - tl) * 4, 0, 1));
+        const sl = (o.snowLine == null ? 2 : o.snowLine) + (st - 0.5) * 0.3 + Math.abs(slope) * 0.5 - edge * 0.05;
+        let c = [col[0] * light, col[1] * light, col[2] * light];
+        // sníh: stinné svahy do modra; měkký přechod na sněhové čáře
+        const s0 = mixc(snowShade, snow, clamp((light - 0.5) / 0.6, 0, 1));
+        if (o.snowy) {
+          // zasněžená krajina: místy prosvítají skály a lesy
+          const bare = rel < sl ? clamp((st - 0.62) * 4 + Math.abs(gx) * 1.5, 0, 1) * relief : 0;
+          c = mixc(s0, c, bare * 0.75);
+        } else {
+          const snowAmt = clamp((rel - sl) * 9, 0, 1);
+          if (snowAmt > 0) c = mixc(c, s0, snowAmt);
+        }
+        // opar: zadní hřebeny víc, dole v údolí mlha
+        const hk = clamp(o.hazeK + (1 - kk) * (o.layerHaze == null ? 0.2 : o.layerHaze) + clamp(d / (amp * 1.4), 0, 1) * 0.25 * (o.valley == null ? 1 : o.valley), 0, 0.97);
+        c = mixc(c, haze, hk);
+        const i = (v * cw + u) * 4;
+        D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255 * cover;
+      }
+    }
+    g.putImageData(im, 0, 0);
+    // stromy na hřebeni a ve svahu
+    if (o.trees) {
+      const r = DF.rng(o.seed + 99);
+      const tc = mixc(forest, haze, o.hazeK * 0.9);
+      const dark = `rgb(${tc[0] * 0.75 | 0},${tc[1] * 0.75 | 0},${tc[2] * 0.75 | 0})`;
+      const lit = `rgb(${Math.min(255, tc[0] * 1.25) | 0},${Math.min(255, tc[1] * 1.25) | 0},${Math.min(255, tc[2] * 1.2) | 0})`;
+      const sn = mixc(snow, haze, o.hazeK * 0.6);
+      const snc = `rgb(${sn[0] | 0},${sn[1] | 0},${sn[2] | 0})`;
+      for (let u = 0; u < cw; u += 1 + r() * 3) {
+        const uu = Math.floor(u);
+        if (r() < o.trees) continue;
+        const rows = 1 + (r() < 0.5 ? 1 : 0);
+        for (let k = 0; k < rows; k++) {
+          const x = uu + (r() - 0.5) * 2;
+          const y = base - Hs[K - 1][uu] + k * (3 + r() * 6) + 1; // na předním hřebeni
+          const th = (3 + r() * 4) * (o.treeSize || 1);
+          const conifer = o.conifer ? r() < 0.8 : r() < 0.25;
+          const draw = (dx, dy, col) => {
+            g.fillStyle = col; g.beginPath();
+            if (conifer) { g.moveTo(x + dx, y - th * 1.5 + dy); g.lineTo(x + th * 0.55 + dx, y + dy); g.lineTo(x - th * 0.55 + dx, y + dy); }
+            else g.ellipse(x + dx, y - th * 0.6 + dy, th * 0.55, th * 0.7, 0, 0, TAU);
+            g.fill();
+          };
+          draw(0, 0, dark);
+          draw(sun * 0.6, -0.6, lit);
+          g.globalAlpha = 0.55; draw(-sun * 0.4, 0.4, dark); g.globalAlpha = 1;
+          if (o.snowy) { g.globalAlpha = 0.85; g.fillStyle = snc; g.beginPath(); g.ellipse(x + sun * 0.3, y - th * (conifer ? 1.05 : 0.95), th * 0.3, th * 0.18, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+        }
+      }
+    }
+    return { canvas: cv, scale: S, w: cw * S, h: ch * S, base: base * S };
+  }
+
+  // ------------------------------------------------------------ textura země (dlaždice 256×256, šedá – kreslí se přes soft-light)
+  function makeGroundTile(seed, kind) {
+    const N = 256;
+    const cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const g = cv.getContext('2d');
+    const im = g.createImageData(N, N);
+    const f = makeFbm(seed, 8, 5);
+    const fine = makeFbm(seed + 3, 64, 2);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const n = f((x / N) * 8, (y / N) * 8 * 0.6);
+        const m = fine((x / N) * 64, (y / N) * 64 * 0.8);
+        let v = 128 + (n - 0.5) * 120 + (m - 0.5) * (kind === 'snow' ? 40 : 90);
+        if (kind !== 'snow' && m > 0.72) v += 40; // trsy trávy / kamínky
+        const i = (y * N + x) * 4;
+        D_set(im.data, i, v);
+      }
+    }
+    g.putImageData(im, 0, 0);
+    return cv;
+  }
+  function D_set(D, i, v) { v = clamp(v, 0, 255); D[i] = D[i + 1] = D[i + 2] = v; D[i + 3] = 255; }
+
+  // ------------------------------------------------------------ mraky: objemové, nasvícené shora, stín dole
+  function makeCloud(seed, dark) {
+    const cv = document.createElement('canvas');
+    cv.width = 480; cv.height = 200;
+    const g = cv.getContext('2d');
+    const r = DF.rng(seed);
+    const puffs = [];
+    const n = 12 + Math.floor(r() * 7);
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const px = 70 + t * 340 + (r() - 0.5) * 34;
+      const bump = Math.sin(t * Math.PI);
+      const pr = 24 + bump * 32 + r() * 16;
+      const py = 140 - bump * (28 + r() * 26) - pr * 0.25 + (r() - 0.5) * 10;
+      puffs.push([px, Math.min(py, 150 - pr * 0.55), pr]);
+    }
+    const base = dark ? ['rgba(92,100,110,0.95)', 'rgba(70,78,88,0)'] : ['rgba(176,190,208,0.95)', 'rgba(150,166,186,0)'];
+    const mid = dark ? ['rgba(130,138,146,0.95)', 'rgba(110,118,126,0)'] : ['rgba(226,233,240,0.96)', 'rgba(205,216,228,0)'];
+    const top = dark ? ['rgba(178,184,190,0.85)', 'rgba(150,158,166,0)'] : ['rgba(255,255,255,0.95)', 'rgba(255,255,255,0)'];
+    const pass = (cols, ox, oy, k) => {
+      for (const [px, py, pr] of puffs) {
+        const R = pr * k;
+        const gr = g.createRadialGradient(px + ox, py + oy, R * 0.15, px + ox, py + oy, R);
+        gr.addColorStop(0, cols[0]); gr.addColorStop(0.62, cols[0]); gr.addColorStop(1, cols[1]);
+        g.fillStyle = gr; g.beginPath(); g.arc(px + ox, py + oy, R, 0, TAU); g.fill();
+      }
+    };
+    pass(base, 0, 10, 1.0);   // stinná spodní část
+    pass(mid, -2, 0, 0.9);    // tělo
+    pass(top, -7, -10, 0.62); // nasvícené vršky
+    // plochá spodní hrana
+    g.globalCompositeOperation = 'destination-out';
+    const fade = g.createLinearGradient(0, 150, 0, 185);
+    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = fade; g.fillRect(0, 150, 480, 50);
+    g.globalCompositeOperation = 'source-over';
+    return cv;
+  }
+
+  DF.Paint = { makeRange, makeGroundTile, makeCloud, mixc, rgb };
+})();
