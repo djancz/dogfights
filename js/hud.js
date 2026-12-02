@@ -7,8 +7,23 @@
   const DISPLAY = 'Rye,"Special Elite",Georgia,serif';
   const L = DF.t; // překlad
 
-  // kovový štítek s nýty (dobový styl)
+  // kovový štítek s nýty (dobový styl) – předkreslený do bitmapy podle rozměru (5 gradientů za štítek a snímek ušetřeno)
+  const plateCache = new Map();
   function plate(ctx, x, y, w, h, alpha) {
+    const dpr = R.dpr || 1;
+    const key = `${w}|${h}|${alpha}|${dpr}`;
+    let c = plateCache.get(key);
+    if (!c) {
+      if (plateCache.size > 40) plateCache.clear();
+      c = document.createElement('canvas');
+      c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+      const g = c.getContext('2d'); g.scale(dpr, dpr);
+      plateRaw(g, 0, 0, w, h, alpha);
+      plateCache.set(key, c);
+    }
+    ctx.drawImage(c, x, y, c.width / dpr, c.height / dpr);
+  }
+  function plateRaw(ctx, x, y, w, h, alpha) {
     ctx.save();
     ctx.globalAlpha = alpha == null ? 0.88 : alpha;
     const g = ctx.createLinearGradient(0, y, 0, y + h);
@@ -24,6 +39,22 @@
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(rx, ry, 2.4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+  }
+  // ikona letadla (životy) – vektorová kresba jednou, pak jen bitmapa
+  const iconCache = new Map();
+  function planeIcon(ctx, type, x, y, size) {
+    const dpr = R.dpr || 1;
+    const key = `${type}|${size}|${dpr}`;
+    let c = iconCache.get(key);
+    const W = size * 3, H = size * 1.6;
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
+      const g = c.getContext('2d'); g.scale(dpr, dpr);
+      DF.drawPlaneIcon(g, type, W / 2, H / 2, size);
+      iconCache.set(key, c);
+    }
+    ctx.drawImage(c, x - W / 2, y - H / 2, W, H);
   }
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -154,7 +185,7 @@
         text(ctx, `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
         // životy (ikony letadla)
         const lives = Math.max(0, sl.lives);
-        for (let i = 0; i < Math.min(8, lives); i++) DF.drawPlaneIcon(ctx, sl.type, 36 + i * 30, (PLANES[sl.type].missiles ? 172 : 136), 24);
+        for (let i = 0; i < Math.min(8, lives); i++) planeIcon(ctx, sl.type, 36 + i * 30, (PLANES[sl.type].missiles ? 172 : 136), 24);
         // úkoly mise
         const parts = [];
         if (left) parts.push(L('hud.planes', { n: left }));

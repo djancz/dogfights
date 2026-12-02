@@ -27,9 +27,10 @@
     makePlaneGrain();
     R.resize();
   };
+  const MAX_PIXELS = 5.2e6; // ~1600×1000 při DPR 2 nebo 1920×1080 při DPR 1,6
   R.resize = function () {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = window.innerWidth, h = window.innerHeight;
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (w * h))));
     canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     VW = w; VH = h; R.dpr = dpr;
@@ -245,10 +246,10 @@
   }
 
   // malované pásy hor a kopců (předrenderované při změně scény)
-  const rangeCache = {};
+  const rangeCache = new Map();
   function buildRanges() {
     const key = era + '|' + themeName;
-    if (rangeCache[key]) { ranges = rangeCache[key]; return; }
+    if (rangeCache.has(key)) { ranges = rangeCache.get(key); rangeCache.delete(key); rangeCache.set(key, ranges); return; }
     const P = DF.Paint;
     const hz = theme.haze;
     const night = !!theme.night;
@@ -270,7 +271,9 @@
       const c = r.canvas.getContext('2d').getImageData(Math.floor(r.canvas.width / 2), r.canvas.height - 1, 1, 1).data;
       return { k: d.k, kk: d.kk, off: d.off, r, fill: `rgb(${c[0]},${c[1]},${c[2]})` };
     });
-    rangeCache[key] = ranges;
+    rangeCache.set(key, ranges);
+    // omezená cache (každá scéna ~6 MiB bitmap) – nejstarší pryč
+    while (rangeCache.size > 4) rangeCache.delete(rangeCache.keys().next().value);
   }
 
   function drawRange(L) {
@@ -358,20 +361,44 @@
     snow: { top: ['#e6edf3', '#dbe4ec', '#f1f5f8', '#d2dce6', '#e9eef1'], soil: '#a9b6c3', deep: '#5d6875', grass: '#ffffff', hedge: '#33452f', snow: true },
   };
 
+  // obrys terénu v obrazovkových souřadnicích – navzorkuje se jednou za snímek a použije třikrát
+  let edgeX = new Float32Array(512), edgeY = new Float32Array(512), edgeN = 0;
+  function sampleEdge(x0, x1, step) {
+    const n = Math.ceil((x1 + step - x0) / step) + 1;
+    if (n > edgeX.length) { edgeX = new Float32Array(n * 2); edgeY = new Float32Array(n * 2); }
+    let top = Infinity, i = 0;
+    for (let x = x0; x <= x1 + step; x += step, i++) {
+      const py = sy(terrain(x));
+      edgeX[i] = sx(x); edgeY[i] = py;
+      if (py < top) top = py;
+    }
+    edgeN = i;
+    return top;
+  }
+  function edgePath(yb) {
+    ctx.beginPath();
+    ctx.moveTo(edgeX[0], yb);
+    for (let i = 0; i < edgeN; i++) ctx.lineTo(edgeX[i], edgeY[i]);
+    ctx.lineTo(edgeX[edgeN - 1], yb);
+  }
+
+  const groundMat = typeof DOMMatrix !== 'undefined' ? new DOMMatrix() : null;
   function drawGround() {
     const pal = theme.snow ? PAL.snow : PAL[era];
-    const half = VW / 2 / cam.zoom + 40;
+    const zoom = cam.zoom;
+    // při malém přiblížení stačí řidší vzorkování (na obrazovce ~12–16 px)
+    const step = zoom < 0.5 ? 24 : 12;
+    const half = VW / 2 / zoom + 40;
     const x0 = cam.x - half, x1 = cam.x + half;
-    const yb = cam.y + VH / 2 / cam.zoom + 40;
-    const step = 12;
+    const top = sampleEdge(x0, x1, step);
+    if (top > VH + 10) return; // země celá pod obrazem
+    const yb = VH + 40;
+    const top0 = Math.max(0, Math.floor(top) - 8);
     // základ půdy
     const gr = ctx.createLinearGradient(0, sy(-120), 0, sy(220));
     gr.addColorStop(0, pal.soil); gr.addColorStop(1, pal.deep);
     ctx.fillStyle = gr;
-    ctx.beginPath();
-    ctx.moveTo(sx(x0), sy(yb));
-    for (let x = x0; x <= x1 + step; x += step) ctx.lineTo(sx(x), sy(terrain(x)));
-    ctx.lineTo(sx(x1 + step), sy(yb));
+    edgePath(yb);
     ctx.fill();
     // pole v pruzích
     const seg = 170;
@@ -385,7 +412,7 @@
       ctx.fillStyle = pal.top[Math.floor(hash(ia + 3) * pal.top.length)];
       ctx.beginPath();
       ctx.moveTo(sx(xa), sy(terrain(xa)));
-      for (let x = xa; x <= xb; x += step) ctx.lineTo(sx(x), sy(terrain(x)));
+      for (let x = xa; x <= xb; x += step * 2) ctx.lineTo(sx(x), sy(terrain(x)));
       ctx.lineTo(sx(xb), sy(terrain(xb)));
       ctx.lineTo(sx(xb) - 10 * cam.zoom, sy(terrain(xb) + dep));
       ctx.lineTo(sx(xa) + 10 * cam.zoom, sy(terrain(xa) + dep));
@@ -424,29 +451,27 @@
     }
     // textura (šum trávy / sněhu) navázaná na svět
     if (groundPat) {
+      // textura a světlo jen přes pruh obrazovky, kde je země (ne přes celý obraz)
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(sx(x0), sy(yb));
-      for (let x = x0; x <= x1 + step; x += step) ctx.lineTo(sx(x), sy(terrain(x)));
-      ctx.lineTo(sx(x1 + step), sy(yb));
+      edgePath(yb);
       ctx.clip();
       const k = cam.zoom * 0.75;
-      if (groundPat.setTransform) groundPat.setTransform(new DOMMatrix([k, 0, 0, k, sx(0), sy(0)]));
+      if (groundPat.setTransform) { groundMat.a = groundMat.d = k; groundMat.e = sx(0); groundMat.f = sy(0); groundPat.setTransform(groundMat); }
       ctx.globalCompositeOperation = 'soft-light';
       ctx.globalAlpha = pal.snow ? 0.7 : 0.85;
-      ctx.fillStyle = groundPat; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = groundPat; ctx.fillRect(0, top0, VW, VH - top0);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
       // světlo shora: horní okraj světlejší
       const lg = ctx.createLinearGradient(0, sy(-140), 0, sy(60));
       lg.addColorStop(0, pal.snow ? 'rgba(255,255,255,0.25)' : 'rgba(255,250,210,0.12)'); lg.addColorStop(1, 'rgba(0,0,0,0.18)');
-      ctx.fillStyle = lg; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = lg; ctx.fillRect(0, top0, VW, VH - top0);
       ctx.restore();
     }
     // horní hrana trávy + živé ploty
     ctx.strokeStyle = pal.grass; ctx.lineWidth = Math.max(1.5, 3 * cam.zoom);
     ctx.beginPath();
-    for (let x = x0; x <= x1 + step; x += step) { const px = sx(x), py = sy(terrain(x)); if (x === x0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    for (let i = 0; i < edgeN; i++) { if (i) ctx.lineTo(edgeX[i], edgeY[i]); else ctx.moveTo(edgeX[i], edgeY[i]); }
     ctx.stroke();
     ctx.fillStyle = pal.hedge;
     for (let i = i0; i <= i1; i++) {
@@ -1266,6 +1291,8 @@
     ctx.stroke();
   }
 
+  let grainPat = null, vig = null, vigKey = '';
+  const grainMat = typeof DOMMatrix !== 'undefined' ? new DOMMatrix() : null;
   R.draw = function (g, viewPlanes) {
     const dpr = R.dpr || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1356,15 +1383,20 @@
       ctx.globalCompositeOperation = 'source-over';
     }
     if (grain) {
-      const pat = ctx.createPattern(grain, 'repeat');
-      ctx.save(); ctx.translate(Math.floor(Math.random() * 160), Math.floor(Math.random() * 160));
-      ctx.globalAlpha = era === 1 ? 0.4 : era === 2 ? 0.28 : 0.12; ctx.fillStyle = pat; ctx.fillRect(-160, -160, VW + 320, VH + 320); ctx.restore();
+      // náhodný posun vzoru přes jeho transformaci – vyplní se jen obraz, ne okraj navíc
+      const pat = grainPat || (grainPat = ctx.createPattern(grain, 'repeat'));
+      if (pat.setTransform && groundMat) { grainMat.e = Math.floor(Math.random() * 160); grainMat.f = Math.floor(Math.random() * 160); pat.setTransform(grainMat); }
+      ctx.globalAlpha = era === 1 ? 0.4 : era === 2 ? 0.28 : 0.12; ctx.fillStyle = pat; ctx.fillRect(0, 0, VW, VH);
       ctx.globalAlpha = 1;
     }
     // vinětace
-    const vg = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.75);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, era === 1 ? 'rgba(30,15,0,0.38)' : era === 2 ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.26)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
+    const vkey = VW + 'x' + VH + 'e' + era;
+    if (vigKey !== vkey) {
+      vigKey = vkey;
+      vig = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.75);
+      vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, era === 1 ? 'rgba(30,15,0,0.38)' : era === 2 ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.26)');
+    }
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
     if (era === 1) { // jemné škrábance filmu
       ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
       if (Math.random() < 0.25) { const x = Math.random() * VW; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + (Math.random() - 0.5) * 6, VH); ctx.stroke(); }
