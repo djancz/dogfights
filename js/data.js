@@ -90,8 +90,7 @@
     3: { 0: ['f16', 'f35'], 1: ['mig29', 'su27'] },
   };
 
-  DF.ERA_NAME = { 1: 'První světová válka', 2: 'Druhá světová válka', 3: 'Moderní doba' };
-  DF.SIDE_NAME = { 1: ['Dohoda', 'Ústřední mocnosti'], 2: ['Spojenci', 'Osa'], 3: ['NATO', 'Východ'] };
+  // názvy er, stran, levelů, briefingy a tipy jsou v i18n.js (DF.eraName, DF.levelName, …)
 
   // témata oblohy
   DF.THEMES = {
@@ -110,52 +109,19 @@
   // 10 levelů podle obtížnosti. enemies: [role, počet, skill]
   // aa: protiletadlová děla, sam: raketové odpalovače (v éře 1–2 se z nich stanou další děla),
   // bases: pozemní základny, které je nutné zničit (hlavně bombami)
-  // brief/tip: {B} = balóny / aerostaty, {V} = vzducholoď / letoun AWACS (podle éry)
   // balloons / airship / train: cíle misí, které je nutné zničit
   DF.LEVELS = [
-    { name: 'První vzlet', theme: 'day', enemies: [['light', 1, 0.12]], aa: 0,
-      brief: 'Nad naším letištěm krouží osamělý průzkumník. Sestřelte ho, než odletí s fotografiemi.',
-      tip: 'ctrl' },
-    { name: 'Ranní hlídka', theme: 'winter', enemies: [['light', 2, 0.22]], aa: 0,
-      brief: 'Dvojice nepřátelských stíhačů hlídkuje nad zasněženými kopci. Vyžeňte je z oblohy.',
-      tip: 'Série sestřelů bez jediného zásahu zvyšuje násobič skóre až na ×5.' },
-    { name: 'Mlha nad frontou', theme: 'fog', enemies: [['light', 2, 0.32], ['std', 1, 0.32]], aa: 0, balloons: 2,
-      brief: 'Nepřítel řídí dělostřelbu z {B}. Zničte je i s jejich doprovodem.',
-      tip: 'Balóny chytnou po pár dávkách. Žlutá šipka CÍL ukazuje, kde je hledat.' },
-    { name: 'Bombardér v dohledu', theme: 'day', enemies: [['bomber', 1, 0.4], ['light', 2, 0.4]], aa: 0, bases: 1,
-      brief: 'Bombardér míří na naše zázemí a nepřítel má za kopci zásobovací sklad. Sestřelte bombardér a zničte sklad.',
-      tip: 'Bombu shodíte klávesou Shift nebo Ctrl. Přileťte nízko a pusťte ji kousek před cílem.' },
-    { name: 'Soumrak', theme: 'dusk', enemies: [['std', 3, 0.5]], aa: 2, airship: 1,
-      brief: 'Za soumraku se k frontě blíží {V}. Nesmí doletět – zničte ji i s doprovodem.',
-      tip: 'Útočte zezadu a shora, kam palubní kulomety nedostřelí. Bomba nebo raketa způsobí největší škodu.' },
-    { name: 'Vánice', theme: 'blizzard', enemies: [['std', 3, 0.55]], aa: 2, sam: 1, bases: 2,
-      brief: 'Ve sněhové vánici kryjí dvě nepřátelské základny protiletadlová děla. Zničte obě.',
-      tip: 'Kouřová clona (klávesa 3) vás skryje před děly i před stíhači.' },
-    { name: 'Eso nad frontou', theme: 'sunset', enemies: [['ace', 1, 0.85], ['std', 2, 0.55]], aa: 3, sam: 1, train: 1,
-      brief: 'Nepřátelské eso kryje zásobovací vlak. Sestřelte eso a zastavte vlak.',
-      tip: 'Eso je obratné. Obrat (klávesa 2) vás rychle otočí proti pronásledovateli.' },
-    { name: 'Bouře', theme: 'storm', enemies: [['std', 3, 0.65], ['bomber', 1, 0.6]], aa: 3, sam: 1, bases: 2,
-      brief: 'Nepřítel využívá bouři k náletu. Sestřelte bombardér a zničte dvě základny.',
-      tip: 'Výkrut (klávesa 4) na chvíli ztíží zásah – hodí se, když máte nepřítele za zády.' },
-    { name: 'Noční nálet', theme: 'night', enemies: [['std', 3, 0.72], ['light', 1, 0.72], ['bomber', 1, 0.7]], aa: 3, sam: 2, bases: 2, balloons: 2, train: 1,
-      brief: 'Noční operace: zničte {B}, vlak i základny a vyřiďte noční stíhače.',
-      tip: 'Poškozený letoun hůř zatáčí a táhne k zemi. Bedna s opravou mu vrátí sílu.' },
-    { name: 'Velké finále', theme: 'sunset', enemies: [['ace', 2, 0.88], ['std', 3, 0.78], ['bomber', 1, 0.8]], aa: 4, sam: 2, bases: 3, airship: 1,
-      brief: 'Rozhodující bitva. {V}, základny, esa i bombardér – ničte všechno, co nese nepřátelské znaky.',
-      tip: 'Každých 5000 bodů dostanete letoun navíc.' },
+    { theme: 'day', enemies: [['light', 1, 0.12]], aa: 0 },
+    { theme: 'winter', enemies: [['light', 2, 0.22]], aa: 0 },
+    { theme: 'fog', enemies: [['light', 2, 0.32], ['std', 1, 0.32]], aa: 0, balloons: 2 },
+    { theme: 'day', enemies: [['bomber', 1, 0.4], ['light', 2, 0.4]], aa: 0, bases: 1 },
+    { theme: 'dusk', enemies: [['std', 3, 0.5]], aa: 2, airship: 1 },
+    { theme: 'blizzard', enemies: [['std', 3, 0.55]], aa: 2, sam: 1, bases: 2 },
+    { theme: 'sunset', enemies: [['ace', 1, 0.85], ['std', 2, 0.55]], aa: 3, sam: 1, train: 1 },
+    { theme: 'storm', enemies: [['std', 3, 0.65], ['bomber', 1, 0.6]], aa: 3, sam: 1, bases: 2 },
+    { theme: 'night', enemies: [['std', 3, 0.72], ['light', 1, 0.72], ['bomber', 1, 0.7]], aa: 3, sam: 2, bases: 2, balloons: 2, train: 1 },
+    { theme: 'sunset', enemies: [['ace', 2, 0.88], ['std', 3, 0.78], ['bomber', 1, 0.8]], aa: 4, sam: 2, bases: 3, airship: 1 },
   ];
-
-  const TERMS = {
-    B: { 1: 'pozorovacích balónů', 2: 'pozorovacích balónů', 3: 'radarových aerostatů' },
-    V: { 1: 'nepřátelská vzducholoď', 2: 'nepřátelská vzducholoď', 3: 'nepřátelský letoun AWACS' },
-  };
-  DF.levelBrief = (lv, era) => lv.brief.replace(/\{(\w)\}/g, (m, k) => TERMS[k][era]);
-  DF.TARGET_NAME = {
-    balloon: { 1: 'Balón', 2: 'Balón', 3: 'Aerostat' },
-    airship: { 1: 'Vzducholoď', 2: 'Vzducholoď', 3: 'AWACS' },
-    train: { 1: 'Vlak', 2: 'Vlak', 3: 'Vlak' },
-  };
-
   // ---------- pomocné funkce světa ----------
   const W = DF.W;
   const TAU = Math.PI * 2;

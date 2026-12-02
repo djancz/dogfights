@@ -5,7 +5,7 @@
   const R = DF.Render;
   const FONT = '"Special Elite","Courier New",monospace';
   const DISPLAY = 'Rye,"Special Elite",Georgia,serif';
-  const ACE_NAME = ['', 'Přemet', 'Obrat', 'Kouř', 'Výkrut'];
+  const L = DF.t; // překlad
 
   // kovový štítek s nýty (dobový styl)
   function plate(ctx, x, y, w, h, alpha) {
@@ -58,7 +58,7 @@
       }
       text(ctx, keys[k - 1], px + S - 6, y + S - 4, 10, '#c9a860', 'right');
     }
-    if (plane.man) text(ctx, ACE_NAME[plane.man.k] + '!', x + (S * 4 + gap * 3) / 2, y + S + 16, 13, '#ffe9a8', 'center');
+    if (plane.man) text(ctx, L('ace.' + plane.man.k) + '!', x + (S * 4 + gap * 3) / 2, y + S + 16, 13, '#ffe9a8', 'center');
   }
 
   function bar(ctx, x, y, w, h, frac, col, bg) {
@@ -87,11 +87,11 @@
     text(ctx, (label ? label + ' · ' : '') + (sp ? sp.name.replace('Messerschmitt', 'Me').replace('Mitsubishi ', '') : ''), px, y + 8, 13, '#f4e4b0');
     if (plane && plane.st !== 'gone') {
       const hpf = plane.hp / plane.maxhp;
-      text(ctx, 'TRUP', px, y + 28, 11, '#c9bd98');
+      text(ctx, L('hud.hull'), px, y + 28, 11, '#c9bd98');
       bar(ctx, px + 48, y + 19, w - 48, 10, hpf, hpf > 0.5 ? '#7bb04a' : hpf > 0.25 ? '#d9a63a' : '#c9422f');
-      text(ctx, 'PLYN', px, y + 44, 11, '#c9bd98');
+      text(ctx, L('hud.thr'), px, y + 44, 11, '#c9bd98');
       bar(ctx, px + 48, y + 35, w - 48, 10, plane.thr, '#6aa0c9');
-      text(ctx, 'MUNICE', px, y + 60, 11, '#c9bd98');
+      text(ctx, L('hud.ammo'), px, y + 60, 11, '#c9bd98');
       bar(ctx, px + 48, y + 51, w - 48, 10, plane.ammo / 120, plane.ammo < 20 ? '#c9422f' : '#e0c36a');
       const kmh = Math.round(plane.v * (sp.kmh || 0.9));
       const alt = Math.max(0, Math.round(-plane.y * (sp.jet ? 2 : 0.5)));
@@ -107,18 +107,18 @@
         text(ctx, 'AB', px, y + 100, 11, '#c9bd98');
         bar(ctx, px + 48, y + 91, w - 48, 8, plane.fuel == null ? 1 : plane.fuel, plane.ab ? '#ff9a3a' : '#d08a4a');
         // rakety jako ikonky
-        text(ctx, 'RAKETY', px, y + 118, 11, '#c9bd98');
+        text(ctx, L('hud.missiles'), px, y + 118, 11, '#c9bd98');
         for (let i = 0; i < sp.missiles; i++) {
           const mx = px + 56 + i * 11, my = y + 113;
           ctx.fillStyle = i < plane.missiles ? '#ece9dc' : 'rgba(255,255,255,0.15)';
           ctx.fillRect(mx, my, 8, 3); ctx.fillRect(mx - 1, my - 1.5, 2, 6);
         }
-        text(ctx, `SVĚTLICE ${plane.flares}`, px + w, y + 118, 12, plane.flares ? '#f1e8cf' : '#c9422f', 'right');
+        text(ctx, L('hud.flares', { n: plane.flares }), px + w, y + 118, 12, plane.flares ? '#f1e8cf' : '#c9422f', 'right');
       }
-      if (plane.stalled) text(ctx, 'PÁD!', px + w / 2, y - 14, 16, '#ff7a5a', 'center');
-      if (plane.warn && Math.floor(R.time() * 6) % 2 === 0) text(ctx, '⚠ RAKETA!', px + w / 2, y + ph + 14, 20, '#ff5a3a', 'center');
+      if (plane.stalled) text(ctx, L('hud.stall'), px + w / 2, y - 14, 16, '#ff7a5a', 'center');
+      if (plane.warn && Math.floor(R.time() * 6) % 2 === 0) text(ctx, L('hud.missile'), px + w / 2, y + ph + 14, 20, '#ff5a3a', 'center');
     } else if (sl) {
-      text(ctx, sl.waiting ? 'Sestřelen…' : '', px, y + 36, 14, '#e8a070');
+      text(ctx, sl.waiting ? L('hud.down') : '', px, y + 36, 14, '#e8a070');
     }
   }
 
@@ -130,8 +130,8 @@
       const local = opts.local; // 2 hráči na jedné klávesnici
       const slots = opts.viewSlots;
       if (local) {
-        panel(ctx, g, g.humanPlane(0), 0, 24, 24, 'HRÁČ 1', 'left');
-        panel(ctx, g, g.humanPlane(1), 1, w - 24, 24, 'HRÁČ 2', 'right');
+        panel(ctx, g, g.humanPlane(0), 0, 24, 24, L('hud.p1'), 'left');
+        panel(ctx, g, g.humanPlane(1), 1, w - 24, 24, L('hud.p2'), 'right');
       } else {
         const s = slots[0];
         panel(ctx, g, g.humanPlane(s), s, 24, 24, '', 'left');
@@ -139,7 +139,6 @@
       // střed nahoře
       ctx.textAlign = 'center';
       if (mode === 'bots') {
-        const lvl = DF.LEVELS[g.cfg.level];
         const sl = g.slots[0];
         const left = g.planes.filter((p) => p.slot < 0 && p.st === 'fly').length;
         const nb = (g.bases || []).length;
@@ -152,27 +151,27 @@
         text(ctx, sc, w / 2 - 24, 40, 26, '#f6dc96', 'center');
         ctx.font = `20px ${DISPLAY}`;
         text(ctx, '×' + (sl.mult || 1), w / 2 + 92, 40, 20, (sl.mult || 1) > 1 ? '#ffb85a' : '#b8a27a', 'center');
-        text(ctx, `${g.cfg.level + 1}. ${lvl.name}`, w / 2, 57, 12, '#c9b48a', 'center');
+        text(ctx, `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
         // životy (ikony letadla)
         const lives = Math.max(0, sl.lives);
         for (let i = 0; i < Math.min(8, lives); i++) DF.drawPlaneIcon(ctx, sl.type, 36 + i * 30, (PLANES[sl.type].missiles ? 172 : 136), 24);
         // úkoly mise
         const parts = [];
-        if (left) parts.push(`Letouny ${left}`);
-        if (nb) parts.push(`Základny ${bl}/${nb}`);
+        if (left) parts.push(L('hud.planes', { n: left }));
+        if (nb) parts.push(L('hud.bases', { a: bl, b: nb }));
         const T = g.targets || [];
         for (const kind of ['balloon', 'airship', 'train']) {
           const all = T.filter((t) => t.kind === kind);
           if (!all.length) continue;
           const alive = all.filter((t) => !t.dead).length;
-          parts.push(`${DF.TARGET_NAME[kind][g.era]}${all.length > 1 ? ` ${alive}/${all.length}` : alive ? '' : ' ✔'}`);
+          parts.push(`${DF.targetName(kind, g.era)}${all.length > 1 ? ` ${alive}/${all.length}` : alive ? '' : ' ✔'}`);
         }
         if (parts.length) text(ctx, parts.join('  ·  '), w / 2, 128, 13, '#f1e8cf', 'center');
-        if (!left && (bl || (g.targetsLeft && g.targetsLeft()))) text(ctx, 'Zbývá zničit cíle mise – sledujte žluté šipky CÍL', w / 2, 146, 13, '#f0c080', 'center');
+        if (!left && (bl || (g.targetsLeft && g.targetsLeft()))) text(ctx, L('hud.goal'), w / 2, 146, 13, '#f0c080', 'center');
       } else {
         const a = g.slots[0], b = g.slots[1];
         text(ctx, `${a ? a.kills : 0}  :  ${b ? b.kills : 0}`, w / 2, 40, 32, '#f4e4b0', 'center');
-        text(ctx, `do ${g.target || g.cfg.target} sestřelů`, w / 2, 60, 13, '#c9bd98', 'center');
+        text(ctx, L('hud.toKills', { n: g.target || g.cfg.target }), w / 2, 60, 13, '#c9bd98', 'center');
       }
       // šipky k nepřátelům mimo obrazovku
       const cam = R.cam;
@@ -220,7 +219,7 @@
         ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(vy, vx));
         ctx.fillStyle = 'rgba(245,210,90,0.95)'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-6, -10); ctx.lineTo(-2, 0); ctx.lineTo(-6, 10); ctx.fill();
         ctx.restore();
-        text(ctx, 'CÍL', clamp(ax, 30, w - 30), clamp(ay + (ay < h / 2 ? 30 : -18), 90, h - 10), 12, '#f5d25a', 'center');
+        text(ctx, L('hud.target'), clamp(ax, 30, w - 30), clamp(ay + (ay < h / 2 ? 30 : -18), 90, h - 10), 12, '#f5d25a', 'center');
       }
       // esa
       if (local) {
@@ -271,7 +270,7 @@
         const sl = g.slots[s];
         if (sl && sl.waiting && !g.over) {
           const yy = local ? h * 0.5 + (s * 28) : h * 0.45;
-          text(ctx, mode === 'bots' && sl.lives <= 0 ? 'Poslední letoun sestřelen' : `${local ? 'Hráč ' + (s + 1) + ': ' : ''}Další letoun za ${Math.max(0, sl.respawnT).toFixed(1)} s`, w / 2, yy, 20, '#f0c8a0', 'center');
+          text(ctx, mode === 'bots' && sl.lives <= 0 ? L('hud.lastDown') : (local ? L('hud.playerN', { n: s + 1 }) : '') + L('hud.nextPlane', { s: Math.max(0, sl.respawnT).toFixed(1) }), w / 2, yy, 20, '#f0c8a0', 'center');
         }
       }
       ctx.restore();

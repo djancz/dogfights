@@ -1,59 +1,61 @@
 # Dogfights
 
-2D letecké souboje v prohlížeči (Canvas, procedurální grafika bez obrázků) ve třech érách:
-1. světová válka (dvouplošníky), 2. světová válka (stíhačky s bombami) a moderní doba
-(F-16, F-35, MiG-29, Su-27 – kanón, naváděné rakety, světlice, přídavné spalování).
+**English** · [Čeština](README.cs.md)
 
-## Spuštění
+2D aerial combat in the browser (Canvas, procedural graphics with no image files) across three eras:
+World War I (biplanes), World War II (fighters with bombs) and the modern era
+(F-16, F-35, MiG-29, Su-27 – cannon, guided missiles, flares, afterburner).
+
+## Running
     npm install
-    node server.js        # http://localhost:8080  (jiný port: PORT=8091 node server.js)
+    node server.js        # http://localhost:8080  (other port: PORT=8091 node server.js)
 
-Server posílá statické soubory a zprostředkovává online hru pro dva hráče (místnosti s kódem).
-Režim proti botům a lokální hra dvou hráčů fungují i bez serveru (otevřením index.html), online vyžaduje server.
+The server serves the static files and relays the online two-player game (rooms with a code).
+Single player against bots and local two-player work without the server too (just open index.html); online play needs the server.
 
-## Ovládání
-Výchozí je **rotační ovládání**: šipka doleva letoun vždy otáčí proti směru hodinek, doprava po směru –
-bez ohledu na to, kterým směrem letí. Letoun se sám převrací kolem osy, ovládání se ale nikdy neobrátí.
-V menu *Ovládání* lze přepnout na klasické **pilotní** (W zvedá nos z pohledu pilota, Q převrátí letoun).
+## Controls
+The default is **rotational control**: the left arrow always turns the plane anticlockwise and the right arrow clockwise –
+no matter which way it is flying. The plane rolls over by itself, but the controls never reverse.
+In the *Controls* menu you can switch to the classic **pilot** scheme (W raises the nose from the pilot's view, Q flips the plane).
 
-| Rotační režim | Proti botům / online | Hráč 1 (lokálně) | Hráč 2 (lokálně) |
+| Rotational mode | Vs. bots / online | Player 1 (local) | Player 2 (local) |
 |---|---|---|---|
-| Otáčení ⟲ / ⟳ | ← / → nebo A / D | A / D | ← / → |
-| Plyn + / − | ↑ / ↓ nebo W / S | W / S | ↑ / ↓ |
-| Střelba | Mezerník / F | F | Enter |
-| Bomba | Shift / Ctrl / E | E | / |
-| Esa 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 |
-| Raketa (moderní) | R | R | ' |
-| Světlice (moderní) | C | C | ; |
-| Přídavné spalování (držet) | Z | Z | Num 0 / AltGr |
+| Turn ⟲ / ⟳ | ← / → or A / D | A / D | ← / → |
+| Throttle + / − | ↑ / ↓ or W / S | W / S | ↑ / ↓ |
+| Fire | Space / F | F | Enter |
+| Bomb | Shift / Ctrl / E | E | / |
+| Aces 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 |
+| Missile (modern) | R | R | ' |
+| Flares (modern) | C | C | ; |
+| Afterburner (hold) | Z | Z | Num 0 / AltGr |
 
-Esc = pauza, M = zvuk.
+Esc = pause, M = sound. The language (English / Czech) can be switched in the main menu or in the *Controls* menu.
 
-**Gamepad:** levá páčka otáčí (v pilotním režimu nahoru/dolů náklon, LB převrátit) · RT/LT plyn · A střelba · X bomba ·
-B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza.
-Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
+**Gamepad:** left stick turns (in pilot mode up/down pitches, LB flips) · RT/LT throttle · A fire · X bomb ·
+B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
+Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 
-## Herní prvky
-- **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
-  radarové aerostaty), vzducholoď (AWACS), zásobovací vlak a pozemní základny. Žlutá šipka **CÍL** ukazuje směr.
-- **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
-  (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.
-- **Poškození:** poškozený letoun hůř zatáčí, kouří a táhne k zemi; těžce poškozený hoří.
-- **Skóre:** body za každý zničený cíl, série sestřelů bez zásahu zvyšuje násobič až na ×5. Každých 5000 bodů letoun navíc.
-  Rekord každého levelu se ukládá.
-- **Rakety:** držte nepřítele v zaměřovači, dokud rámeček nezčervená (LOCK) – pak se raketa navede.
-  Bez zámku letí rovně. Zásoba se pomalu doplňuje.
-- **Světlice:** když na vás míří raketa (⚠ RAKETA! + pípání), vypusťte světlice a prudce zatočte.
-- **Pozemní základny** chrání protiletadlová děla, v moderní éře i raketové odpalovače (SAM). Bomby se pomalu doplňují.
-- **Bedny na padáku:** oprava, munice + bomby + světlice, rakety. Stačí jimi proletět.
-- **Radar** nahoře ukazuje celý (zacyklený) svět: nepřátele, cíle mise, základny, děla, bedny a rakety.
+## Features
+- **Missions with briefings:** every level has an objective and a tip. Besides planes you destroy observation balloons
+  (radar aerostats in the modern era), an airship (AWACS), a supply train and ground bases. The yellow **TARGET** arrow shows the way.
+- **Aces (special manoeuvres):** 1 loop, 2 turnabout (Immelmann – half a loop and flying the other way), 3 smoke screen
+  (enemies and guns cannot see through it; in the modern era also chaff against missiles), 4 roll (briefly dodge bullets). Each ace has a cooldown.
+- **Damage:** a damaged plane turns worse, smokes and sinks towards the ground; a badly damaged one burns.
+- **Score:** points for every destroyed target; a streak of kills without being hit raises the multiplier up to ×5. Every 5000 points earns an extra plane.
+  The best score of each level is saved.
+- **Missiles:** keep the enemy in your sights until the frame turns red (LOCK) – then the missile homes in.
+  Without a lock it flies straight. The supply slowly refills.
+- **Flares:** when a missile is coming at you (⚠ MISSILE! + beeping), release flares and turn hard.
+- **Ground bases** are protected by anti-aircraft guns, in the modern era also by missile launchers (SAM). Bombs slowly refill.
+- **Parachute crates:** repair, ammo + bombs + flares, missiles. Just fly through them.
+- **Radar** at the top shows the whole (wrapping) world: enemies, mission targets, bases, guns, crates and missiles.
 
-## Grafika
-Vše je kreslené procedurálně, bez obrázků: malované pásy hor (šum, osvětlení svahů, sníh, lesy, opar) se generují
-při startu levelu (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní levely mají sníh a sněžení.
+## Graphics
+Everything is drawn procedurally, with no images: painted mountain ranges (noise, slope lighting, snow, forests, haze) are generated
+when a level starts (`js/paint.js`), planes are shaded with light from above, and winter levels have snow and snowfall.
 
-Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *Dogfight 2*); veškerá grafika, texty
-a kód jsou vlastní.
+The game was inspired by classic Flash aerial combat games (especially *Dogfight 2*); all graphics, texts
+and code are original.
 
-## Struktura
-`js/data.js` letadla, levely a mise · `game.js` simulace · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+## Structure
+`js/data.js` planes, levels and missions · `i18n.js` texts (EN/CS) · `game.js` simulation · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `net.js` + `server.js` online · `main.js` menus and the game loop.

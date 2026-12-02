@@ -49,8 +49,8 @@ wss.on('connection', (ws) => {
       leave(ws);
       const c = String(m.code || '').toUpperCase().trim();
       const r = rooms.get(c);
-      if (!r) return send(ws, { t: 'error', msg: 'Místnost neexistuje.' });
-      if (r.guest) return send(ws, { t: 'error', msg: 'Místnost je plná.' });
+      if (!r) return send(ws, { t: 'error', code: 'noroom', msg: 'Room does not exist.' });
+      if (r.guest) return send(ws, { t: 'error', code: 'full', msg: 'The room is full.' });
       r.guest = ws; ws.room = c; ws.role = 'guest';
       send(ws, { t: 'joined', code: c });
       send(r.host, { t: 'peer', joined: true });
@@ -74,6 +74,6 @@ function leave(ws) {
 
 server.listen(PORT, '0.0.0.0', () => {
   const nets = require('os').networkInterfaces();
-  console.log(`Dogfights běží:  http://localhost:${PORT}`);
-  for (const n of Object.values(nets)) for (const a of n) if (a.family === 'IPv4' && !a.internal) console.log(`   ve vaší síti:  http://${a.address}:${PORT}`);
+  console.log(`Dogfights running at:  http://localhost:${PORT}`);
+  for (const n of Object.values(nets)) for (const a of n) if (a.family === 'IPv4' && !a.internal) console.log(`   on your network:     http://${a.address}:${PORT}`);
 });

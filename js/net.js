@@ -12,7 +12,7 @@
         if (this.connected()) return resolve();
         try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host); } catch (e) { return reject(e); }
         ws.onopen = () => resolve();
-        ws.onerror = () => reject(new Error('Spojení se serverem se nezdařilo.'));
+        ws.onerror = () => reject(new Error(DF.t('net.err.connect')));
         ws.onclose = () => { if (handlers.close) handlers.close(); };
         ws.onmessage = (ev) => {
           let m; try { m = JSON.parse(ev.data); } catch { return; }
