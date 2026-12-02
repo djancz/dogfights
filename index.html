@@ -56,6 +56,8 @@
   .card { width:212px; padding:10px 10px 12px; border:2px solid var(--ink); background:rgba(255,248,224,.5); cursor:pointer; border-radius:3px; text-align:center; font-size:14px; }
   .card:hover { background:rgba(255,248,224,.95); transform:translateY(-2px); }
   .card.sel { outline:3px solid var(--red); background:rgba(255,248,224,.95); }
+  .card:focus-visible, button:focus-visible { outline:3px solid #e0a73a; outline-offset:2px; }
+  .card:focus-visible { background:rgba(255,248,224,.95); }
   .card canvas { width:150px; height:76px; display:block; margin:0 auto 4px; background:linear-gradient(#9cc9e6,#dcecf0); border:1px solid var(--ink); }
   .card b { display:block; font-size:16px; margin-bottom:6px; }
   .stat { display:flex; align-items:center; gap:6px; font-size:12px; margin:2px 0; }
@@ -77,6 +79,7 @@
   .seg button.on { background:var(--ink); color:var(--paper); }
   .msg { margin-top:10px; min-height:1.3em; color:var(--red); }
   .hint { position:fixed; left:0; right:0; bottom:8px; text-align:center; font-size:12px; opacity:.6; pointer-events:none; text-shadow:1px 1px 2px #000; }
+  @media (max-width: 900px) { .hint { bottom:auto; top:calc(50% + 60px); font-size:11px; padding:0 16px; } }
   .era-card { width:300px; padding:18px; }
   .era-card h3 { font-family:Georgia,serif; margin:6px 0; font-size:24px; }
   .big { font-size:46px; font-family:Rye,Georgia,serif; margin:.1em 0; }

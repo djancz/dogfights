@@ -38,6 +38,15 @@
     return cx * cx + cy * cy < r2;
   }
 
+  // snapshot letadla jako pole s pevným pořadím polí (bez opakovaných názvů klíčů) a zaokrouhlením
+  // [pole, desetinná místa | null = beze změny]
+  const PLANE_FIELDS = [['id'], ['type'], ['side'], ['slot'], ['x', 1], ['y', 1], ['a', 3], ['f'], ['fs', 2], ['v', 1], ['vx', 1], ['vy', 1],
+    ['thr', 2], ['hp', 1], ['maxhp', 1], ['st'], ['inv', 2], ['hitT', 2], ['ammo', 0], ['bombs'], ['stalled'], ['missiles'], ['flares'],
+    ['fuel', 2], ['ab'], ['lock'], ['lockT', 2], ['warn'], ['warnD', 0], ['man'], ['evade', 2], ['aceCd']];
+  const roundTo = (v, d) => { if (typeof v !== 'number') return v; const m = 10 ** d; return Math.round(v * m) / m; };
+  const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+  const MAX_NET = 3000; // horní mez počtu prvků v jedné kolekci snapshotu
+
   class Game {
     /**
      * cfg: { mode:'bots'|'versus', era, level, players:[{type}], target, remote:bool }
@@ -1000,17 +1009,18 @@
       const r1 = (v) => Math.round(v * 10) / 10;
       return {
         t: this.t,
-        planes: this.planes.map((p) => ({
-          id: p.id, type: p.type, side: p.side, slot: p.slot, x: p.x, y: p.y, a: p.a, f: p.f, fs: p.fs,
-          v: p.v, vx: p.vx, vy: p.vy, thr: p.thr, hp: p.hp, maxhp: p.maxhp, st: p.st, inv: p.inv,
-          hitT: p.hitT, ammo: p.ammo, bombs: p.bombs, stalled: p.stalled,
-          missiles: p.missiles, flares: p.flares, fuel: p.fuel, ab: p.ab, lock: p.lock, lockT: p.lockT, warn: p.warn, warnD: p.warnD,
-          man: p.man ? { k: p.man.k, t: p.man.t } : null, evade: p.evade || 0, aceCd: p.aceCd,
+        planes: this.planes.map((p) => PLANE_FIELDS.map(([k, d]) => {
+          if (k === 'man') return p.man ? [p.man.k, roundTo(p.man.t, 2)] : 0;
+          if (k === 'aceCd') return p.aceCd ? p.aceCd.map((c) => roundTo(c, 1)) : 0;
+          if (k === 'evade') return roundTo(p.evade || 0, 2);
+          if (k === 'stalled' || k === 'ab' || k === 'warn') return p[k] ? 1 : 0;
+          return d != null ? roundTo(p[k], d) : p[k];
         })),
-        smokes: this.smokes.map((s) => [r1(s.x), r1(s.y), r1(s.r), r1(s.life), s.id]),
-        bullets: this.bullets.map((b) => [r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.side, b.flak ? 1 : 0]),
-        bombs: this.bombs.map((b) => [r1(b.x), r1(b.y), r1(b.vx), r1(b.vy)]),
-        missiles: this.missiles.map((m) => [r1(m.x), r1(m.y), m.a, r1(m.v), m.side, m.tgt, m.id]),
+        // projektily a kouř: celé pixely stačí (klient je stejně jen extrapoluje mezi snapshoty)
+        smokes: this.smokes.map((s) => [Math.round(s.x), Math.round(s.y), Math.round(s.r), r1(s.life), s.id]),
+        bullets: this.bullets.map((b) => [Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy), b.side, b.flak ? 1 : 0]),
+        bombs: this.bombs.map((b) => [Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy)]),
+        missiles: this.missiles.map((m) => [r1(m.x), r1(m.y), roundTo(m.a, 3), r1(m.v), m.side, m.tgt, m.id]),
         flares: this.flares.map((f) => [r1(f.x), r1(f.y), r1(f.vx), r1(f.vy), r1(f.life), f.id]),
         pickups: this.pickups.map((k) => [r1(k.x), r1(k.y), k.kind, k.vy, k.id, k.land]),
         slots: this.slots.map((s) => ({ pid: s.pid, kills: s.kills, lives: s.lives, respawnT: s.respawnT, waiting: s.waiting, deaths: s.deaths || 0, score: s.score || 0, mult: s.mult || 1 })),
@@ -1019,9 +1029,45 @@
       };
     }
 
+    // kontrola tvaru dat od hostitele – neplatný snapshot se zahodí celý, živý stav zůstane
+    static validSnapshot(s) {
+      if (!s || typeof s !== 'object' || !fin(s.t) || !Array.isArray(s.planes) || !Array.isArray(s.slots)) return false;
+      for (const k of ['planes', 'bullets', 'bombs', 'missiles', 'flares', 'pickups', 'smokes', 'events']) {
+        if (s[k] != null && (!Array.isArray(s[k]) || s[k].length > MAX_NET)) return false;
+      }
+      for (const p of s.planes) {
+        if (!Array.isArray(p) || p.length !== PLANE_FIELDS.length || !PLANES[p[1]] || !fin(p[4]) || !fin(p[5]) || !fin(p[6])) return false;
+      }
+      for (const k of ['bullets', 'bombs', 'missiles', 'flares', 'pickups', 'smokes']) {
+        for (const e of s[k] || []) if (!Array.isArray(e) || !fin(e[0]) || !fin(e[1])) return false;
+      }
+      for (const e of s.events || []) if (!e || typeof e !== 'object' || typeof e.k !== 'string' || !fin(e.x) || !fin(e.y)) return false;
+      return true;
+    }
+
     applySnapshot(s) {
+      if (!Game.validSnapshot(s)) return false;
+      if (s.slots.length > this.cfg.players.length || !s.slots.every((o) => o && typeof o === 'object')) return false;
+      const old = new Map();
+      for (const p of this.planes) old.set(p.id, p);
       this.t = s.t;
-      this.planes = s.planes;
+      this.planes = s.planes.map((arr) => {
+        const p = {};
+        PLANE_FIELDS.forEach(([k], i) => { p[k] = arr[i]; });
+        p.man = Array.isArray(p.man) ? { k: p.man[0], t: p.man[1] } : null;
+        if (!p.aceCd) p.aceCd = null;
+        p.stalled = !!p.stalled; p.ab = !!p.ab; p.warn = !!p.warn;
+        // plynulé dorovnání: místo skoku na novou polohu se rozdíl rozpustí během ~0,1 s
+        const o = old.get(p.id);
+        if (o && o.st !== 'gone' && p.st !== 'gone') {
+          const ex = dx(o.x, p.x), ey = p.y - o.y;
+          if (ex * ex + ey * ey < 200 * 200) {
+            p.cx = ex; p.cy = ey; p.ca = wrapAngle(p.a - o.a);
+            p.x = o.x; p.y = o.y; p.a = o.a;
+          }
+        }
+        return p;
+      });
       this.bullets = s.bullets.map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], side: b[4], flak: b[5] }));
       this.bombs = s.bombs.map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3] }));
       this.missiles = (s.missiles || []).map((m) => ({ x: m[0], y: m[1], a: m[2], v: m[3], side: m[4], tgt: m[5], id: m[6] }));
@@ -1029,17 +1075,23 @@
       this.pickups = (s.pickups || []).map((k) => ({ x: k[0], y: k[1], kind: k[2], vy: k[3], id: k[4], land: k[5] }));
       this.smokes = (s.smokes || []).map((k) => ({ x: k[0], y: k[1], r: k[2], life: k[3], id: k[4] }));
       this.slots = s.slots.map((sl, i) => Object.assign({}, this.slots[i] || {}, sl, { type: this.cfg.players[i].type, side: PLANES[this.cfg.players[i].type].side }));
-      this.over = s.over;
-      for (const e of s.events) this.events.push(e);
+      this.over = s.over && typeof s.over === 'object' ? s.over : null;
+      for (const e of s.events || []) this.events.push(e);
+      return true;
     }
 
     // klient: dopočítání pohybu mezi snapshoty
     extrapolate(dt) {
+      const k = Math.min(1, dt * 12);
       for (const p of this.planes) {
         if (p.st === 'gone') continue;
         if (p.st === 'wreck') p.vy += 340 * dt;
         p.x = wrapX(p.x + p.vx * dt);
         p.y += p.vy * dt;
+        if (p.cx || p.cy || p.ca) { // dorovnání na polohu ze snapshotu
+          p.x = wrapX(p.x + p.cx * k); p.y += p.cy * k; p.a = wrapAngle(p.a + p.ca * k);
+          p.cx -= p.cx * k; p.cy -= p.cy * k; p.ca -= p.ca * k;
+        }
         p.fs += (p.f - p.fs) * Math.min(1, dt * 14);
       }
       for (const b of this.bullets) { b.x = wrapX(b.x + b.vx * dt); b.y += b.vy * dt; }

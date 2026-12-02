@@ -35,6 +35,8 @@ Esc = pause, M = sound. The language (English / Czech) can be switched in the ma
 B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
 Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 
+**Menus** work without a mouse: arrows / d-pad / left stick move between choices, Enter, Space or A confirms, B goes back, Start picks the highlighted main option.
+
 ## Features
 - **Missions with briefings:** every level has an objective and a tip. Besides planes you destroy observation balloons
   (radar aerostats in the modern era), an airship (AWACS), a supply train and ground bases. The yellow **TARGET** arrow shows the way.

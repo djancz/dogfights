@@ -27,7 +27,9 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Quote'].includes(e.code)) e.preventDefault();
+    // mezerník / Enter na tlačítku v menu musí tlačítko aktivovat – jinak výchozí akce prohlížeče pryč (posun stránky)
+    const onControl = e.target && e.target.closest && e.target.closest('#ui [data-act], #ui button');
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote'].includes(e.code) || (e.code === 'Space' && !onControl)) e.preventDefault();
     if (!e.repeat) {
       down.add(e.code);
       if (SINGLE_FLIP.includes(e.code)) edge.fs = true;
@@ -65,6 +67,7 @@
     const list = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
     return list.slice(0, 2);
   }
+  let stickPrev = [0, 0];
   function pollPads(fresh) {
     const ps = pads();
     ps.forEach((gp, i) => {
@@ -159,14 +162,29 @@
       }
       return out;
     },
-    // v menu: poll gamepadu kvůli Start / A – jen stisky z tohoto pollu, ne staré hrany ze hry
+    // v menu: poll gamepadu – jen stisky z tohoto pollu, ne staré hrany ze hry
     // (A použité ke střelbě nebo Start, který právě otevřel pauzu, nesmí hned potvrdit menu)
+    // vrací null | { k: 'a' | 'start' | 'b' } | { nav: [dx, dy] }
     pollMenu() {
       const fresh = [];
-      pollPads(fresh);
+      const ps = pollPads(fresh);
       edge.pause = false;
       for (const e of padEdge) for (const k in e) e[k] = false;
-      return fresh.includes(0) || fresh.includes(9);
+      // levá páčka jako d-pad (hrana při překročení prahu)
+      const gp = ps[0];
+      let sx = 0, sy = 0;
+      if (gp) { const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; sx = ax > 0.6 ? 1 : ax < -0.6 ? -1 : 0; sy = ay > 0.6 ? 1 : ay < -0.6 ? -1 : 0; }
+      const stick = (sx || sy) && (sx !== stickPrev[0] || sy !== stickPrev[1]) ? [sx, sy] : null;
+      stickPrev = [sx, sy];
+      if (fresh.includes(9)) return { k: 'start' };
+      if (fresh.includes(0)) return { k: 'a' };
+      if (fresh.includes(1)) return { k: 'b' };
+      if (fresh.includes(12)) return { nav: [0, -1] };
+      if (fresh.includes(13)) return { nav: [0, 1] };
+      if (fresh.includes(14)) return { nav: [-1, 0] };
+      if (fresh.includes(15)) return { nav: [1, 0] };
+      if (stick) return { nav: stick };
+      return null;
     },
     hasPad() { return pads().length > 0; },
     pausePressed() { const v = edge.pause; edge.pause = false; return v; },

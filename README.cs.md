@@ -35,6 +35,8 @@ Esc = pauza, M = zvuk. Jazyk (angličtina / čeština) se přepíná v hlavním 
 B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza.
 Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 
+**Menu** se dá ovládat i bez myši: šipky / d-pad / levá páčka přesouvají výběr, Enter, mezerník nebo A potvrdí, B vrací zpět, Start zvolí zvýrazněnou hlavní volbu.
+
 ## Herní prvky
 - **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak a pozemní základny. Žlutá šipka **CÍL** ukazuje směr.

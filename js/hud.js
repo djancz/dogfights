@@ -155,9 +155,14 @@
 
   DF.Hud = {
     draw(ctx, g, opts) {
-      const { w, h } = R.size();
+      // úzká / nízká okna: celý HUD se zmenší a rozvrhne na logickou šířku ≥ 1000 px, aby se panely nepřekrývaly
+      const sz = R.size();
+      const hk = clamp(Math.min(sz.w / 1000, sz.h / 600), 0.45, 1);
+      const w = sz.w / hk, h = sz.h / hk;
+      const wts = (x, y) => { const p = R.worldToScreen(x, y); p.x /= hk; p.y /= hk; return p; };
       const mode = g.mode;
       ctx.save();
+      ctx.scale(hk, hk);
       const local = opts.local; // 2 hráči na jedné klávesnici
       const slots = opts.viewSlots;
       if (local) {
@@ -210,7 +215,7 @@
       for (const p of g.planes) {
         if (p.st !== 'fly') continue;
         const mine = slots.some((s) => { const hp = g.humanPlane(s); return hp && hp.side === p.side; });
-        const sp = R.worldToScreen(p.x, p.y);
+        const sp = wts(p.x, p.y);
         if (sp.x > margin && sp.x < w - margin && sp.y > margin + 100 && sp.y < h - margin) continue;
         const cx = w / 2, cy = h / 2;
         let vx = sp.x - cx, vy = sp.y - cy;
@@ -228,7 +233,7 @@
       }
       // šipky k základnám (bez vzdálenosti) a bednám
       const arrow = (wx, wy, col) => {
-        const sp = R.worldToScreen(wx, wy);
+        const sp = wts(wx, wy);
         if (sp.x > margin && sp.x < w - margin && sp.y > margin + 60 && sp.y < h - margin) return;
         const cx = w / 2, cy = h / 2;
         const vx = sp.x - cx, vy = sp.y - cy;
@@ -242,7 +247,7 @@
       for (const t of g.targets || []) {
         if (t.dead) continue;
         const ty = t.kind === 'train' ? t.y - 30 : t.y;
-        const sp = R.worldToScreen(t.x, ty);
+        const sp = wts(t.x, ty);
         if (sp.x > margin && sp.x < w - margin && sp.y > margin + 60 && sp.y < h - margin) continue;
         const cx = w / 2, cy = h / 2, vx = sp.x - cx, vy = sp.y - cy;
         const k = Math.min((w / 2 - margin - 10) / Math.max(1, Math.abs(vx)), (h / 2 - margin - 10) / Math.max(1, Math.abs(vy)));

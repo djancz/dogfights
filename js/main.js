@@ -62,8 +62,55 @@
     });
     $ui.querySelectorAll('[data-act]').forEach((el) => {
       el.addEventListener('click', () => { DF.Audio.resume(); DF.Audio.click(); acts[el.dataset.act](el.dataset); });
+      // karty (éra, letadlo) nejsou <button> – ovladatelné i klávesnicí
+      if (el.tagName !== 'BUTTON') {
+        el.tabIndex = 0; el.setAttribute('role', 'button');
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+      }
     });
+    // výchozí fokus pro klávesnici / gamepad (pole pro kód má vlastní autofocus)
+    // výsledek a pauza bez automatického fokusu: držený Enter/mezerník ke střelbě by jinak hned spustil odvetu
+    if (!(opts && opts.noFocus) && !$ui.querySelector('input')) { const f = $ui.querySelector('button.primary:not([disabled])') || focusables()[0]; if (f) f.focus({ preventScroll: true }); }
   }
+  const focusables = () => [...$ui.querySelectorAll('[data-act]:not([disabled]), input')];
+  // prostorová navigace šipkami / d-padem: nejbližší prvek v daném směru
+  function moveFocus(dir) {
+    const list = focusables();
+    if (!list.length) return;
+    const cur = document.activeElement;
+    if (!cur || !list.includes(cur)) { list[0].focus({ preventScroll: true }); return; }
+    const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+    let best = null, bs = Infinity;
+    for (const el of list) {
+      if (el === cur) continue;
+      const r = el.getBoundingClientRect(), ex = r.left + r.width / 2 - cx, ey = r.top + r.height / 2 - cy;
+      const along = ex * dir[0] + ey * dir[1], across = Math.abs(ex * dir[1] - ey * dir[0]);
+      if (along <= 4) continue;
+      const sc = along + across * 2;
+      if (sc < bs) { bs = sc; best = el; }
+    }
+    if (best) best.focus({ preventScroll: true });
+  }
+  // gamepad v menu / pauze / výsledcích: d-pad a páčka posouvají fokus, A potvrdí, Start = hlavní volba, B = zpět
+  // vrací true, pokud se něco aktivovalo
+  function menuPad() {
+    const a = DF.Input.pollMenu();
+    if (!a) return false;
+    if (a.nav) { moveFocus(a.nav); return false; }
+    let el = null;
+    if (a.k === 'b') el = $ui.querySelector('[data-act="back"], [data-act="levels"].ghost, button.ghost[data-act="mainMenu"], [data-act="leaveOnline"]');
+    else if (a.k === 'a' && document.activeElement && focusables().includes(document.activeElement) && document.activeElement.tagName !== 'INPUT') el = document.activeElement;
+    else el = $ui.querySelector('button.primary:not([disabled])') || $ui.querySelector('button:not([disabled])');
+    if (!el) return false;
+    el.click();
+    return true;
+  }
+  window.addEventListener('keydown', (e) => {
+    if (S.state === 'play' || !$ui.firstChild) return;
+    const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+    if (!d || (e.target && e.target.tagName === 'INPUT')) return;
+    moveFocus(d);
+  });
   function clearUi() { $ui.innerHTML = ''; }
   function bar(v, max) { return `<i><em style="width:${Math.round(100 * Math.min(1, v / max))}%"></em></i>`; }
 
@@ -321,9 +368,29 @@
     DF.Net.send({ t: 'join', code });
   }
 
-  let hostCfg = null;
+  // kontrola dat od protihráče: jen známé typy letadel, čísla v mezích
+  const okType = (tp, era) => typeof tp === 'string' && Object.prototype.hasOwnProperty.call(PLANES, tp) && (era == null || PLANES[tp].era === era);
+  const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? DF.clamp(v, lo, hi) : 0);
+  function cleanInput(i) {
+    if (!i || typeof i !== 'object') return null;
+    return {
+      rot: !!i.rot, turn: num(i.turn, -1, 1), pitch: num(i.pitch, -1, 1), thr: num(i.thr, -1, 1),
+      fire: !!i.fire, bomb: !!i.bomb, ab: !!i.ab, flip: !!i.flip, missile: !!i.missile, flare: !!i.flare,
+      ace: [1, 2, 3, 4].includes(i.ace) ? i.ace : 0,
+    };
+  }
+  function cleanCfg(c) {
+    if (!c || typeof c !== 'object' || ![1, 2, 3].includes(c.era) || !Array.isArray(c.players) || c.players.length !== 2) return null;
+    if (!c.players.every((p) => p && okType(p.type, c.era))) return null;
+    if (![3, 5, 10].includes(c.target)) return null;
+    return { mode: 'versus', era: c.era, target: c.target, players: c.players.map((p) => ({ type: p.type })),
+      theme: typeof c.theme === 'string' && DF.THEMES && DF.THEMES[c.theme] ? c.theme : 'day', seed: num(c.seed, 0, 1e9) };
+  }
+
   function onRelay(d) {
+    if (!d || typeof d !== 'object') return;
     if (d.k === 'cfg' && S.role === 'guest') { // host poslal nastavení
+      if (![1, 2, 3].includes(d.era) || !okType(d.hostType, d.era) || ![3, 5, 10].includes(d.target)) return;
       S.era = d.era; S.target = d.target; S.mode = 'online';
       S.hostType = d.hostType;
       setBackground(S.era, 'day');
@@ -331,16 +398,21 @@
       hist.length = 0; hist.push(() => acts.leaveOnline());
       pickPlane(1, 1 - PLANES[d.hostType].side);
     } else if (d.k === 'ready' && S.role === 'host') {
+      if (!okType(d.type, S.era) || PLANES[d.type].side === PLANES[S.types[0]].side) return;
       S.guestType = d.type;
       if (S.state === 'menu') onlineHostLobby();
     } else if (d.k === 'start' && S.role === 'guest') {
-      startGame(Object.assign({}, d.cfg, { remote: true, online: true }), 1);
+      const cfg = cleanCfg(d.cfg);
+      if (cfg) startGame(Object.assign(cfg, { remote: true, online: true }), 1);
     } else if (d.k === 'in' && S.role === 'host') {
-      S.remoteIn = d.i; S.remoteInT = performance.now();
+      const i = cleanInput(d.i);
+      if (!i) return;
+      d.i = i;
+      S.remoteIn = i; S.remoteInT = performance.now();
       for (const k of ['flip', 'missile', 'flare']) if (d.i[k]) S.remoteEdge[k] = true;
       if (d.i.ace) S.remoteEdge.ace = d.i.ace;
     } else if (d.k === 'snap' && S.role === 'guest') {
-      if (S.game && S.game.cfg.remote) { S.game.applySnapshot(d.s); S.lastSnap = performance.now(); }
+      if (S.game && S.game.cfg.remote && S.game.applySnapshot(d.s)) S.lastSnap = performance.now();
     }
   }
 
@@ -386,7 +458,7 @@
       R.draw(demo, []);
       DF.Audio.engine(false, 0, 0, S.era);
       DF.Audio.cockpit(null);
-      if (DF.Input.pollMenu()) { const b = $ui.querySelector('button.primary:not([disabled])') || $ui.querySelector('button:not([disabled])'); if (b) b.click(); }
+      menuPad();
       DF.Input.clearEdges(); DF.Input.pausePressed();
       return;
     }
@@ -394,15 +466,11 @@
     if (DF.Input.pausePressed()) {
       if (S.state === 'play') {
         S.state = 'pause';
-        ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>`);
+        ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>`, { noFocus: true });
       } else if (S.state === 'pause') { S.state = 'play'; clearUi(); }
     }
-    if (S.state !== 'play' && DF.Input.pollMenu()) {
-      const b = $ui.querySelector('button.primary:not([disabled])') || $ui.querySelector('button:not([disabled])');
-      if (b) b.click();
-      // akce mohla spustit novou hru (odveta) nebo vrátit do menu – starou hru už nezpracovávat
-      if (S.game !== g || S.state === 'menu') return;
-    }
+    // akce mohla spustit novou hru (odveta) nebo vrátit do menu – starou hru už nezpracovávat
+    if (S.state !== 'play' && menuPad() && (S.game !== g || S.state === 'menu')) return;
     const online = !!g.cfg.online;
     const paused = S.state === 'pause' && !online;
     // online pauza je jen overlay – hra běží dál, ale vlastní vstup se neuplatní (potvrzení nesmí vystřelit)
@@ -551,7 +619,7 @@
       html = `<div class="big ${draw || S.local || w === me ? 'win' : 'lose'}">${head}</div><p class="sub">${t('over.duel', { a, b })}</p>
         <div class="btns">${online && S.role === 'guest' ? `<p>${t('over.waitRematch')}</p>` : `<button class="primary" data-act="retry">${t('over.rematch')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     }
-    ui(html, { cls: '' });
+    ui(html, { cls: '', noFocus: true });
   }
 
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !(e.target && e.target.tagName === 'INPUT')) DF.Audio.toggleMute(); });
