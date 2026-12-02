@@ -28,7 +28,7 @@
       'ctl.title': 'Controls',
       'ctl.rot': 'Rotational (recommended)',
       'ctl.pilot': 'Pilot (classic)',
-      'ctl.rotDesc': 'The left arrow always turns the plane anticlockwise and the right arrow clockwise – no matter which way it is flying.<br>The plane rolls over by itself, but the controls never reverse.',
+      'ctl.rotDesc': 'The up arrow always turns the plane anticlockwise and the down arrow clockwise – no matter which way it is flying.<br>The plane rolls over by itself, but the controls never reverse.',
       'ctl.pilotDesc': 'Pitch is from the pilot\'s point of view: W raises the nose. After a flip (Q) the controls flip with the plane.',
       'ctl.colSingle': 'Vs. bots / online', 'ctl.colP1': 'Player 1 (local)', 'ctl.colP2': 'Player 2 (local)',
       'ctl.turn': 'Turn anticlockwise / clockwise',
@@ -47,7 +47,7 @@
       'ctl.rshift': 'right {k}',
       'key.space': 'Space',
       'ctl.pad': '<b>Gamepad:</b> left stick {stick} · RT/LT throttle · A fire · X bomb · B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause',
-      'ctl.padRot': 'left/right turns',
+      'ctl.padRot': 'up/down turns',
       'ctl.padPilot': 'up/down pitch · LB flip',
       'ctl.notes': '<b>Aces:</b> loop = a full loop · turnabout = half a loop and flying the other way · smoke screen = enemies cannot see you through it · roll = dodge bullets for a moment.<br>' +
         'A damaged plane turns worse and sinks towards the ground. A streak of kills without being hit raises the score multiplier (up to ×5); every 5000 points earns an extra life.<br>' +
@@ -81,7 +81,7 @@
       'brief.tip': 'Tip',
       'brief.best': 'Your best: {n} points',
       'brief.launch': 'Take off!',
-      'tip.ctrlRot': 'The ←/→ arrows turn the plane, ↑/↓ is the throttle. The plane rolls over by itself – the controls never reverse.',
+      'tip.ctrlRot': 'The ↑/↓ arrows turn the plane, →/← is the throttle. The plane rolls over by itself – the controls never reverse.',
       'tip.ctrlPilot': 'W/S raises and lowers the nose, A/D is the throttle, Q flips the plane.',
 
       // duel
@@ -148,13 +148,13 @@
       'over.rematch': 'Rematch',
 
       // nápověda během hry
-      'hint.p1Rot': 'Player 1: A/D turn · W/S throttle · F · E · 1–4 aces',
+      'hint.p1Rot': 'Player 1: W/S turn · D/A throttle · F · E · 1–4 aces',
       'hint.p1Pilot': 'Player 1: W S A D · F · E · Q · 1–4 aces',
       'hint.p1Jet': ' · R missile · C flares · Z AB',
-      'hint.p2Rot': 'Player 2: ←/→ turn · ↑/↓ throttle · Enter · / · Num 1–4',
+      'hint.p2Rot': 'Player 2: ↑/↓ turn · →/← throttle · Enter · / · Num 1–4',
       'hint.p2Pilot': 'Player 2: ↑ ↓ ← → · Enter · / · Shift · Num 1–4',
       'hint.p2Jet': " · ' missile · ; flares · Num0 AB",
-      'hint.rot': '←/→ turn · ↑/↓ throttle · Space fire · Shift/Ctrl bomb · 1–4 aces',
+      'hint.rot': '↑/↓ turn · →/← throttle · Space fire · Shift/Ctrl bomb · 1–4 aces',
       'hint.pilot': 'W/S pitch · A/D throttle · Space fire · E bomb · Q flip · 1–4 aces',
       'hint.jet': ' · R missile · C flares · Z afterburner',
       'hint.pause': ' · Esc pause',
@@ -234,7 +234,7 @@
       'ctl.title': 'Ovládání',
       'ctl.rot': 'Rotační (doporučeno)',
       'ctl.pilot': 'Pilotní (klasické)',
-      'ctl.rotDesc': 'Šipka doleva letoun vždy otáčí proti směru hodinek, doprava po směru – bez ohledu na to, kam letí.<br>Letoun se sám převrací kolem osy, ovládání se ale nikdy neobrátí.',
+      'ctl.rotDesc': 'Šipka nahoru letoun vždy otáčí proti směru hodinek, dolů po směru – bez ohledu na to, kam letí.<br>Letoun se sám převrací kolem osy, ovládání se ale nikdy neobrátí.',
       'ctl.pilotDesc': 'Náklon je z pohledu pilota: W zvedá nos. Po převratu (Q) se smysl otočí s letounem.',
       'ctl.colSingle': 'Hra proti botům / online', 'ctl.colP1': 'Hráč 1 (lokálně)', 'ctl.colP2': 'Hráč 2 (lokálně)',
       'ctl.turn': 'Otáčet proti / po směru hodinek',
@@ -253,7 +253,7 @@
       'ctl.rshift': '{k} vpravo',
       'key.space': 'Mezerník',
       'ctl.pad': '<b>Gamepad:</b> levá páčka {stick} · RT/LT plyn · A střelba · X bomba · B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza',
-      'ctl.padRot': 'doleva/doprava otáčí',
+      'ctl.padRot': 'nahoru/dolů otáčí',
       'ctl.padPilot': 'nahoru/dolů náklon · LB převrátit',
       'ctl.notes': '<b>Esa:</b> přemet = smyčka · obrat = půl smyčky a let opačným směrem · kouřová clona = nepřátelé vás za ní nevidí · výkrut = chvíli uhýbáte střelám.<br>' +
         'Poškozený letoun hůř zatáčí a táhne k zemi. Série sestřelů bez zásahu zvyšuje násobič skóre (až ×5), každých 5000 bodů život navíc.<br>' +
@@ -284,7 +284,7 @@
       'brief.tip': 'Tip',
       'brief.best': 'Váš rekord: {n} bodů',
       'brief.launch': 'Vzlet!',
-      'tip.ctrlRot': 'Šipkami ←/→ letoun otáčíte, ↑/↓ je plyn. Letoun se sám převrací – ovládání se nikdy neobrátí.',
+      'tip.ctrlRot': 'Šipkami ↑/↓ letoun otáčíte, →/← je plyn. Letoun se sám převrací – ovládání se nikdy neobrátí.',
       'tip.ctrlPilot': 'W/S zvedá a sklání nos, A/D je plyn, Q letoun převrátí.',
 
       'tgt.title': 'Do kolika sestřelů?',
@@ -347,13 +347,13 @@
       'over.waitRematch': 'Čekám, zda hostitel nabídne odvetu…',
       'over.rematch': 'Odveta',
 
-      'hint.p1Rot': 'Hráč 1: A/D otáčení · W/S plyn · F · E · 1–4 esa',
+      'hint.p1Rot': 'Hráč 1: W/S otáčení · D/A plyn · F · E · 1–4 esa',
       'hint.p1Pilot': 'Hráč 1: W S A D · F · E · Q · 1–4 esa',
       'hint.p1Jet': ' · R raketa · C světlice · Z AB',
-      'hint.p2Rot': 'Hráč 2: ←/→ otáčení · ↑/↓ plyn · Enter · / · Num 1–4',
+      'hint.p2Rot': 'Hráč 2: ↑/↓ otáčení · →/← plyn · Enter · / · Num 1–4',
       'hint.p2Pilot': 'Hráč 2: ↑ ↓ ← → · Enter · / · Shift · Num 1–4',
       'hint.p2Jet': " · ' raketa · ; světlice · Num0 AB",
-      'hint.rot': '←/→ otáčení · ↑/↓ plyn · Mezerník střelba · Shift/Ctrl bomba · 1–4 esa',
+      'hint.rot': '↑/↓ otáčení · →/← plyn · Mezerník střelba · Shift/Ctrl bomba · 1–4 esa',
       'hint.pilot': 'W/S náklon · A/D plyn · Mezerník střelba · E bomba · Q převrátit · 1–4 esa',
       'hint.jet': ' · R raketa · C světlice · Z přídavné spalování',
       'hint.pause': ' · Esc pauza',

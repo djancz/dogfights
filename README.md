@@ -14,14 +14,14 @@ The server serves the static files and relays the online two-player game (rooms 
 Single player against bots and local two-player work without the server too (just open index.html); online play needs the server.
 
 ## Controls
-The default is **rotational control**: the left arrow always turns the plane anticlockwise and the right arrow clockwise –
+The default is **rotational control**: the up arrow always turns the plane anticlockwise and the down arrow clockwise –
 no matter which way it is flying. The plane rolls over by itself, but the controls never reverse.
 In the *Controls* menu you can switch to the classic **pilot** scheme (W raises the nose from the pilot's view, Q flips the plane).
 
 | Rotational mode | Vs. bots / online | Player 1 (local) | Player 2 (local) |
 |---|---|---|---|
-| Turn ⟲ / ⟳ | ← / → or A / D | A / D | ← / → |
-| Throttle + / − | ↑ / ↓ or W / S | W / S | ↑ / ↓ |
+| Turn ⟲ / ⟳ | ↑ / ↓ or W / S | W / S | ↑ / ↓ |
+| Throttle + / − | → / ← or D / A | D / A | → / ← |
 | Fire | Space / F | F | Enter |
 | Bomb | Shift / Ctrl / E | E | / |
 | Aces 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 |
@@ -31,7 +31,7 @@ In the *Controls* menu you can switch to the classic **pilot** scheme (W raises 
 
 Esc = pause, M = sound. The language (English / Czech) can be switched in the main menu or in the *Controls* menu.
 
-**Gamepad:** left stick turns (in pilot mode up/down pitches, LB flips) · RT/LT throttle · A fire · X bomb ·
+**Gamepad:** left stick up/down turns (up = anticlockwise; in pilot mode it pitches, LB flips) · RT/LT throttle · A fire · X bomb ·
 B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
 Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 

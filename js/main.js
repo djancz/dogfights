@@ -105,8 +105,8 @@
     const k = (...a) => a.map((x) => `<kbd>${x}</kbd>`).join('');
     const sp = t('key.space'), or = t('ctl.or');
     const rows = rot
-      ? `<tr><td>${t('ctl.turn')}</td><td>${k('←', '→')} ${or} ${k('A', 'D')}</td><td>${k('A', 'D')}</td><td>${k('←', '→')}</td></tr>
-         <tr><td>${t('ctl.throttle')}</td><td>${k('↑', '↓')} ${or} ${k('W', 'S')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
+      ? `<tr><td>${t('ctl.turn')}</td><td>${k('↑', '↓')} ${or} ${k('W', 'S')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
+         <tr><td>${t('ctl.throttle')}</td><td>${k('→', '←')} ${or} ${k('D', 'A')}</td><td>${k('D', 'A')}</td><td>${k('→', '←')}</td></tr>
          <tr><td>${t('ctl.fire')}</td><td>${k(sp)} / ${k('F')}</td><td>${k('F')} / ${k(sp)}</td><td>${k('Enter')}</td></tr>
          <tr><td>${t('ctl.bomb')}</td><td>${k('Shift')} / ${k('Ctrl')} / ${k('E')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>`
       : `<tr><td>${t('ctl.pitch')}</td><td>${k('W', 'S')} ${or} ${k('↑', '↓')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>

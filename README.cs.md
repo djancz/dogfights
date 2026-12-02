@@ -14,14 +14,14 @@ Server posílá statické soubory a zprostředkovává online hru pro dva hráč
 Režim proti botům a lokální hra dvou hráčů fungují i bez serveru (otevřením index.html), online vyžaduje server.
 
 ## Ovládání
-Výchozí je **rotační ovládání**: šipka doleva letoun vždy otáčí proti směru hodinek, doprava po směru –
+Výchozí je **rotační ovládání**: šipka nahoru letoun vždy otáčí proti směru hodinek, dolů po směru –
 bez ohledu na to, kterým směrem letí. Letoun se sám převrací kolem osy, ovládání se ale nikdy neobrátí.
 V menu *Ovládání* lze přepnout na klasické **pilotní** (W zvedá nos z pohledu pilota, Q převrátí letoun).
 
 | Rotační režim | Proti botům / online | Hráč 1 (lokálně) | Hráč 2 (lokálně) |
 |---|---|---|---|
-| Otáčení ⟲ / ⟳ | ← / → nebo A / D | A / D | ← / → |
-| Plyn + / − | ↑ / ↓ nebo W / S | W / S | ↑ / ↓ |
+| Otáčení ⟲ / ⟳ | ↑ / ↓ nebo W / S | W / S | ↑ / ↓ |
+| Plyn + / − | → / ← nebo D / A | D / A | → / ← |
 | Střelba | Mezerník / F | F | Enter |
 | Bomba | Shift / Ctrl / E | E | / |
 | Esa 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 |
@@ -31,7 +31,7 @@ V menu *Ovládání* lze přepnout na klasické **pilotní** (W zvedá nos z poh
 
 Esc = pauza, M = zvuk. Jazyk (angličtina / čeština) se přepíná v hlavním menu nebo v menu *Ovládání*.
 
-**Gamepad:** levá páčka otáčí (v pilotním režimu nahoru/dolů náklon, LB převrátit) · RT/LT plyn · A střelba · X bomba ·
+**Gamepad:** levá páčka nahoru/dolů otáčí (nahoru = proti směru hodinek; v pilotním režimu náklon, LB převrátit) · RT/LT plyn · A střelba · X bomba ·
 B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza.
 Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 

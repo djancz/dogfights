@@ -1,8 +1,8 @@
 /* Dogfights – vstup z klávesnice a gamepadu
  *
  * Dva režimy ovládání (DF.Input.ctrl):
- *  'rot'   – rotační (výchozí): ←/→ (A/D) otáčí letoun proti / po směru hodinek na obrazovce,
- *            ↑/↓ (W/S) plyn. Převrat letounu je jen vizuální, smysl ovládání se nikdy nemění.
+ *  'rot'   – rotační (výchozí): ↑/↓ (W/S) otáčí letoun proti / po směru hodinek na obrazovce,
+ *            →/← (D/A) plyn. Převrat letounu je jen vizuální, smysl ovládání se nikdy nemění.
  *  'pilot' – pilotní: W/S náklon z pohledu pilota, A/D plyn, Q převrátit.
  * Vstup pro hru: { rot, turn, pitch, thr, fire, bomb, ab, flip, missile, flare, ace }
  *  turn  – rotační režim, +1 = proti směru hodinek
@@ -86,13 +86,13 @@
     const b = (k) => !!(gp.buttons[k] && (gp.buttons[k].pressed || gp.buttons[k].value > 0.5));
     const tv = (k) => (gp.buttons[k] ? gp.buttons[k].value : 0);
     const dz = (v) => (Math.abs(v || 0) < 0.18 ? 0 : v);
-    const ax = dz(gp.axes[0]), ay = dz(gp.axes[1]);
+    const ay = dz(gp.axes[1]);
     const e = padEdge[i];
     let ace = 0;
     for (const k in PAD_ACE) if (e[k]) ace = PAD_ACE[k];
     const out = {
-      // rotační: páčka doleva = proti směru hodinek; pilotní: páčka dolů = nos nahoru (jako knipl)
-      turn: -ax, pitch: ay,
+      // rotační: páčka nahoru = proti směru hodinek (jako šipka ↑); pilotní: páčka dolů = nos nahoru (jako knipl)
+      turn: -ay, pitch: ay,
       thr: tv(7) - tv(6),
       fire: b(0), bomb: b(2), ab: b(5),
       flip: !!e[4], missile: !!e[1], flare: !!e[3], ace,
@@ -116,13 +116,13 @@
   function keysFor(set) {
     const rot = ctrl === 'rot';
     if (set === 'p1') return rot
-      ? { turn: axis(['KeyA'], ['KeyD']), pitch: 0, thr: axis(['KeyW'], ['KeyS']) }
+      ? { turn: axis(['KeyW'], ['KeyS']), pitch: 0, thr: axis(['KeyD'], ['KeyA']) }
       : { turn: 0, pitch: axis(['KeyW'], ['KeyS']), thr: axis(['KeyD'], ['KeyA']) };
     if (set === 'p2') return rot
-      ? { turn: axis(['ArrowLeft'], ['ArrowRight']), pitch: 0, thr: axis(['ArrowUp'], ['ArrowDown']) }
+      ? { turn: axis(['ArrowUp'], ['ArrowDown']), pitch: 0, thr: axis(['ArrowRight'], ['ArrowLeft']) }
       : { turn: 0, pitch: axis(['ArrowUp'], ['ArrowDown']), thr: axis(['ArrowRight'], ['ArrowLeft']) };
     return rot
-      ? { turn: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']), pitch: 0, thr: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']) }
+      ? { turn: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), pitch: 0, thr: axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']) }
       : { turn: 0, pitch: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), thr: axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']) };
   }
 
