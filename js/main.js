@@ -435,7 +435,9 @@
           setStalled(stale);
           inputs[1] = stale ? Object.assign({ rot: S.remoteIn.rot }, NEUTRAL) : Object.assign({}, S.remoteIn, S.remoteEdge);
         }
-        const n = Math.max(1, Math.ceil(dt * 60));
+        // krok simulace nejvýš 1/120 s (dřív 1/60) – chování méně závislé na obnovovací frekvenci displeje;
+        // zásahy navíc řeší průběžné kolize, takže ani větší krok rychlou střelu nepropustí
+        const n = Math.max(1, Math.ceil(dt * 120 - 1e-6));
         for (let i = 0; i < n; i++) {
           g.step(dt / n, inputs);
           for (const k of inputs) if (k) { k.flip = k.missile = k.flare = false; k.ace = 0; }

@@ -25,6 +25,19 @@
   const GUN_KIND = { 1: 'mg', 2: 'flak', 3: 'aaa' };
   const PICKUP_KINDS = { 1: ['repair', 'ammo'], 2: ['repair', 'ammo'], 3: ['repair', 'ammo', 'missile'] };
 
+  // průběžná (swept) kolize: pohybuje-li se bod vůči středu kruhu o (mx, my) za krok a skončil v relativní
+  // poloze (ex, ey), protnul během kroku kruh o poloměru r? Rychlá střela tak nepřeskočí cíl mezi dvěma kroky.
+  function sweptHit(ex, ey, mx, my, r) {
+    const r2 = r * r;
+    if (ex * ex + ey * ey < r2) return true;
+    const sx = ex - mx, sy = ey - my; // relativní poloha na začátku kroku
+    const mm = mx * mx + my * my;
+    if (mm < 1e-6) return false;
+    const t = clamp(-(sx * mx + sy * my) / mm, 0, 1);
+    const cx = sx + mx * t, cy = sy + my * t;
+    return cx * cx + cy * cy < r2;
+  }
+
   class Game {
     /**
      * cfg: { mode:'bots'|'versus', era, level, players:[{type}], target, remote:bool }
@@ -614,10 +627,14 @@
         if (m.y > terrain(m.x) - 2) { this.detonate(m, true); continue; }
         if (m.life <= 0) { this.detonate(m, false); continue; }
         if (m.arm > 0) continue;
+        const mvx = Math.cos(m.a) * m.v, mvy = Math.sin(m.a) * m.v;
         for (const p of this.planes) {
           if (p.st !== 'fly' || p.side === m.side) continue;
           const r = PLANES[p.type].r + (p.id === m.tgt ? 18 : 6);
-          if (Math.abs(dx(m.x, p.x)) < r && Math.abs(p.y - m.y) < r && Math.hypot(dx(m.x, p.x), p.y - m.y) < r) { this.detonate(m, false); break; }
+          const ex = dx(p.x, m.x), ey = m.y - p.y;
+          const mx = (mvx - p.vx) * dt, my = (mvy - p.vy) * dt;
+          if (Math.abs(ex) - Math.abs(mx) > r || Math.abs(ey) - Math.abs(my) > r) continue;
+          if (sweptHit(ex, ey, mx, my, r)) { this.detonate(m, false); break; }
         }
         if (m.dead) continue;
         for (const b of this.bases) {
@@ -711,8 +728,10 @@
         for (const p of this.planes) {
           if (p.st !== 'fly' || p.side === b.side || b.evaded === p.id) continue;
           const r = PLANES[p.type].r + 3;
-          if (Math.abs(dx(b.x, p.x)) < r && Math.abs(p.y - b.y) < r &&
-              Math.hypot(dx(b.x, p.x), p.y - b.y) < r) {
+          const ex = dx(p.x, b.x), ey = b.y - p.y;
+          const mx = (b.vx - p.vx) * dt, my = (b.vy - p.vy) * dt; // pohyb střely vůči letadlu za krok
+          if (Math.abs(ex) - Math.abs(mx) > r || Math.abs(ey) - Math.abs(my) > r) continue; // rychlé vyřazení
+          if (sweptHit(ex, ey, mx, my, r)) {
             if (p.evade > 0 && !b.tried) { b.tried = true; if (this.rand() < 0.6) { b.evaded = p.id; continue; } } // výkrut
             b.life = 0;
             this.damage(p, b.dmg, b.owner);
@@ -723,7 +742,9 @@
         if (b.life <= 0) continue;
         for (const t of this.turrets) {
           if (t.side === b.side || t.hp <= 0) continue;
-          if (Math.hypot(dx(b.x, t.x), t.y - 8 - b.y) < 20) {
+          const ex = dx(t.x, b.x), ey = b.y - (t.y - 8);
+          if (Math.abs(ex) > 20 + Math.abs(b.vx * dt) || Math.abs(ey) > 20 + Math.abs(b.vy * dt)) continue;
+          if (sweptHit(ex, ey, b.vx * dt, b.vy * dt, 20)) {
             b.life = 0; t.hp -= b.dmg; this.event('hit', b.x, b.y);
             if (t.hp <= 0) { this.event('boom', t.x, t.y, 1.2); this.creditKill(b.owner, PTS.turret); }
             break;
