@@ -277,7 +277,7 @@
   const randTheme = () => ['day', 'dawn', 'fog', 'overcast', 'sunset', 'dusk'][Math.floor(Math.random() * 6)];
 
   // ------------------------------------------------------------ online
-  function leaveOnlineQuiet() { if (DF.Net.connected()) DF.Net.close(); S.role = null; S.peer = false; S.guestType = null; S.code = ''; }
+  function leaveOnlineQuiet() { DF.Net.close(); S.joining = false; S.role = null; S.peer = false; S.guestType = null; S.code = ''; }
 
   async function createRoom() {
     S.role = 'host'; S.peer = false; S.guestType = null;
@@ -309,10 +309,14 @@
   }
 
   async function joinRoom() {
+    if (S.joining) return; // dvojklik / opakovaný Enter
     const code = (document.getElementById('code').value || '').trim();
     if (code.length < 4) return onlineJoinForm(t('on.codeShort'));
     S.mode = 'online'; S.role = 'guest';
-    try { await DF.Net.connect(); } catch (e) { return onlineJoinForm(t('on.serverDown')); }
+    S.joining = true;
+    const btn = $ui.querySelector('button[data-act="join"]'); if (btn) btn.disabled = true;
+    try { await DF.Net.connect(); } catch (e) { S.joining = false; return onlineJoinForm(t('on.serverDown')); }
+    S.joining = false;
     bindNet();
     DF.Net.send({ t: 'join', code });
   }
@@ -324,6 +328,7 @@
       S.hostType = d.hostType;
       setBackground(S.era, 'day');
       S.pickSlot = 1;
+      hist.length = 0; hist.push(() => acts.leaveOnline());
       pickPlane(1, 1 - PLANES[d.hostType].side);
     } else if (d.k === 'ready' && S.role === 'host') {
       S.guestType = d.type;
@@ -331,7 +336,7 @@
     } else if (d.k === 'start' && S.role === 'guest') {
       startGame(Object.assign({}, d.cfg, { remote: true, online: true }), 1);
     } else if (d.k === 'in' && S.role === 'host') {
-      S.remoteIn = d.i;
+      S.remoteIn = d.i; S.remoteInT = performance.now();
       for (const k of ['flip', 'missile', 'flare']) if (d.i[k]) S.remoteEdge[k] = true;
       if (d.i.ace) S.remoteEdge.ace = d.i.ace;
     } else if (d.k === 'snap' && S.role === 'guest') {
@@ -354,6 +359,7 @@
     S.era = cfg.era;
     S.state = 'play'; S.overShown = false; S.camInit = false;
     S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
+    S.remoteInT = S.lastSnap = performance.now(); S.stalled = false;
     R.setScene(cfg.era, S.game.themeName);
     R.clearFx();
     DF.Input.clearEdges();
@@ -391,29 +397,44 @@
         ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>`);
       } else if (S.state === 'pause') { S.state = 'play'; clearUi(); }
     }
-    if (S.state !== 'play' && DF.Input.pollMenu()) { const b = $ui.querySelector('button.primary:not([disabled])') || $ui.querySelector('button:not([disabled])'); if (b) b.click(); }
+    if (S.state !== 'play' && DF.Input.pollMenu()) {
+      const b = $ui.querySelector('button.primary:not([disabled])') || $ui.querySelector('button:not([disabled])');
+      if (b) b.click();
+      // akce mohla spustit novou hru (odveta) nebo vrátit do menu – starou hru už nezpracovávat
+      if (S.game !== g || S.state === 'menu') return;
+    }
     const online = !!g.cfg.online;
     const paused = S.state === 'pause' && !online;
-    if (online && S.state === 'pause') { /* jen overlay */ }
+    // online pauza je jen overlay – hra běží dál, ale vlastní vstup se neuplatní (potvrzení nesmí vystřelit)
+    const neutral = online && S.state === 'pause';
+    const nowMs = performance.now();
 
     if (!paused) {
       if (g.cfg.remote) {
         // klient: odeslat vstup, extrapolovat
-        const inp = DF.Input.read('single')[0];
+        const inp = neutral ? Object.assign(DF.Input.read('single')[0], NEUTRAL) : DF.Input.read('single')[0];
         netSendT -= dt;
         const pend = S.pending || (S.pending = {});
         for (const k of ['flip', 'missile', 'flare']) if (inp[k]) pend[k] = true;
         if (inp.ace) pend.ace = inp.ace;
         if (netSendT <= 0) {
-          netSendT = 1 / 30;
+          netSendT = Math.max(0, netSendT + 1 / 30); // zachovat přesah – 30 zpráv/s nezávisle na Hz displeje
           DF.Net.relay({ k: 'in', i: { rot: inp.rot, turn: inp.turn, pitch: inp.pitch, thr: inp.thr, fire: inp.fire, bomb: inp.bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare, ace: pend.ace || 0 } });
           S.pending = {};
         }
-        g.extrapolate(dt);
-        g.t += dt;
+        // bez snapshotu déle než 1,5 s: neextrapolovat donekonečna, ukázat výpadek
+        const stale = nowMs - S.lastSnap > 1500;
+        setStalled(stale);
+        if (!stale) { g.extrapolate(dt); g.t += dt; }
       } else {
         const inputs = S.local ? DF.Input.read('local') : DF.Input.read('single');
-        if (online) { inputs[1] = Object.assign({}, S.remoteIn, S.remoteEdge); }
+        if (neutral) Object.assign(inputs[0], NEUTRAL);
+        if (online) {
+          // vstup hosta starší než 1 s se nedrží (zaseknutá střelba / zatáčka při výpadku)
+          const stale = nowMs - S.remoteInT > 1000;
+          setStalled(stale);
+          inputs[1] = stale ? Object.assign({ rot: S.remoteIn.rot }, NEUTRAL) : Object.assign({}, S.remoteIn, S.remoteEdge);
+        }
         const n = Math.max(1, Math.ceil(dt * 60));
         for (let i = 0; i < n; i++) {
           g.step(dt / n, inputs);
@@ -422,7 +443,7 @@
         S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
         if (online) {
           snapT -= dt;
-          if (snapT <= 0) { snapT = 1 / 30; DF.Net.relay({ k: 'snap', s: g.snapshot() }); }
+          if (snapT <= 0) { snapT = Math.max(0, snapT + 1 / 30); DF.Net.relay({ k: 'snap', s: g.snapshot() }); }
         }
       }
     }
@@ -454,6 +475,14 @@
     // konec hry
     if (g.over && !S.overShown && (g.overT > 2.2 || g.cfg.remote)) { S.overShown = true; showOver(g); if (!g.cfg.remote) DF.Net.connected() && DF.Net.relay({ k: 'snap', s: g.snapshot() }); }
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
+  }
+
+  const NEUTRAL = { turn: 0, pitch: 0, thr: 0, fire: false, bomb: false, ab: false, flip: false, missile: false, flare: false, ace: 0 };
+  // ukazatel výpadku spojení v řádku s nápovědou
+  function setStalled(v) {
+    if (v === !!S.stalled) return;
+    S.stalled = v;
+    $hint.textContent = v ? t('on.stalled') : '';
   }
 
   const camState = { tx: 0, ty: -400 };
@@ -512,10 +541,12 @@
     } else {
       const w = g.over.winner;
       const a = g.slots[0].kills, b = g.slots[1].kills;
+      const draw = !!g.over.draw;
       let head;
-      if (S.local) head = t('over.pWins', { n: w + 1 });
+      if (draw) head = t('over.draw');
+      else if (S.local) head = t('over.pWins', { n: w + 1 });
       else head = t(w === me ? 'over.youWin' : 'over.youLose');
-      html = `<div class="big ${S.local || w === me ? 'win' : 'lose'}">${head}</div><p class="sub">${t('over.duel', { a, b })}</p>
+      html = `<div class="big ${draw || S.local || w === me ? 'win' : 'lose'}">${head}</div><p class="sub">${t('over.duel', { a, b })}</p>
         <div class="btns">${online && S.role === 'guest' ? `<p>${t('over.waitRematch')}</p>` : `<button class="primary" data-act="retry">${t('over.rematch')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     }
     ui(html, { cls: '' });

@@ -10,7 +10,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const PUBLIC = new Set(['index.html']);
 
 const server = http.createServer((req, res) => {
-  let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  let url;
+  try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400); return res.end('Bad request'); }
   if (url === '/') url = '/index.html';
   const file = path.normalize(path.join(ROOT, url));
   const rel = path.relative(ROOT, file).replace(/\\/g, '/');
@@ -32,13 +33,27 @@ function code() {
   do { c = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join(''); } while (rooms.has(c));
   return c;
 }
+const MAX_BUFFERED = 512 * 1024; // pomalý příjemce: další relay zprávy zahodit (snapshoty se stejně přepisují)
+const MSG_PER_SEC = 120, CREATE_JOIN_PER_MIN = 20;
 const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 
 wss.on('connection', (ws) => {
   ws.room = null;
+  ws.alive = true;
+  ws.rate = { t: Date.now(), n: 0, cj: 0, cjT: Date.now() };
+  ws.on('pong', () => { ws.alive = true; });
   ws.on('message', (raw) => {
+    // jednoduchý limit rychlosti zpráv na spojení
+    const now = Date.now(), rt = ws.rate;
+    if (now - rt.t >= 1000) { rt.t = now; rt.n = 0; }
+    if (++rt.n > MSG_PER_SEC) return ws.close(1008, 'rate');
     let m;
     try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
+    if (m.t === 'create' || m.t === 'join') {
+      if (now - rt.cjT >= 60000) { rt.cjT = now; rt.cj = 0; }
+      if (++rt.cj > CREATE_JOIN_PER_MIN) return send(ws, { t: 'error', code: 'rate', msg: 'Too many attempts.' });
+    }
     if (m.t === 'create') {
       leave(ws);
       const c = code();
@@ -47,7 +62,7 @@ wss.on('connection', (ws) => {
       send(ws, { t: 'created', code: c });
     } else if (m.t === 'join') {
       leave(ws);
-      const c = String(m.code || '').toUpperCase().trim();
+      const c = String(m.code || '').toUpperCase().trim().slice(0, 8);
       const r = rooms.get(c);
       if (!r) return send(ws, { t: 'error', code: 'noroom', msg: 'Room does not exist.' });
       if (r.guest) return send(ws, { t: 'error', code: 'full', msg: 'The room is full.' });
@@ -56,13 +71,25 @@ wss.on('connection', (ws) => {
       send(r.host, { t: 'peer', joined: true });
     } else if (m.t === 'relay') {
       const r = rooms.get(ws.room);
-      if (!r) return;
-      send(ws.role === 'host' ? r.guest : r.host, { t: 'relay', d: m.d });
+      if (!r || !m.d || typeof m.d !== 'object') return;
+      const to = ws.role === 'host' ? r.guest : r.host;
+      if (to && to.bufferedAmount > MAX_BUFFERED) return;
+      send(to, { t: 'relay', d: m.d });
     }
   });
   ws.on('close', () => leave(ws));
   ws.on('error', () => {});
 });
+
+// ping/pong: mrtvá spojení (bez close) uvolní místnost
+const heartbeat = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.alive) { ws.terminate(); continue; }
+    ws.alive = false;
+    try { ws.ping(); } catch { /* nic */ }
+  }
+}, 15000);
+wss.on('close', () => clearInterval(heartbeat));
 
 function leave(ws) {
   const r = rooms.get(ws.room);

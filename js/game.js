@@ -504,7 +504,7 @@
 
     // ------------------------------------------------------------ skóre
     addScore(ownerId, pts, kill) {
-      if (this.mode !== 'bots') return;
+      if (this.mode !== 'bots' || this.over) return;
       const o = this.planeById(ownerId);
       if (!o || o.slot < 0) return;
       const sl = this.slots[o.slot];
@@ -709,11 +709,11 @@
         if (b.life <= 0) continue;
         if (b.y > terrain(b.x)) { b.life = 0; this.event('dust', b.x, b.y); continue; }
         for (const p of this.planes) {
-          if (p.st !== 'fly' || p.side === b.side) continue;
+          if (p.st !== 'fly' || p.side === b.side || b.evaded === p.id) continue;
           const r = PLANES[p.type].r + 3;
           if (Math.abs(dx(b.x, p.x)) < r && Math.abs(p.y - b.y) < r &&
               Math.hypot(dx(b.x, p.x), p.y - b.y) < r) {
-            if (p.evade > 0 && !b.tried) { b.tried = true; if (this.rand() < 0.6) continue; } // výkrut
+            if (p.evade > 0 && !b.tried) { b.tried = true; if (this.rand() < 0.6) { b.evaded = p.id; continue; } } // výkrut
             b.life = 0;
             this.damage(p, b.dmg, b.owner);
             this.event('hit', b.x, b.y);
@@ -722,7 +722,7 @@
         }
         if (b.life <= 0) continue;
         for (const t of this.turrets) {
-          if (t.side === b.side) continue;
+          if (t.side === b.side || t.hp <= 0) continue;
           if (Math.hypot(dx(b.x, t.x), t.y - 8 - b.y) < 20) {
             b.life = 0; t.hp -= b.dmg; this.event('hit', b.x, b.y);
             if (t.hp <= 0) { this.event('boom', t.x, t.y, 1.2); this.creditKill(b.owner, PTS.turret); }
@@ -884,7 +884,7 @@
             if (a.colT > this.t || b.colT > this.t) continue;
             a.colT = b.colT = this.t + 0.6;
             this.damage(a, 11, b.id); this.damage(b, 11, a.id);
-            this.event('boom', (a.x + b.x) / 2, (a.y + b.y) / 2, 0.8);
+            this.event('boom', wrapX(a.x + dx(a.x, b.x) / 2), (a.y + b.y) / 2, 0.8);
             // odraz
             const nx = dx(a.x, b.x), ny = b.y - a.y, d = Math.hypot(nx, ny) || 1;
             a.x = wrapX(a.x - (nx / d) * 14); a.y -= (ny / d) * 14;
@@ -904,6 +904,7 @@
     }
 
     creditKill(ownerId, pts) {
+      if (this.over) return;
       const o = this.planeById(ownerId);
       if (o && o.slot >= 0) this.slots[o.slot].kills++;
       if (pts) this.addScore(ownerId, pts, true);
@@ -916,7 +917,7 @@
       p.spin = (this.rand() < 0.5 ? -1 : 1) * (2 + this.rand() * 3);
       if (!owner && p.lastHitBy) owner = p.lastHitBy;
       const o = owner ? this.planeById(owner) : null;
-      if (o && o.slot >= 0 && o.side !== p.side) {
+      if (o && o.slot >= 0 && o.side !== p.side && !this.over) {
         this.slots[o.slot].kills++;
         const sp = PLANES[p.type];
         this.addScore(o.id, sp.cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, true);
@@ -965,9 +966,9 @@
         const alive = this.planes.some((p) => p.slot < 0 && p.st === 'fly');
         if (!alive && this.basesLeft() === 0 && this.targetsLeft() === 0) { this.over = { win: true }; this.overT = 0; }
       } else {
-        for (let s = 0; s < this.slots.length; s++) {
-          if (this.slots[s].kills >= this.target) { this.over = { winner: s }; this.overT = 0; }
-        }
+        const won = [];
+        for (let s = 0; s < this.slots.length; s++) if (this.slots[s].kills >= this.target) won.push(s);
+        if (won.length) { this.over = won.length > 1 ? { draw: true } : { winner: won[0] }; this.overT = 0; }
       }
     }
 

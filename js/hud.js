@@ -108,7 +108,7 @@
         bar(ctx, px + 48, y + 91, w - 48, 8, plane.fuel == null ? 1 : plane.fuel, plane.ab ? '#ff9a3a' : '#d08a4a');
         // rakety jako ikonky
         text(ctx, L('hud.missiles'), px, y + 118, 11, '#c9bd98');
-        for (let i = 0; i < sp.missiles; i++) {
+        for (let i = 0; i < Math.max(sp.missiles, plane.missiles || 0); i++) { // i rakety navíc z bedny
           const mx = px + 56 + i * 11, my = y + 113;
           ctx.fillStyle = i < plane.missiles ? '#ece9dc' : 'rgba(255,255,255,0.15)';
           ctx.fillRect(mx, my, 8, 3); ctx.fillRect(mx - 1, my - 1.5, 2, 6);

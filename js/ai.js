@@ -24,7 +24,8 @@
       const wantY = -900;
       const dy = wantY - p.y;
       const dirA = cosA >= 0 ? 0 : Math.PI;
-      let desired = dirA + clamp(dy / 500, -0.25, 0.25);
+      // kladný úhel = nos dolů jen při letu doprava; při letu doleva je smysl opačný
+      let desired = dirA + clamp(dy / 500, -0.25, 0.25) * (cosA >= 0 ? 1 : -1);
       const clear = terrain(p.x + cosA * 400) - p.y;
       if (clear < 300) desired = dirA - 0.5 * Math.sign(cosA || 1);
       const d = wrapAngle(desired - p.a);

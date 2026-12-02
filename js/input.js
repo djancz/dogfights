@@ -65,7 +65,7 @@
     const list = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
     return list.slice(0, 2);
   }
-  function pollPads() {
+  function pollPads(fresh) {
     const ps = pads();
     ps.forEach((gp, i) => {
       const prev = padPrev[i];
@@ -73,6 +73,7 @@
         const on = b.pressed || b.value > 0.5;
         if (on && !prev[k]) {
           padEdge[i][k] = true; edge.any = true;
+          if (fresh) fresh.push(k);
           if (k === 9) edge.pause = true;
           if (DF.Audio) DF.Audio.resume();
         }
@@ -158,12 +159,14 @@
       }
       return out;
     },
-    // v menu: poll gamepadu kvůli Start / A
+    // v menu: poll gamepadu kvůli Start / A – jen stisky z tohoto pollu, ne staré hrany ze hry
+    // (A použité ke střelbě nebo Start, který právě otevřel pauzu, nesmí hned potvrdit menu)
     pollMenu() {
-      pollPads();
+      const fresh = [];
+      pollPads(fresh);
       edge.pause = false;
-      for (const e of padEdge) { const a = !!(e[0] || e[9]); for (const k in e) e[k] = false; if (a) return true; }
-      return false;
+      for (const e of padEdge) for (const k in e) e[k] = false;
+      return fresh.includes(0) || fresh.includes(9);
     },
     hasPad() { return pads().length > 0; },
     pausePressed() { const v = edge.pause; edge.pause = false; return v; },

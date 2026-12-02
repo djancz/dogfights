@@ -103,7 +103,7 @@
       'on.start': 'Start game',
       'on.cancel': 'Cancel',
       'on.joinTitle': 'Join a game',
-      'on.joinSub': 'Enter the four-letter code from the host:',
+      'on.joinSub': 'Enter the four-character code from the host:',
       'on.join': 'Join',
       'on.ready': 'Ready',
       'on.waitHost': 'Waiting for the host to start the game…',
@@ -116,11 +116,14 @@
       'on.connected': 'Connected',
       'on.waitCfg': 'Waiting for the host\'s settings…',
       'on.lost': 'Connection to the server was lost.',
-      'on.codeShort': 'Enter the four-letter code.',
+      'on.codeShort': 'Enter the four-character code.',
       'on.serverDown': 'Server unavailable.',
       'net.err.noroom': 'Room does not exist.',
       'net.err.full': 'The room is full.',
+      'net.err.rate': 'Too many attempts – wait a minute and try again.',
+      'tip.bombRot': 'Shift, Ctrl or E', 'tip.bombPilot': 'E or Ctrl',
       'net.err.connect': 'Could not connect to the server.',
+      'on.stalled': 'Connection interrupted – waiting for the other player…',
 
       // pauza a konec hry
       'pause.title': 'Paused',
@@ -141,6 +144,7 @@
       'over.noPlanes': 'You have run out of planes.',
       'over.retry': 'Try again',
       'over.pWins': 'Player {n} wins!',
+      'over.draw': 'Draw!',
       'over.youWin': 'You won!',
       'over.youLose': 'You lost',
       'over.duel': 'Score {a} : {b}',
@@ -181,10 +185,11 @@
       'target.airship.1': 'Airship', 'target.airship.2': 'Airship', 'target.airship.3': 'AWACS',
       'target.train.1': 'Train', 'target.train.2': 'Train', 'target.train.3': 'Train',
       'term.B.1': 'observation balloons', 'term.B.2': 'observation balloons', 'term.B.3': 'radar aerostats',
+      'term.Ba.1': 'the observation balloons', 'term.Ba.2': 'the observation balloons', 'term.Ba.3': 'the radar aerostats',
       'term.V.1': 'an enemy airship', 'term.V.2': 'an enemy airship', 'term.V.3': 'an enemy AWACS aircraft',
       'term.Vc.1': 'An enemy airship', 'term.Vc.2': 'An enemy airship', 'term.Vc.3': 'An enemy AWACS aircraft',
 
-      // briefingy: {B} = balóny / aerostaty, {V} = vzducholoď / AWACS, {Vc} = totéž s velkým písmenem
+      // briefingy: {B} = balóny / aerostaty (cs 2. pád), {Ba} = totéž (cs 4. pád), {V} = vzducholoď / AWACS, {Vc} = totéž s velkým písmenem
       levels: [
         { name: 'First Flight',
           brief: 'A lone scout is circling over our airfield. Shoot it down before it flies home with its photographs.',
@@ -197,7 +202,7 @@
           tip: 'Balloons catch fire after a few bursts. The yellow TARGET arrow shows where to find them.' },
         { name: 'Bomber Sighted',
           brief: 'A bomber is heading for our rear lines, and the enemy keeps a supply depot behind the hills. Shoot down the bomber and destroy the depot.',
-          tip: 'Drop a bomb with Shift or Ctrl. Come in low and release it just before the target.' },
+          tip: 'Drop a bomb with {bomb}. Come in low and release it just before the target.' },
         { name: 'Dusk',
           brief: 'At dusk {V} is approaching the front. It must not get through – destroy it along with its escort.',
           tip: 'Attack from behind and above, where the onboard guns cannot reach. A bomb or a missile does the most damage.' },
@@ -211,7 +216,7 @@
           brief: 'The enemy is using the storm to cover an air raid. Shoot down the bomber and destroy two bases.',
           tip: 'A roll (key 4) makes you harder to hit for a moment – handy with an enemy on your tail.' },
         { name: 'Night Raid',
-          brief: 'Night operation: destroy the {B}, the train and the bases, and deal with the night fighters.',
+          brief: 'Night operation: destroy {Ba}, the train and the bases, and deal with the night fighters.',
           tip: 'A damaged plane turns worse and sinks towards the ground. A repair crate restores it.' },
         { name: 'Grand Finale',
           brief: 'The decisive battle. {Vc}, bases, aces and a bomber – destroy everything that bears enemy markings.',
@@ -321,7 +326,10 @@
       'on.serverDown': 'Server není dostupný.',
       'net.err.noroom': 'Místnost neexistuje.',
       'net.err.full': 'Místnost je plná.',
+      'net.err.rate': 'Příliš mnoho pokusů – chvíli počkejte a zkuste to znovu.',
+      'tip.bombRot': 'Shift, Ctrl nebo E', 'tip.bombPilot': 'E nebo Ctrl',
       'net.err.connect': 'Spojení se serverem se nezdařilo.',
+      'on.stalled': 'Spojení přerušeno – čekám na druhého hráče…',
 
       'pause.title': 'Pauza',
       'pause.online': 'Hra online běží dál.',
@@ -341,6 +349,7 @@
       'over.noPlanes': 'Došly vám letouny.',
       'over.retry': 'Zkusit znovu',
       'over.pWins': 'Vítězí hráč {n}!',
+      'over.draw': 'Remíza!',
       'over.youWin': 'Vyhráli jste!',
       'over.youLose': 'Prohráli jste',
       'over.duel': 'Skóre {a} : {b}',
@@ -378,6 +387,7 @@
       'target.airship.1': 'Vzducholoď', 'target.airship.2': 'Vzducholoď', 'target.airship.3': 'AWACS',
       'target.train.1': 'Vlak', 'target.train.2': 'Vlak', 'target.train.3': 'Vlak',
       'term.B.1': 'pozorovacích balónů', 'term.B.2': 'pozorovacích balónů', 'term.B.3': 'radarových aerostatů',
+      'term.Ba.1': 'pozorovací balóny', 'term.Ba.2': 'pozorovací balóny', 'term.Ba.3': 'radarové aerostaty',
       'term.V.1': 'nepřátelská vzducholoď', 'term.V.2': 'nepřátelská vzducholoď', 'term.V.3': 'nepřátelský letoun AWACS',
       'term.Vc.1': 'Nepřátelská vzducholoď', 'term.Vc.2': 'Nepřátelská vzducholoď', 'term.Vc.3': 'Nepřátelský letoun AWACS',
 
@@ -393,7 +403,7 @@
           tip: 'Balóny chytnou po pár dávkách. Žlutá šipka CÍL ukazuje, kde je hledat.' },
         { name: 'Bombardér v dohledu',
           brief: 'Bombardér míří na naše zázemí a nepřítel má za kopci zásobovací sklad. Sestřelte bombardér a zničte sklad.',
-          tip: 'Bombu shodíte klávesou Shift nebo Ctrl. Přileťte nízko a pusťte ji kousek před cílem.' },
+          tip: 'Bombu shodíte klávesou {bomb}. Přileťte nízko a pusťte ji kousek před cílem.' },
         { name: 'Soumrak',
           brief: 'Za soumraku se k frontě blíží {V}. Nesmí doletět – zničte ji i s doprovodem.',
           tip: 'Útočte zezadu a shora, kam palubní kulomety nedostřelí. Bomba nebo raketa způsobí největší škodu.' },
@@ -407,7 +417,7 @@
           brief: 'Nepřítel využívá bouři k náletu. Sestřelte bombardér a zničte dvě základny.',
           tip: 'Výkrut (klávesa 4) na chvíli ztíží zásah – hodí se, když máte nepřítele za zády.' },
         { name: 'Noční nálet',
-          brief: 'Noční operace: zničte {B}, vlak i základny a vyřiďte noční stíhače.',
+          brief: 'Noční operace: zničte {Ba}, vlak i základny a vyřiďte noční stíhače.',
           tip: 'Poškozený letoun hůř zatáčí a táhne k zemi. Bedna s opravou mu vrátí sílu.' },
         { name: 'Velké finále',
           brief: 'Rozhodující bitva. {Vc}, základny, esa i bombardér – ničte všechno, co nese nepřátelské znaky.',
@@ -446,7 +456,7 @@
   DF.sideName = (era, s) => DF.t(`side.${era}.${s}`);
   DF.levelName = (i) => lvl(i).name;
   DF.levelBrief = (i, era) => lvl(i).brief.replace(/\{(\w+)\}/g, (m, k) => DF.t(`term.${k}.${era}`));
-  DF.levelTip = (i, rot) => { const tip = lvl(i).tip; return tip === 'ctrl' ? DF.t(rot ? 'tip.ctrlRot' : 'tip.ctrlPilot') : tip; };
+  DF.levelTip = (i, rot) => { const tip = lvl(i).tip; return tip === 'ctrl' ? DF.t(rot ? 'tip.ctrlRot' : 'tip.ctrlPilot') : tip.replace('{bomb}', DF.t(rot ? 'tip.bombRot' : 'tip.bombPilot')); };
   DF.targetName = (kind, era) => DF.t(`target.${kind}.${era}`);
   DF.nationName = (n) => { const k = 'nation.' + n; const v = DF.t(k); return v === k ? n : v; };
 
