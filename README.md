@@ -38,6 +38,8 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 **Menus** work without a mouse: arrows / d-pad / left stick move between choices, Enter, Space or A confirms, B goes back, Start picks the highlighted main option.
 
 ## Features
+- **Two players together:** co-op against bots at one keyboard or online – missions and Survival. You share the spare planes and the enemy sends one more
+  fighter. At one keyboard you share the view while you fly close together; when you split up, so does the screen. Medals and records are for solo flights.
 - **Training:** a few short tasks teach the controls (turning, throttle, guns, bombs, aces, plus missiles and flares in the modern era). Start it from the level select.
 - **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the level select; the best wave and score are saved.
 - **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits.

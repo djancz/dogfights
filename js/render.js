@@ -5,16 +5,22 @@
   const TAU = Math.PI * 2;
 
   const R = (DF.Render = {});
-  let canvas, ctx, VW = 1280, VH = 720;
+  let canvas, ctx, FW = 1280, FH = 720; // celá obrazovka
+  let VW = 1280, VH = 720, VT = 0; // právě kreslený pohled: rozměry a horní okraj
   // ux = nezacyklená poloha pro paralaxu (jinak by hory na okraji světa poskočily), vx/vy = rychlost kamery
-  const cam = { x: 0, y: -400, zoom: 1, shake: 0, ux: 0, vx: 0, vy: 0, sx: 0, sy: 0 };
+  const cam = { x: 0, y: -400, zoom: 1, ux: 0, vx: 0, vy: 0, sx: 0, sy: 0 };
+  let shake = 0; // otřes obrazu, společný všem pohledům
+  // Rozdělená obrazovka: dva pohledy nad sebou, každý s vlastní kamerou. Všechno kreslení používá cam a VW × VH;
+  // při přepnutí pohledu se jejich obsah vymění za hodnoty druhého pohledu.
+  const cams = [cam, null];
+  let view = 0, views = 1;
   let theme = DF.THEMES.day, era = 1, time = 0, themeName = 'day';
   let objects = [], clouds = [], grain = null, balloons = [];
   let sky = null; // bitmapy oblohy pro dané téma: { deco, cover, cirrus, rays }
   let parts = [];
   let popups = []; // body u zničených cílů
   const trails = new Map(); // stopy z křídel: id letadla -> { pts, a }
-  let hurt = 0; // červený okraj obrazu po zásahu vlastního letounu
+  const hurt = [0, 0]; // červený okraj obrazu po zásahu vlastního letounu, podle hráče
   let ranges = [], groundPat = null, groundTile = null, groundKind = '';
   const pbuf = document.createElement('canvas'); const pg = pbuf.getContext('2d'); // buffer pro stínování letadel
   let flash = 0, nextFlash = 5;
@@ -38,9 +44,31 @@
     const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (w * h))));
     canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
-    VW = w; VH = h; R.dpr = dpr;
+    FW = w; FH = h; R.dpr = dpr;
+    layout();
   };
-  R.size = () => ({ w: VW, h: VH });
+  function layout() { VW = FW; VH = views > 1 ? Math.floor(FH / 2) : FH; VT = view * (FH - VH); }
+  // počet pohledů; při rozdělení i spojení začínají kamery tam, kde byla ta předchozí
+  R.setViews = function (n) {
+    if (n === views) return;
+    if (n > 1) cams[1] = Object.assign({}, cam);
+    else { R.useView(0); cams[1] = null; }
+    views = n; layout();
+  };
+  R.views = () => views;
+  R.useView = function (i) {
+    if (i === view || i >= views) return;
+    const o = Object.assign({}, cam);
+    Object.assign(cam, cams[i]); cams[i] = null; cams[view] = o;
+    view = i; layout();
+  };
+  // kamery všech pohledů (právě používaná je vždy cam)
+  const eachCam = (fn) => { fn(cam); if (views > 1) fn(cams[1 - view]); };
+  const nearCam = (x) => { let d = dx(cam.x, x); if (views > 1) { const e = dx(cams[1 - view].x, x); if (Math.abs(e) < Math.abs(d)) d = e; } return d; };
+  // je světová souřadnice x (s rezervou pad) v některém z pohledů?
+  const inSight = (x, pad) => { let on = false; eachCam((c) => { if (Math.abs(dx(c.x, x)) < VW / c.zoom + pad) on = true; }); return on; };
+  R.size = () => ({ w: FW, h: FH });
+  R.viewRect = () => ({ y: VT, w: VW, h: VH });
   R.ctx = () => ctx;
 
   // ------------------------------------------------------------ příprava
@@ -165,7 +193,7 @@
     buildSky(); buildTrees();
     clouds = genClouds(theme.clouds);
     clouds.length = theme.clouds * 2;
-    parts = []; popups = []; trails.clear(); hurt = 0;
+    parts = []; popups = []; trails.clear(); hurt.fill(0);
     balloons = [];
     buildRanges();
     groundPat = ctx.createPattern(groundTiles[groundKind], 'repeat');
@@ -701,9 +729,8 @@
   function updateBeams(g, dt) {
     beams = [];
     if (!theme.night || !g.sightBlocked) return;
-    const half = VW / 2 / cam.zoom + 900;
     for (const t of g.turrets) {
-      if (t.follow || t.kind === 'sam' || beams.length >= 5 || Math.abs(dx(cam.x, t.x)) > half) continue;
+      if (t.follow || t.kind === 'sam' || beams.length >= 5 * views || !inSight(t.x, 400)) continue;
       let want = -Math.PI / 2 + Math.sin(time * 0.33 + t.id * 1.9) * 0.75, bd = 1500, hit = null;
       for (const p of g.planes) {
         if (p.st !== 'fly' || p.side === t.side) continue;
@@ -1125,11 +1152,12 @@
     for (let i = 0; i < 9 * s; i++) { const a = Math.random() * TAU, v = 160 + Math.random() * 320; fx.spark(x, y, Math.cos(a) * v, Math.sin(a) * v - 60, 0.3 + Math.random() * 0.45); }
     for (let i = 0; i < 12 * s; i++) { const a = Math.random() * TAU, v = 20 + Math.random() * 70; fx.smoke(x, y, Math.cos(a) * v, Math.sin(a) * v - 30, (14 + Math.random() * 16) * s, 1.6 + Math.random() * 1.6, 1); }
     for (let i = 0; i < 10 * s; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 220; fx.debris(x, y, Math.cos(a) * v, Math.sin(a) * v - 90, 0.9 + Math.random() * 0.9); }
-    cam.shake = Math.max(cam.shake, Math.min(14, 5 * s));
+    let near = 0; eachCam((c) => { near = Math.max(near, 1 - Math.hypot(dx(c.x, x), y - c.y) / 2600); });
+    shake = Math.max(shake, Math.min(14, 5 * s) * near); // vzdálený výbuch otřese obrazem méně
     addLight(x, y, 170 + 130 * s, 0.35 + 0.15 * s);
   }
 
-  function vol(x, y) { const d = Math.hypot(dx(cam.x, x), y - cam.y); return clamp(1 - d / 2400, 0, 1); }
+  function vol(x, y) { let d = Infinity; eachCam((c) => { d = Math.min(d, Math.hypot(dx(c.x, x), y - c.y)); }); return clamp(1 - d / 2400, 0, 1); }
 
   R.consumeEvents = function (g, viewSlots) {
     const A = DF.Audio;
@@ -1137,7 +1165,7 @@
     const mine = (e) => e.slot != null && e.slot >= 0 && viewSlots && viewSlots.includes(e.slot);
     for (const e of evs) {
       const v = vol(e.x, e.y);
-      A.setPan(mine(e) && e.k !== 'score' ? 0 : dx(cam.x, e.x) / 900);
+      A.setPan(mine(e) && e.k !== 'score' ? 0 : nearCam(e.x) / 900);
       switch (e.k) {
         case 'missile': fx.flash(e.x, e.y, 14); if (v > 0.02) A.missile(mine(e) ? 1 : v); break;
         case 'flare': if (v > 0.02) A.flare(mine(e) ? 1 : v); break;
@@ -1146,10 +1174,10 @@
         case 'baseDown': if (terrain(e.x) - e.y < 60) addColumn(e.x, 1.35, 120); explosion(e.x, e.y - 20, 1.6); A.baseDown(Math.max(0.3, v)); break;
         case 'shot': fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); if (v > 0.02) A.shot(v); break;
         case 'flak': fx.smoke(e.x, e.y, 0, -20, 5, 0.6, 0.6); if (v > 0.02) A.flak(v); break;
-        case 'hit': hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e)) A.hitMark(); if (e.on && viewSlots && viewSlots.some((s) => g.humanPlane && (g.humanPlane(s) || {}).id === e.on)) { A.hurt(); hurt = 1; cam.shake = Math.max(cam.shake, 4); } break;
+        case 'hit': hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e)) A.hitMark(); for (const s of (e.on && viewSlots) || []) if (g.humanPlane && (g.humanPlane(s) || {}).id === e.on) { A.hurt(); hurt[s] = 1; shake = Math.max(shake, 4); } break;
         case 'score': // body se ukážou přímo u zničeného cíle
           if (!mine(e)) break;
-          popups.push({ x: e.x, y: e.y - 26, text: e.pts ? '+' + e.pts + (e.mult > 1 ? ' ×' + e.mult : '') : '+1', t: 0, big: e.pts >= 250 || e.mult >= 3, wing: !!e.wing });
+          popups.push({ x: e.x, y: e.y - 26, text: e.pts ? '+' + e.pts + (e.mult > 1 ? ' ×' + e.mult : '') : '+1', t: 0, big: e.pts >= 250 || e.mult >= 3, wing: !!e.wing, slot: e.slot });
           if (!e.wing) A.score(e.mult || 0); break;
         case 'dust': if (DF.riverAt(e.x)) fx.smoke(e.x, e.y, 0, -90, 3, 0.4, -1); else fx.dust(e.x, e.y); break;
         case 'boom': {
@@ -1272,9 +1300,10 @@
         const p = g.humanPlane(s);
         if (p && p.st === 'fly') { const ex = dx(c.x, p.x) / c.rx, ey = (p.y - c.y) / c.ry; if (ex * ex + ey * ey < 1.25) inside = true; }
       }
-      c.a = (c.a == null ? 1 : c.a) + ((inside ? 0.5 : 1) - (c.a == null ? 1 : c.a)) * fade;
+      const al = c.a || (c.a = [1, 1]); // průhlednost v každém pohledu zvlášť
+      al[view] += ((inside ? 0.5 : 1) - al[view]) * fade;
       if (X + w < 0 || X - w > VW || Y + h < 0 || Y - h > VH) continue;
-      ctx.globalAlpha = c.a * 0.97;
+      ctx.globalAlpha = al[view] * 0.97;
       ctx.drawImage(sky.cover[c.spr], X - w / 2, Y - h * 0.55, w, h);
     }
     ctx.globalAlpha = 1;
@@ -1299,14 +1328,15 @@
     ctx.globalAlpha = 1;
   }
 
-  function drawPopups() {
+  function drawPopups(viewSlots) {
     ctx.textAlign = 'center';
     for (const p of popups) {
+      if (viewSlots && !viewSlots.includes(p.slot)) continue; // body druhého hráče patří do jeho poloviny
       const X = wsx(p.x), Y = sy(p.y) - 46 * (1 - Math.pow(1 - Math.min(1, p.t / 1.1), 3));
       const pop = p.t < 0.14 ? 0.6 + p.t / 0.14 * 0.55 : Math.max(1, 1.15 - (p.t - 0.14) * 1.2);
       ctx.globalAlpha = clamp((1.7 - p.t) / 0.5, 0, 1);
       ctx.font = `${Math.round((p.big ? 27 : 21) * pop)}px Rye,"Special Elite",Georgia,serif`;
-      const x = clamp(X, 60, VW - 60), y = clamp(Y, 190, VH - 40);
+      const x = clamp(X, 60, VW - 60), y = clamp(Y, views > 1 ? 60 : 190, VH - 40);
       ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(25,15,5,0.8)'; ctx.strokeText(p.text, x, y);
       ctx.fillStyle = p.wing ? '#a9dcae' : p.big ? '#ffc65a' : '#f8e6ae'; ctx.fillText(p.text, x, y);
     }
@@ -1340,7 +1370,7 @@
     if (columns.length) columns = columns.filter((c) => c.t < c.life);
     for (const p of popups) p.t += dt;
     if (popups.length) popups = popups.filter((p) => p.t < 1.7);
-    hurt = Math.max(0, hurt - dt * 2.4);
+    for (let i = 0; i < 2; i++) hurt[i] = Math.max(0, hurt[i] - dt * 2.4);
     for (const p of g.planes) {
       if (p.st === 'gone') continue;
       const sp = PLANES[p.type];
@@ -1356,7 +1386,7 @@
     }
     for (const t of g.turrets) { if (t.hp < 3 && Math.random() < dt * 10) fx.smoke(t.x, t.y - 10, 0, -30, 6, 1.2, 1); }
     for (const t of g.targets || []) {
-      if (t.gone || Math.abs(dx(cam.x, t.x)) > VW / cam.zoom + 200) continue;
+      if (t.gone || !inSight(t.x, 200)) continue;
       const frac = t.hp / t.maxhp;
       const spread = (t.w || 60) * 0.4;
       if (t.dead && t.kind !== 'train') { // hořící padající vrak
@@ -1383,7 +1413,7 @@
       if (Math.random() < dt * 40) fx.smoke(f.x, f.y, 0, -8, 3.5, 1.0, -0.8);
     }
     for (const b of g.bases || []) {
-      if (Math.abs(dx(cam.x, b.x)) > VW / cam.zoom) continue;
+      if (!inSight(b.x, 0)) continue;
       const frac = b.hp / b.maxhp;
       if (b.dead) { if (Math.random() < dt * 14) fx.smoke(b.x + (Math.random() - 0.5) * b.w * 0.6, b.y - 10, 6, -30, 10 + Math.random() * 8, 2.6, 1); if (Math.random() < dt * 8) fx.fire(b.x + (Math.random() - 0.5) * b.w * 0.5, b.y - 6, 0, -25, 8, 0.5); }
       else if (frac < 0.6 && Math.random() < dt * (frac < 0.3 ? 14 : 6)) fx.smoke(b.x + (Math.random() - 0.5) * b.w * 0.6, b.y - b.h * 0.6, 4, -26, 8, 2, 0.8);
@@ -1398,7 +1428,7 @@
       else if (p.k === 'dust') { p.vy += 60 * sub; }
     }
     parts = parts.filter((p) => p.life > 0);
-    cam.shake *= Math.pow(0.02, dt);
+    shake *= Math.pow(0.02, dt);
     // blesky
     if (themeName === 'storm') {
       nextFlash -= dt;
@@ -1692,7 +1722,7 @@
       // ukazatel poškození
       if (!t.dead && t.hp < t.maxhp) {
         const top = t.kind === 'train' ? Y - 60 * z : Y - ((t.h || 90) * 0.5 + 26) * z;
-        ctx.setTransform(R.dpr || 1, 0, 0, R.dpr || 1, 0, 0);
+        ctx.restore(); ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(X - 30 * z, top, 60 * z, 4 * z);
         ctx.fillStyle = t.hp / t.maxhp > 0.5 ? '#d9a63a' : '#c9422f'; ctx.fillRect(X - 30 * z, top, 60 * z * (t.hp / t.maxhp), 4 * z);
       }
@@ -1741,7 +1771,7 @@
     if (Y < top) cam.y -= (top - Y) / cam.zoom; else if (Y > bottom) cam.y += (Y - bottom) / cam.zoom;
   };
 
-  R.baseZoom = () => clamp(VH / 560, 0.6, 1.8);
+  R.baseZoom = (h) => clamp((h || VH) / 560, 0.6, 1.8);
 
   function drawRain() {
     ctx.strokeStyle = 'rgba(190,205,220,0.35)'; ctx.lineWidth = 1;
@@ -1759,8 +1789,10 @@
   const grainMat = typeof DOMMatrix !== 'undefined' ? new DOMMatrix() : null;
   R.draw = function (g, viewPlanes) {
     const dpr = R.dpr || 1;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const sk = cam.shake;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, VT * dpr);
+    const sk = shake;
+    ctx.save();
+    if (views > 1) { ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip(); }
     ctx.save();
     if (sk > 0.3) ctx.translate((Math.random() - 0.5) * sk, (Math.random() - 0.5) * sk);
 
@@ -1830,7 +1862,7 @@
 
     drawEmissive(g);
     drawLocks(g, viewPlanes);
-    drawPopups();
+    drawPopups(viewPlanes);
     if (theme.rain) drawRain();
     if (theme.snow) drawSnow();
     if (flash > 0) { ctx.fillStyle = `rgba(220,230,255,${flash * 0.55})`; ctx.fillRect(0, 0, VW, VH); }
@@ -1866,20 +1898,23 @@
       vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, era === 1 ? 'rgba(30,15,0,0.38)' : era === 2 ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.26)');
     }
     ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
-    if (hurt > 0) { // zásah do vlastního letounu: zarudlé okraje
+    const hu = (viewPlanes || []).reduce((m, s) => Math.max(m, hurt[s]), 0);
+    if (hu > 0) { // zásah do vlastního letounu: zarudlé okraje
       const m = Math.max(VW, VH);
       const hgr = ctx.createRadialGradient(VW / 2, VH / 2, m * 0.32, VW / 2, VH / 2, m * 0.66);
-      hgr.addColorStop(0, 'rgba(190,20,10,0)'); hgr.addColorStop(1, `rgba(190,20,10,${(hurt * 0.42).toFixed(3)})`);
+      hgr.addColorStop(0, 'rgba(190,20,10,0)'); hgr.addColorStop(1, `rgba(190,20,10,${(hu * 0.42).toFixed(3)})`);
       ctx.fillStyle = hgr; ctx.fillRect(0, 0, VW, VH);
     }
     if (era === 1) { // jemné škrábance filmu
       ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
       if (Math.random() < 0.25) { const x = Math.random() * VW; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + (Math.random() - 0.5) * 6, VH); ctx.stroke(); }
     }
+    ctx.restore();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
-  R.worldToScreen = (wx, wy) => ({ x: wsx(wx), y: sy(wy) });
+  R.worldToScreen = (wx, wy) => ({ x: wsx(wx), y: sy(wy) + VT });
   R.time = () => time;
-  R.clearFx = () => { parts = []; popups = []; trails.clear(); hurt = 0; };
+  R.clearFx = () => { parts = []; popups = []; trails.clear(); hurt.fill(0); shake = 0; };
   R.emitSpawn = (x, y) => fx.ring(x, y, 60);
 })();

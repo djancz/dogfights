@@ -12,6 +12,7 @@
     state: 'menu', // menu | play | pause | over
     mode: null, // bots | local | online
     era: 1, level: 0, target: 5, diff: 'normal',
+    coop: false, // dva hráči: spolu proti botům místo souboje
     types: [null, null], // zvolená letadla pro sloty
     paints: [DF.Progress.paint(), 'std'], // jejich zbarvení; druhé jen pro hráče 2 u jedné klávesnice
     role: null, // online: host | guest
@@ -48,6 +49,7 @@
     R.setCamera(DF.wrapX(1600 + demo.t * 150 + 300), -330, R.baseZoom() * 1.05, dt);
   }
   function setBackground(era, theme, level) {
+    R.setViews(1);
     if (level == null) DF.setTerrain(0); else DF.levelTerrain(level, 3000); // u briefingu už krajina dané mise
     R.setScene(era, theme);
     initDemo(era);
@@ -198,9 +200,12 @@
 
   function pickEra(d) {
     if (d && d.mode) S.mode = d.mode;
-    ui(`<h2>${t('era.title')}</h2><p class="sub">${t('era.sub.' + S.mode)}</p>
+    const two = S.mode !== 'bots', coop = coopOn();
+    ui(`<h2>${t('era.title')}</h2>
+      ${two ? `<div class="row seg">${[0, 1].map((c) => `<button class="${coop === !!c ? 'primary' : ''}" data-act="setCoop" data-c="${c}">${t(c ? 'era.coop' : 'era.duel')}</button>`).join('')}</div>` : ''}
+      <p class="sub">${t('era.sub.' + S.mode + (coop ? '.coop' : ''))}</p>
       <div class="row">
-        <div class="card era-card" data-act="era" data-era="1"><h3>1914 – 1918</h3><b>${t('era.1.kind')}</b>Sopwith Camel, S.E.5a,<br>Fokker Dr.I, Albatros D.V<br><br>${t('era.1.desc')}</div>
+        <div class="card era-card" data-act="era" data-era="1" data-main><h3>1914 – 1918</h3><b>${t('era.1.kind')}</b>Sopwith Camel, S.E.5a,<br>Fokker Dr.I, Albatros D.V<br><br>${t('era.1.desc')}</div>
         <div class="card era-card" data-act="era" data-era="2"><h3>1939 – 1945</h3><b>${t('era.2.kind')}</b>Spitfire, P-51 Mustang,<br>Messerschmitt Bf 109, Zero<br><br>${t('era.2.desc')}</div>
         <div class="card era-card" data-act="era" data-era="3"><h3>1990 – ${DF.lang === 'cs' ? 'dnes' : 'today'}</h3><b>${t('era.3.kind')}</b>F-16, F-35,<br>MiG-29, Su-27<br><br>${t('era.3.desc')}</div>
       </div>
@@ -213,7 +218,7 @@
     let list;
     if (sideLock != null) list = DF.PLAYER_CHOICES[era][sideLock];
     else list = [...DF.PLAYER_CHOICES[era][0], ...DF.PLAYER_CHOICES[era][1]];
-    const title = S.mode === 'local' ? t(slot === 0 ? 'plane.pickP1' : 'plane.pickP2') : t('plane.pick');
+    const title = S.mode === 'local' ? t(slot === 0 ? 'plane.pickP1' : S.coop ? 'plane.pickMate' : 'plane.pickP2') : t('plane.pick');
     ui(`<h2>${title}</h2><p class="sub">${DF.eraName(era)}${sideLock != null ? ' – ' + DF.sideName(era, sideLock) : ''}</p>
       <div class="row">${list.map((t) => planeCard(t, 'plane', paint)).join('')}</div>
       <div class="paints"><span>${t('paint.title')}</span>${Object.entries(DF.PAINTS).map(([id, q]) => {
@@ -228,17 +233,17 @@
   const medalDots = (mask) => `<span class="mds">${Pr.MEDALS.map((k, i) => `<i class="md${mask >> i & 1 ? ' on' : ''}" title="${t('medal.' + k)}"></i>`).join('')}</span>`;
 
   function levelSelect() {
-    const done = Pr.done(S.era), sv = Pr.survival(S.era, S.diff);
+    const coop = coopOn(), done = Pr.done(S.era), sv = Pr.survival(S.era, S.diff, coop);
     const buttons = DF.LEVELS.map((l, i) => {
       const locked = i > done;
-      return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" ${i === Math.min(done, DF.LEVELS.length - 1) ? 'data-main' : ''} data-act="level" data-level="${i}"><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${i < done ? medalDots(Pr.medals(S.era, i)) : '★'.repeat(Math.ceil((i + 1) / 2))}</small></button>`;
+      return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" ${i === Math.min(done, DF.LEVELS.length - 1) ? 'data-main' : ''} data-act="level" data-level="${i}"><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${i < done && !coop ? medalDots(Pr.medals(S.era, i)) : '★'.repeat(Math.ceil((i + 1) / 2))}</small></button>`;
     }).join('');
-    ui(`<h2>${t('lv.title')}</h2><p class="sub">${DF.eraName(S.era)} · ${PLANES[S.types[0]].name} · ${t('lv.done', { n: done })} · ${t('lv.medals', { n: Pr.eraMedals(S.era), total: 3 * DF.LEVELS.length })}</p>
+    ui(`<h2>${t('lv.title')}</h2><p class="sub">${DF.eraName(S.era)} · ${PLANES[S.types[0]].name}${coop && S.mode === 'local' ? ' + ' + PLANES[S.types[1]].name : ''} · ${t('lv.done', { n: done })} · ${coop ? t('lv.coop') : t('lv.medals', { n: Pr.eraMedals(S.era), total: 3 * DF.LEVELS.length })}</p>
       <div class="row seg">${DF.DIFFS.map((d) => `<button class="${S.diff === d ? 'primary' : ''}" data-act="setDiff" data-d="${d}">${t('diff.' + d)}</button>`).join('')}</div>
-      <p class="sub diff">${t('diff.desc.' + S.diff)}</p>
+      <p class="sub diff">${t('diff.desc.' + S.diff, { n: DF.DIFF[S.diff].lives + (coop ? DF.COOP_LIVES : 0) })}</p>
       <div class="lv">${buttons}</div>
       <div class="lv-extra">
-        <button data-act="training"><b>${t('tr.name')}</b><small>${t(Pr.trained() || done ? 'tr.desc' : 'tr.start')}</small></button>
+        ${coop ? '' : `<button data-act="training"><b>${t('tr.name')}</b><small>${t(Pr.trained() || done ? 'tr.desc' : 'tr.start')}</small></button>`}
         <button data-act="survival"><b>${t('sv.name')}</b><small>${sv.wave ? t('sv.best', { n: sv.wave, s: sv.score }) : t('sv.desc')}</small></button>
       </div>
       <div class="btns"><button class="ghost" data-act="back">${t('btn.back')}</button></div>`);
@@ -250,11 +255,11 @@
     setBackground(S.era, lv.theme, S.level);
     const rot = DF.Input.ctrl === 'rot';
     const tip = DF.levelTip(S.level, rot);
-    const best = Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
+    const coop = coopOn(), best = coop ? 0 : Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
     // vedlejší cíle za bonus a wingman
     const goals = [lv.scout && 'scout', lv.home && 'base', lv.airship && 'front'].filter(Boolean);
     const extra = goals.map((k) => t('brief.bonus', { n: DF.GOAL_BONUS }) + t('brief.goal.' + k, { era: S.era }));
-    if (lv.wing) extra.push(t('brief.wing'));
+    if (coop) extra.push(t('brief.coop')); else if (lv.wing) extra.push(t('brief.wing'));
     ui(`<div class="brief">
         <div class="brief-lv">${t('brief.mission', { n: S.level + 1, total: DF.LEVELS.length, era: DF.eraName(S.era) })}</div>
         <h2 class="brief-name">${DF.levelName(S.level)}</h2>
@@ -263,10 +268,10 @@
         <h3>${t('brief.tip')}</h3>
         <p class="brief-tip">${tip}</p>
         ${extra.length ? `<p class="brief-tip brief-extra">${extra.join('<br>')}</p>` : ''}
-        <p class="brief-medals">${medalDots(Pr.medals(S.era, S.level))} ${t('brief.medals', { time: mmss(need.time), acc: Math.round(need.acc * 100) })}</p>
+        ${coop ? '' : `<p class="brief-medals">${medalDots(Pr.medals(S.era, S.level))} ${t('brief.medals', { time: mmss(need.time), acc: Math.round(need.acc * 100) })}</p>`}
         ${best ? `<p class="sub">${t('brief.best', { n: best })} · ${t('diff.' + S.diff)}</p>` : ''}
       </div>
-      <div class="btns"><button class="primary" data-act="launch">${t('brief.launch')}</button><button class="ghost" data-act="levels">${t('btn.back')}</button></div>`, { cls: 'dark' });
+      <div class="btns"><button class="primary" data-act="launch">${t(S.mode === 'online' ? (S.code ? 'on.start' : 'on.create') : 'brief.launch')}</button><button class="ghost" data-act="levels">${t('btn.back')}</button></div>`, { cls: 'dark' });
   }
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -278,6 +283,7 @@
 
   function onlineHostLobby() {
     ui(`<h2>${t('on.room')}</h2>
+      <p class="sub"><b>${DF.eraName(S.era)} · ${roomGame()}</b></p>
       <p class="sub">${t('on.giveCode')}</p>
       <div class="code">${S.code || '····'}</div>
       <p class="sub">${t('on.howJoin', { host: location.host })}</p>
@@ -331,13 +337,13 @@
         hist.push(() => pickPlane(0, null));
         levelSelect();
       } else if (S.mode === 'local') {
-        if (S.pickSlot === 0) { hist.push(() => pickPlane(0, null)); pickPlane(1, 1 - PLANES[tp].side); }
-        else { hist.push(() => pickPlane(1, 1 - PLANES[S.types[0]].side)); targetSelect(); }
+        if (S.pickSlot === 0) { hist.push(() => pickPlane(0, null)); pickPlane(1, mateSide()); }
+        else { hist.push(() => pickPlane(1, mateSide())); if (S.coop) levelSelect(); else targetSelect(); }
       } else if (S.mode === 'online') {
         if (S.role === 'guest') {
           S.guestType = tp; DF.Net.relay({ k: 'ready', type: tp, paint: S.paints[0] });
           ui(`<h2>${t('on.ready')}</h2><p class="sub">${t('on.waitHost')}</p><p>${PLANES[d.type].name}</p><div class="btns"><button class="ghost" data-act="leaveOnline">${t('on.leave')}</button></div>`);
-        } else { hist.push(() => pickPlane(0, null)); targetSelect(); }
+        } else { hist.push(() => pickPlane(0, null)); if (S.coop) levelSelect(); else targetSelect(); }
       }
     },
     paint(d) {
@@ -348,6 +354,10 @@
       pickPlane(S.pickSlot, S.pickLock);
       const b = $ui.querySelector(`[data-p="${d.p}"]`); if (b) b.focus({ preventScroll: true });
     },
+    setCoop(d) {
+      S.coop = d.c === '1'; pickEra();
+      const b = $ui.querySelector(`[data-c="${d.c}"]`); if (b) b.focus({ preventScroll: true });
+    },
     setDiff(d) {
       S.diff = DF.DIFFS.includes(d.d) ? d.d : 'normal';
       try { localStorage.setItem('df_diff', S.diff); } catch (e) { /* nic */ }
@@ -355,9 +365,9 @@
       const b = $ui.querySelector(`[data-d="${S.diff}"]`); if (b) b.focus({ preventScroll: true });
     },
     level(d) { S.level = +d.level; briefing(); },
-    launch() { startGame({ mode: 'bots', era: S.era, level: S.level, diff: S.diff, players: [player(0)] }); },
+    launch() { S.surv = false; begin(); },
     training() { startGame({ mode: 'bots', training: true, era: S.era, diff: S.diff, players: [player(0)] }); },
-    survival() { startGame({ mode: 'bots', survival: true, era: S.era, diff: S.diff, players: [player(0)], theme: randTheme(), seed: randSeed() }); },
+    survival() { S.surv = true; begin(); },
     target(d) {
       S.target = +d.n;
       if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, players: [player(0), player(1)], theme: randTheme(), seed: randSeed() });
@@ -372,7 +382,8 @@
     quit() {
       // odchod z Přežití nebo těsně po vítězství: výsledek se nejdřív zapíše a ukáže
       const g = S.game;
-      if (S.state === 'pause' && g && (g.survival || (g.mode === 'bots' && !g.training && g.over && g.over.win))) {
+      if (S.state === 'pause' && g && g.cfg.remote) { if (g.survival && g.slots.length) Pr.setSurvival(S.era, S.diff, g.survival.wave, teamScore(g), true); }
+      else if (S.state === 'pause' && g && (g.survival || (g.mode === 'bots' && !g.training && g.over && g.over.win))) {
         if (!g.over) { g.over = { win: false, wave: g.survival.wave }; g.overT = 0; }
         S.overShown = true; showOver(g); return;
       }
@@ -380,12 +391,22 @@
     retry() { if (S.mode === 'online') { if (S.role === 'host') hostStart(); return; } startGame(S.game.cfg); },
     next() { S.level++; S.state = 'menu'; S.game = null; briefing(); },
     first() { S.level = 0; S.state = 'menu'; S.game = null; briefing(); },
-    levels() { levelSelect(); S.state = 'menu'; setBackground(S.era, 'day'); },
+    levels() {
+      if (S.mode === 'online') { hist.length = 0; hist.push(onlineHostLobby); } // letoun už se měnit nedá, spoluhráč má vybráno
+      S.state = 'menu'; S.game = null; levelSelect(); setBackground(S.era, 'day');
+    },
   };
 
+  // spustit zvolenou misi; online hostitel k ní nejdřív vytvoří místnost
+  const begin = () => { if (S.mode !== 'online') startGame(missionCfg(S.surv)); else if (S.code) hostStart(); else createRoom(); };
   const randSeed = () => Math.floor(Math.random() * 1e6);
   // čí zbarvení se vybírá: hráč 2 u společné klávesnice má vlastní, jinak vždy to moje
   const paintSlot = () => (S.mode === 'local' && S.pickSlot === 1 ? 1 : 0);
+  const coopOn = () => S.mode !== 'bots' && S.coop;
+  // strana druhého hráče: spoluhráč letí za tu mou, soupeř za opačnou
+  const mateSide = () => (S.coop ? PLANES[S.types[0]].side : 1 - PLANES[S.types[0]].side);
+  const missionCfg = (survival) => Object.assign({ mode: 'bots', era: S.era, diff: S.diff, players: coopOn() ? [player(0), player(1)] : [player(0)] },
+    survival ? { survival: true, theme: randTheme(), seed: randSeed() } : { level: S.level });
   const player = (slot) => ({ type: S.types[slot], paint: S.paints[slot] });
   const randTheme = () => ['day', 'dawn', 'fog', 'overcast', 'sunset', 'dusk'][Math.floor(Math.random() * 6)];
 
@@ -405,7 +426,7 @@
     DF.Net.on('peer', (m) => {
       if (S.role !== 'host') { if (m.closed) peerGone(t('on.hostLeft')); return; }
       S.peer = m.joined; if (!m.joined) S.guestType = null;
-      if (m.joined) DF.Net.relay({ k: 'cfg', era: S.era, hostType: S.types[0], target: S.target, theme: null });
+      if (m.joined) DF.Net.relay(roomInfo());
       if (S.state === 'menu') onlineHostLobby();
       else if (!m.joined) peerGone(t('on.peerLeft'));
     });
@@ -449,23 +470,33 @@
   function cleanCfg(c) {
     if (!c || typeof c !== 'object' || ![1, 2, 3].includes(c.era) || !Array.isArray(c.players) || c.players.length !== 2) return null;
     if (!c.players.every((p) => p && okType(p.type, c.era))) return null;
-    if (![3, 5, 10].includes(c.target)) return null;
-    return { mode: 'versus', era: c.era, target: c.target, players: c.players.map((p) => ({ type: p.type, paint: okPaint(p.paint) })),
+    const same = PLANES[c.players[0].type].side === PLANES[c.players[1].type].side;
+    const base = { era: c.era, players: c.players.map((p) => ({ type: p.type, paint: okPaint(p.paint) })),
       theme: typeof c.theme === 'string' && Object.prototype.hasOwnProperty.call(DF.THEMES, c.theme) ? c.theme : 'day', seed: num(c.seed, 0, 1e9) };
+    if (c.mode === 'bots') {
+      if (!same || !DF.DIFFS.includes(c.diff)) return null;
+      if (c.survival) return Object.assign(base, { mode: 'bots', survival: true, diff: c.diff });
+      return okLevel(c.level) ? Object.assign(base, { mode: 'bots', level: c.level, diff: c.diff }) : null;
+    }
+    return !same && [3, 5, 10].includes(c.target) ? Object.assign(base, { mode: 'versus', target: c.target }) : null;
   }
+  const okLevel = (v) => Number.isInteger(v) && v >= 0 && v < DF.LEVELS.length;
+  // co hostitel nabízí: souboj, nebo mise ve dvou
+  const roomInfo = () => ({ k: 'cfg', era: S.era, hostType: S.types[0], target: S.target, coop: S.coop });
+  const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) : `${S.surv ? t('sv.name') : `${S.level + 1}. ${DF.levelName(S.level)}`} · ${t('diff.' + S.diff)}`);
 
   function onRelay(d) {
     if (!d || typeof d !== 'object') return;
     if (d.k === 'cfg' && S.role === 'guest') { // host poslal nastavení
-      if (![1, 2, 3].includes(d.era) || !okType(d.hostType, d.era) || ![3, 5, 10].includes(d.target)) return;
-      S.era = d.era; S.target = d.target; S.mode = 'online';
-      S.hostType = d.hostType;
+      if (![1, 2, 3].includes(d.era) || !okType(d.hostType, d.era)) return;
+      S.era = d.era; S.mode = 'online'; S.coop = !!d.coop;
+      S.types[0] = d.hostType;
       setBackground(S.era, 'day');
       S.pickSlot = 1;
       hist.length = 0; hist.push(() => acts.leaveOnline());
-      pickPlane(1, 1 - PLANES[d.hostType].side);
+      pickPlane(1, mateSide());
     } else if (d.k === 'ready' && S.role === 'host') {
-      if (!okType(d.type, S.era) || PLANES[d.type].side === PLANES[S.types[0]].side) return;
+      if (!okType(d.type, S.era) || PLANES[d.type].side !== mateSide()) return;
       S.guestType = d.type; S.guestPaint = okPaint(d.paint);
       if (S.state === 'menu') onlineHostLobby();
     } else if (d.k === 'start' && S.role === 'guest') {
@@ -484,7 +515,10 @@
   }
 
   function hostStart() {
-    const cfg = { mode: 'versus', era: S.era, target: S.target, players: [player(0), { type: S.guestType, paint: S.guestPaint }], theme: randTheme(), online: true, seed: randSeed() };
+    if (!S.peer || !S.guestType) { onlineHostLobby(); return; }
+    const players = [player(0), { type: S.guestType, paint: S.guestPaint }];
+    const cfg = S.coop ? Object.assign(missionCfg(S.surv), { players, online: true })
+      : { mode: 'versus', era: S.era, target: S.target, players, theme: randTheme(), online: true, seed: randSeed() };
     DF.Net.relay({ k: 'start', cfg });
     startGame(cfg, 0);
   }
@@ -492,13 +526,15 @@
   // ------------------------------------------------------------ start hry
   function startGame(cfg, viewSlot) {
     S.game = new DF.Game(cfg);
-    S.local = cfg.mode === 'versus' && !cfg.online;
+    S.local = cfg.players.length > 1 && !cfg.online;
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
+    if (cfg.mode === 'bots') { S.level = cfg.level || 0; S.diff = cfg.diff || S.diff; }
     S.state = 'play'; S.overShown = false; S.camInit = false; S.slowT = null; S.fightT = 0;
     S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
     S.stalled = false;
+    R.setViews(1);
     R.setScene(cfg.era, S.game.themeName);
     S.remoteInT = S.lastSnap = performance.now(); // až po přípravě scény, jinak by hra začala hláškou o výpadku
     R.clearFx(); DF.Hud.clear();
@@ -527,6 +563,7 @@
       if (S.slowT > 0) { S.slowT -= real; dt *= 0.28; }
     }
     if (S.state === 'menu' || !g) {
+      R.setViews(1);
       updateDemo(dt);
       R.updateFx(demo, dt);
       R.draw(demo, []);
@@ -567,7 +604,7 @@
           S.pending = {};
         }
         // bez snapshotu déle než 1,5 s: neextrapolovat donekonečna, ukázat výpadek
-        const stale = nowMs - S.lastSnap > 1500;
+        const stale = !g.over && nowMs - S.lastSnap > 1500; // po konci mise hostitel vybírá další a nic neposílá
         setStalled(stale);
         if (!stale) { g.extrapolate(dt); g.t += dt; }
       } else {
@@ -600,7 +637,7 @@
 
     // kamera
     updateCamera(g, dt);
-    R.draw(g, S.viewSlots);
+    if (R.views() > 1) for (const i of S.viewSlots) { R.useView(i); R.draw(g, [i]); } else R.draw(g, S.viewSlots);
     DF.Hud.draw(R.ctx(), g, { local: S.local, viewSlots: S.viewSlots });
 
     // motor
@@ -636,58 +673,86 @@
     $hint.textContent = v ? t('on.stalled') : '';
   }
 
-  const camState = { tx: 0, ty: -400, lx: 0, ly: 0 }; // lx/ly = vyhlazený výhled k nejbližšímu nepříteli
-  function updateCamera(g, dt) {
-    const { w, h } = R.size();
-    const base = R.baseZoom();
-    let tx = camState.tx, ty = camState.ty, zoom = base;
-    if (S.local) {
-      const a = g.humanPlane(0), b = g.humanPlane(1);
-      if (a && b && a.st !== 'gone' && b.st !== 'gone') {
-        const ddx = DF.dx(a.x, b.x), ddy = b.y - a.y;
-        // souboj se vejde do plochy pod horními ukazateli
-        const hudH = DF.Hud.topHeight() * 0.8;
-        zoom = DF.clamp(Math.min((w * 0.72) / (Math.abs(ddx) + 360), ((h - hudH) * 0.8) / (Math.abs(ddy) + 300)), 0.32, base);
-        tx = a.x + ddx / 2; ty = (a.y + b.y) / 2 - hudH / 2 / zoom;
-      } else {
-        const p = a && a.st !== 'gone' ? a : b;
-        if (p) { tx = p.x; ty = p.y - 30; }
-      }
-    } else {
-      const p = g.humanPlane(S.viewSlots[0]);
-      if (p && p.st !== 'gone') {
-        const sp = PLANES[p.type];
-        zoom = base * (1.04 - 0.16 * Math.min(1, p.v / sp.vmax)) * (sp.cls === 'bomber' ? 0.85 : 1) * (sp.jet ? 0.8 : 1);
-        // nejbližší nepřítel: posunout k němu výhled a mírně oddálit, aby se vešel do obrazu
-        const foe = nearestFoe(g, p, 1500);
-        let wx = 0, wy = 0;
-        if (foe) {
-          const near = DF.clamp((1500 - foe.d) / 500, 0, 1);
-          wx = DF.clamp(foe.dx * 0.32, -w * 0.17 / zoom, w * 0.17 / zoom) * near;
-          wy = DF.clamp(foe.dy * 0.36, -h * 0.17 / zoom, h * 0.17 / zoom) * near;
-          const fit = Math.min((w * 0.62) / (Math.abs(foe.dx) + 160), (h * 0.56) / (Math.abs(foe.dy) + 160));
-          zoom = DF.clamp(fit, zoom * (1 - 0.24 * near), zoom);
-        }
-        const ls = 1 - Math.pow(0.12, dt);
-        camState.lx += (wx - camState.lx) * ls; camState.ly += (wy - camState.ly) * ls;
-        tx = p.x + p.vx * 0.42 + camState.lx; ty = p.y + p.vy * 0.25 - 40 + camState.ly;
-        // zem držet v záběru (orientace), dokud tím letoun nevytlačíme k ukazatelům nahoře;
-        // je-li nepřítel nad námi, má přednost výhled vzhůru
-        const up = DF.clamp(-camState.ly * zoom / (h * 0.12), 0, 1);
-        const groundTy = DF.terrain(p.x) - (h * 0.32) / zoom;
-        const maxLow = p.y + (h * (0.15 - 0.15 * up)) / zoom;
-        ty = Math.max(ty, Math.min(groundTy, maxLow));
-      }
-    }
-    // země nesmí zmizet z obrazu
-    ty = Math.min(ty, 100 - h / (2 * zoom));
-    camState.tx = tx; camState.ty = ty;
-    if (!S.camInit) { camState.lx = camState.ly = 0; R.snapCamera(tx, ty, zoom); S.camInit = !!g.humanPlane(S.viewSlots[0]); } // online klient čeká na první snapshot
+  // stav kamery každého pohledu: poslední cíl a vyhlazený výhled k nejbližšímu nepříteli (lx/ly)
+  const camStates = [0, 1].map(() => ({ tx: 0, ty: -400, lx: 0, ly: 0 }));
+  function placeCam(g, st, tx, ty, zoom, dt) {
+    ty = Math.min(ty, 100 - R.viewRect().h / (2 * zoom)); // země nesmí zmizet z obrazu
+    st.tx = tx; st.ty = ty;
+    if (!S.camInit) { st.lx = st.ly = 0; R.snapCamera(tx, ty, zoom); S.camInit = g.slots.length > 0 && !!g.humanPlane(S.viewSlots[0]); } // online klient čeká na první snapshot
     else R.setCamera(tx, ty, zoom, dt);
-    if (!S.local) { // vlastní letoun nikdy pod ukazateli
-      const p = g.humanPlane(S.viewSlots[0]);
-      if (p && p.st === 'fly') R.keepInView(p.y, DF.Hud.topHeight() + 30, h - 50);
+  }
+
+  // kamera za letounem jednoho hráče; top = výška ukazatelů nad ním v px
+  function followCam(g, slot, st, top, dt) {
+    const { w, h } = R.viewRect(), base = R.baseZoom();
+    let tx = st.tx, ty = st.ty, zoom = base;
+    const p = g.humanPlane(slot);
+    if (p && p.st !== 'gone') {
+      const sp = PLANES[p.type];
+      zoom = base * (1.04 - 0.16 * Math.min(1, p.v / sp.vmax)) * (sp.cls === 'bomber' ? 0.85 : 1) * (sp.jet ? 0.8 : 1);
+      // nejbližší nepřítel: posunout k němu výhled a mírně oddálit, aby se vešel do obrazu
+      const foe = nearestFoe(g, p, 1500);
+      let wx = 0, wy = 0;
+      if (foe) {
+        const near = DF.clamp((1500 - foe.d) / 500, 0, 1);
+        wx = DF.clamp(foe.dx * 0.32, -w * 0.17 / zoom, w * 0.17 / zoom) * near;
+        wy = DF.clamp(foe.dy * 0.36, -h * 0.17 / zoom, h * 0.17 / zoom) * near;
+        const fit = Math.min((w * 0.62) / (Math.abs(foe.dx) + 160), (h * 0.56) / (Math.abs(foe.dy) + 160));
+        zoom = DF.clamp(fit, zoom * (1 - 0.24 * near), zoom);
+      }
+      const ls = 1 - Math.pow(0.12, dt);
+      st.lx += (wx - st.lx) * ls; st.ly += (wy - st.ly) * ls;
+      tx = p.x + p.vx * 0.42 + st.lx; ty = p.y + p.vy * 0.25 - 40 + st.ly;
+      // zem držet v záběru (orientace), dokud tím letoun nevytlačíme k ukazatelům nahoře;
+      // je-li nepřítel nad námi, má přednost výhled vzhůru
+      const up = DF.clamp(-st.ly * zoom / (h * 0.12), 0, 1);
+      const groundTy = DF.terrain(p.x) - (h * 0.32) / zoom;
+      const maxLow = p.y + (h * (0.15 - 0.15 * up)) / zoom;
+      ty = Math.max(ty, Math.min(groundTy, maxLow));
     }
+    placeCam(g, st, tx, ty, zoom, dt);
+    if (p && p.st === 'fly') R.keepInView(p.y, top + 30, h - 50); // vlastní letoun nikdy pod ukazateli
+  }
+
+  // společný obraz dvou hráčů: { pair: přiblížení, při kterém se vejdou oba, x, y, zoom }
+  function pairView(g, a, b) {
+    const { w, h } = R.size(), hud = DF.Hud.fullTop() * 0.8, ex = DF.dx(a.x, b.x);
+    let l = Math.min(0, ex), r = Math.max(0, ex), t = Math.min(a.y, b.y), d = Math.max(a.y, b.y);
+    // boj se vejde do plochy pod horními ukazateli
+    const fit = (l, r, t, d) => Math.min((w * 0.72) / (r - l + 360), ((h - hud) * 0.8) / (d - t + 300));
+    const pair = fit(l, r, t, d);
+    if (g.coop) { // přibrat i nejbližší nepřátele, dokud kvůli nim obraz není menší než po rozdělení
+      const mx = DF.wrapX(a.x + ex / 2), my = (a.y + b.y) / 2, min = Math.min(pair, R.baseZoom(h / 2));
+      const foes = g.planes.filter((q) => q.st === 'fly' && q.side !== a.side && !g.inCloud(q)).map((q) => ({ x: DF.dx(mx, q.x), y: q.y - my }));
+      foes.sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y));
+      for (const q of foes) {
+        const near = DF.clamp((1500 - Math.hypot(q.x, q.y)) / 500, 0, 1), x = ex / 2 + q.x * near, y = my + q.y * near;
+        const nl = Math.min(l, x), nr = Math.max(r, x), nt = Math.min(t, y), nd = Math.max(d, y);
+        if (!near || fit(nl, nr, nt, nd) < min) break;
+        l = nl; r = nr; t = nt; d = nd;
+      }
+    }
+    const zoom = DF.clamp(fit(l, r, t, d), 0.32, R.baseZoom(h));
+    return { pair, zoom, x: a.x + (l + r) / 2, y: (t + d) / 2 - hud / 2 / zoom };
+  }
+
+  // Dva hráči u jedné obrazovky mají společný obraz, dokud letí blízko sebe; když se vzdálí, dostane každý svou polovinu.
+  function updateCamera(g, dt) {
+    const top = DF.Hud.topHeight;
+    const out = g.slots.findIndex((q) => q.out); // kdo už nemá letoun, sleduje spoluhráče
+    if (!S.local) { R.setViews(1); const me = S.viewSlots[0]; followCam(g, out === me ? 1 - me : me, camStates[0], top(), dt); return; }
+    const a = g.humanPlane(0), b = g.humanPlane(1), on = (p) => p && p.st !== 'gone';
+    const v = on(a) && on(b) ? pairView(g, a, b) : null;
+    let split = R.views() > 1;
+    if (out >= 0) split = false;
+    else if (v) split = v.pair < R.baseZoom(R.size().h / 2) * (split ? 1 : 0.86); // během čekání na nový letoun se obraz nemění
+    if (split && R.views() === 1) Object.assign(camStates[1], camStates[0]);
+    R.setViews(split ? 2 : 1);
+    if (split) {
+      const init = S.camInit;
+      for (const i of [0, 1]) { S.camInit = init; R.useView(i); followCam(g, i, camStates[i], top(i), dt); }
+    } else if (v) { camStates[0].lx = camStates[0].ly = 0; placeCam(g, camStates[0], v.x, v.y, v.zoom, dt); }
+    else followCam(g, out >= 0 ? 1 - out : on(a) || !on(b) ? 0 : 1, camStates[0], top(), dt);
   }
 
   // nejbližší letící nepřítel do vzdálenosti max: { p, d, dx, dy } | null
@@ -721,6 +786,7 @@
     return `<p class="promo">${t('rank.up', { rank: t('rank.' + now) })}${paints.map((id) => `<br>${t('rank.paint', { paint: t('paint.' + id) })}`).join('')}</p>`;
   }
 
+  const teamScore = (g) => g.slots.reduce((n, sl) => n + (sl.score || 0), 0);
   function showOver(g) {
     S.state = 'over';
     const online = !!g.cfg.online;
@@ -731,22 +797,23 @@
       html = `<div class="big win">${t('tr.done')}</div><p class="sub">${t('tr.doneSub')}</p>
         <div class="btns">${Pr.done(S.era) ? '' : `<button class="primary" data-act="first">${t('tr.first')}</button>`}<button data-act="levels">${t('over.levels')}</button><button data-act="retry">${t('tr.again')}</button><button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     } else if (g.mode === 'bots') {
-      const rank0 = Pr.rank().i, score = g.slots[0].score || 0;
+      const rank0 = Pr.rank().i, score = teamScore(g);
       const scoreLine = (prev) => `<p class="score-line">${t('over.score', { n: score })}${score > prev && prev ? t('over.newBest') : prev ? t('over.best', { n: prev }) : ''}</p>`;
       let head, sub, btns, body;
       if (g.survival) {
-        const wave = g.over.wave, old = Pr.setSurvival(S.era, S.diff, wave, score), reach = Pr.WAVES.find((w) => w > wave);
+        const wave = g.over.wave, old = Pr.setSurvival(S.era, S.diff, wave, score, g.coop), reach = g.coop ? 0 : Pr.WAVES.find((w) => w > wave);
         head = `<div class="big lose">${t('sv.name')}</div>`;
         sub = `<p class="sub">${t('sv.over', { n: wave })}${old.wave && wave > old.wave ? t('over.newBest') : ''}${reach ? `<br>${t('sv.reach', { n: reach })}` : ''}</p>`;
         body = scoreLine(old.score);
         btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>`;
       } else {
-        const last = S.level >= DF.LEVELS.length - 1, prev = Pr.best(S.era, S.level, S.diff);
-        if (score > prev) Pr.setBest(S.era, S.level, S.diff, score);
+        // rekordy a medaile patří sólovým letům, postup v kampani se počítá i ve dvou
+        const last = S.level >= DF.LEVELS.length - 1, prev = g.coop ? 0 : Pr.best(S.era, S.level, S.diff);
+        if (score > prev && !g.coop) Pr.setBest(S.era, S.level, S.diff, score);
         body = scoreLine(prev);
         if (g.over.win) {
-          Pr.setDone(S.era, S.level + 1);
-          const lost = g.over.lost || [], had = Pr.medals(S.era, S.level), list = lost.includes('scout') ? [] : Pr.judge(g); // jediný cíl unikl: bez medailí
+          if (S.level <= Pr.done(S.era)) Pr.setDone(S.era, S.level + 1); // host online hry mohl letět misi, kterou ještě nemá odemčenou
+          const lost = g.over.lost || [], had = Pr.medals(S.era, S.level), list = g.coop || lost.includes('scout') ? [] : Pr.judge(g); // jediný cíl unikl: bez medailí
           const fresh = Pr.award(S.era, S.level, list.reduce((m, q, i) => m | (q.ok ? 1 << i : 0), 0));
           // vedlejší cíle: získaný bonus a co se nepovedlo
           const vars = { target: DF.targetName('airship', S.era) };
@@ -761,8 +828,9 @@
           btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>`;
         }
       }
+      if (g.coop) body += `<p class="sub">${g.slots.map((sl, i) => t('over.mate', { who: t('hud.p' + (i + 1)), n: sl.score || 0, k: sl.kills || 0 })).join('<br>')}</p>`;
       html = `${head}${sub}${body}${rankUp(rank0)}
-        <div class="btns">${btns}<button data-act="levels">${t('over.levels')}</button><button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
+        <div class="btns">${online && S.role === 'guest' ? `<p>${t('over.waitNext')}</p>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     } else {
       const w = g.over.winner;
       const a = g.slots[0].kills, b = g.slots[1].kills;
@@ -792,7 +860,8 @@
       const era = +(q.get('era') || 1);
       S.era = era;
       const type = q.get('plane') || DF.PLAYER_CHOICES[era][0][0];
-      if (q.get('auto') === 'bots') { S.mode = 'bots'; S.types[0] = type; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame({ mode: 'bots', era, level: S.level, diff: S.diff, players: [{ type }] }); }
+      if (q.get('auto') === 'coop') { S.mode = 'local'; S.coop = true; S.types = [type, q.get('plane2') || type]; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame(missionCfg(q.get('level') == null)); }
+      else if (q.get('auto') === 'bots') { S.mode = 'bots'; S.types[0] = type; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame({ mode: 'bots', era, level: S.level, diff: S.diff, players: [{ type }] }); }
       else { S.mode = 'local'; startGame({ mode: 'versus', era, target: 3, players: [{ type }, { type: q.get('plane2') || DF.PLAYER_CHOICES[era][1][0] }], theme: q.get('theme') || 'day' }); }
       return;
     }

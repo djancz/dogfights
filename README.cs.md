@@ -38,6 +38,8 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 **Menu** se dá ovládat i bez myši: šipky / d-pad / levá páčka přesouvají výběr, Enter, mezerník nebo A potvrdí, B vrací zpět, Start zvolí zvýrazněnou hlavní volbu.
 
 ## Herní prvky
+- **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
+  U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, bomby, esa, v moderní éře rakety a světlice). Spouští se z výběru levelu.
 - **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru levelu, ukládá se nejlepší vlna i skóre.
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing.

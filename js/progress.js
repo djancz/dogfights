@@ -14,7 +14,8 @@
 
   const done = (era) => DF.clamp(Math.floor(+get('df_prog_' + era)) || 0, 0, DF.LEVELS.length);
   const medals = (era, lv) => (+get('df_medals_' + era)[lv] || 0) & 7;
-  const survival = (era, diff) => { const [w, s] = get('df_surv_' + era + sfx(diff)).split('|'); return { wave: +w || 0, score: +s || 0 }; };
+  const survKey = (era, diff, coop) => 'df_surv_' + era + sfx(diff) + (coop ? '_duo' : ''); // ve dvou má Přežití vlastní rekord
+  const survival = (era, diff, coop) => { const [w, s] = get(survKey(era, diff, coop)).split('|'); return { wave: +w || 0, score: +s || 0 }; };
   const bits = (m) => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
   const eraMedals = (era) => DF.LEVELS.reduce((n, l, i) => n + bits(medals(era, i)), 0);
   const points = () => ERAS.reduce((sum, era) => {
@@ -31,9 +32,9 @@
     setBest(era, lv, diff, v) { set(`df_best_${era}_${lv}${sfx(diff)}`, v); },
     survival,
     // uloží lepší vlnu a skóre, vrací předchozí rekord
-    setSurvival(era, diff, wave, score) {
-      const old = survival(era, diff);
-      set('df_surv_' + era + sfx(diff), Math.max(old.wave, wave) + '|' + Math.max(old.score, score));
+    setSurvival(era, diff, wave, score, coop) {
+      const old = survival(era, diff, coop);
+      set(survKey(era, diff, coop), Math.max(old.wave, wave) + '|' + Math.max(old.score, score));
       return old;
     },
     medals, eraMedals,
