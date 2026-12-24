@@ -29,7 +29,7 @@ V menu *Ovládání* lze přepnout na klasické **pilotní** (W zvedá nos z poh
 | Světlice (moderní) | C | C | ; |
 | Přídavné spalování (držet) | Z | Z | Num 0 / AltGr |
 
-Esc = pauza, M = zvuk. Jazyk (angličtina / čeština) se přepíná v hlavním menu nebo v menu *Ovládání*.
+Esc = pauza, M = zvuk, N = hudba (vypínače jsou i v pauze a v menu *Ovládání*). Jazyk (angličtina / čeština) se přepíná v hlavním menu nebo v menu *Ovládání*.
 
 **Gamepad:** levá páčka nahoru/dolů otáčí (nahoru = proti směru hodinek; v pilotním režimu náklon, LB převrátit) · RT/LT plyn · A střelba · X bomba ·
 B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza.
@@ -40,6 +40,13 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 ## Herní prvky
 - **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak a pozemní základny. Žlutá šipka **CÍL** ukazuje směr.
+- **Vlny a obtížnost:** nepřátelé přilétají ve vlnách a na hráče útočí naráz nejvýš dva (na lehkou jen jeden), ostatní krouží opodál.
+  Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů i počet letounů; rekordy se vedou pro každou zvlášť.
+- **Bonusové cíle:** průzkumník po chvíli prchá, bombardéry shazují pumy na naše letiště, vzducholoď letí k frontě. Kdo tomu
+  zabrání, dostane za každý cíl 1000 bodů. Neúspěch stojí jen bonus, mise pokračuje.
+- **Wingman:** od 4. mise letí s vámi spojenec, který jde hlavně po tom, kdo útočí na vás. Za jeho sestřely máte polovinu bodů.
+- **Mraky:** v hustých mracích vás nevidí stíhači, děla ani zaměřovače raket a nejste na radaru. Pro nepřítele platí totéž.
+- **Boti** mají různé styly, esa používají stejné manévry jako vy a těžce poškozený bot se odpoutá.
 - **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
   (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.
 - **Poškození:** poškozený letoun hůř zatáčí, kouří a táhne k zemi; těžce poškozený hoří.
@@ -55,6 +62,9 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 ## Grafika
 Vše je kreslené procedurálně, bez obrázků: malované pásy hor (šum, osvětlení svahů, sníh, lesy, opar) se generují
 při startu levelu (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní levely mají sníh a sněžení.
+Každá mise má vlastní terén s poli, lesy, silnicí a řekami. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
+výbuchy osvětlují okolí a po bojích zůstávají krátery a sloupy kouře. Na letadlech je vidět poškození.
+Hudba i zvuky se skládají za běhu (`js/audio.js`), hudba přitvrdí, když je nepřítel blízko.
 
 Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *Dogfight 2*); veškerá grafika, texty
 a kód jsou vlastní.

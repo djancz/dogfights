@@ -42,7 +42,8 @@
       'ctl.flare': 'Flares (modern)',
       'ctl.ab': 'Afterburner',
       'ctl.hold': '(hold)',
-      'ctl.pause': 'Pause / sound',
+      'ctl.pause': 'Pause / sound / music',
+      'snd.sound': 'Sound', 'snd.music': 'Music', 'snd.on': 'on', 'snd.off': 'off',
       'ctl.or': 'or',
       'ctl.rshift': 'right {k}',
       'key.space': 'Space',
@@ -52,6 +53,7 @@
       'ctl.notes': '<b>Aces:</b> loop = a full loop · turnabout = half a loop and flying the other way · smoke screen = enemies cannot see you through it · roll = dodge bullets for a moment.<br>' +
         'A damaged plane turns worse and sinks towards the ground. A streak of kills without being hit raises the score multiplier (up to ×5); every 5000 points earns an extra life.<br>' +
         'A missile only homes in on a locked target – keep the enemy in your sights until the frame turns red. Flares and a hard turn beat a missile.<br>' +
+        'Inside a cloud neither fighters nor guns can see you and missiles cannot lock on – the same goes for the enemy.<br>' +
         'At low speed the plane loses lift – add throttle and point the nose down. The world wraps around past the horizon.',
 
       // éra
@@ -124,6 +126,26 @@
       'tip.bombRot': 'Shift, Ctrl or E', 'tip.bombPilot': 'E or Ctrl',
       'net.err.connect': 'Could not connect to the server.',
       'on.stalled': 'Connection interrupted – waiting for the other player…',
+
+      // obtížnost, vedlejší cíle, hlášky
+      'diff.easy': 'Easy', 'diff.normal': 'Normal', 'diff.hard': 'Hard',
+      'diff.desc.easy': 'One attacker at a time, 6 planes, weaker hits.',
+      'diff.desc.normal': 'At most two attackers at a time, 4 planes.',
+      'diff.desc.hard': 'Sharper and tougher enemies, 3 planes, harder hits.',
+      'brief.bonus': 'Bonus {n} points: ',
+      'brief.goal.scout': 'shoot the scout down before it gets away.',
+      'brief.goal.base': 'keep our airfield standing under the bomber raid.',
+      'brief.goal.front': (v) => `stop the ${v.era === 3 ? 'AWACS' : 'airship'} before it reaches the front.`,
+      'brief.wing': 'A wingman is flying with you.',
+      'goal.scout.eta': 'Scout leaves in {s} s', 'goal.scout.run': 'The scout is getting away – catch it!',
+      'goal.base.eta': 'Bomber over our base in {s} s · base {p}%', 'goal.base.ok': 'Our base {p}%',
+      'goal.front.eta': '{target} reaches the front in {s} s',
+      'goal.won.scout': 'Scout shot down – bonus secured', 'goal.won.base': 'Base defended – bonus secured', 'goal.won.front': '{target} stopped – bonus secured',
+      'goal.lost.scout': 'The scout got away – bonus lost', 'goal.lost.base': 'Our base was destroyed – bonus lost', 'goal.lost.front': '{target} reached the front – bonus lost',
+      'msg.wave': (v) => `Next wave: ${v.n} enemy plane${v.n === 1 ? '' : 's'}`,
+      'msg.wingDown': 'Your wingman was shot down',
+      'over.bonus': 'Bonus <b>+{n}</b>',
+      'hud.home': 'BASE', 'hud.wing': 'WINGMAN', 'hud.hidden': 'hidden in the cloud',
 
       // pauza a konec hry
       'pause.title': 'Paused',
@@ -253,7 +275,8 @@
       'ctl.flare': 'Světlice (moderní)',
       'ctl.ab': 'Přídavné spalování',
       'ctl.hold': '(držet)',
-      'ctl.pause': 'Pauza / zvuk',
+      'ctl.pause': 'Pauza / zvuk / hudba',
+      'snd.sound': 'Zvuk', 'snd.music': 'Hudba', 'snd.on': 'zap.', 'snd.off': 'vyp.',
       'ctl.or': 'nebo',
       'ctl.rshift': '{k} vpravo',
       'key.space': 'Mezerník',
@@ -263,6 +286,7 @@
       'ctl.notes': '<b>Esa:</b> přemet = smyčka · obrat = půl smyčky a let opačným směrem · kouřová clona = nepřátelé vás za ní nevidí · výkrut = chvíli uhýbáte střelám.<br>' +
         'Poškozený letoun hůř zatáčí a táhne k zemi. Série sestřelů bez zásahu zvyšuje násobič skóre (až ×5), každých 5000 bodů život navíc.<br>' +
         'Raketa se navede jen na zamčený cíl – držte nepřítele v zaměřovači, dokud rámeček nezčervená. Na raketu platí světlice a prudká zatáčka.<br>' +
+        'V mraku vás nevidí stíhači ani děla a rakety vás nezaměří – totéž platí pro nepřítele.<br>' +
         'Při nízké rychlosti letoun ztratí vztlak – přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.',
 
       'era.title': 'Vyberte éru',
@@ -330,6 +354,25 @@
       'tip.bombRot': 'Shift, Ctrl nebo E', 'tip.bombPilot': 'E nebo Ctrl',
       'net.err.connect': 'Spojení se serverem se nezdařilo.',
       'on.stalled': 'Spojení přerušeno – čekám na druhého hráče…',
+
+      'diff.easy': 'Lehká', 'diff.normal': 'Normální', 'diff.hard': 'Těžká',
+      'diff.desc.easy': 'Útočí jen jeden nepřítel naráz, 6 letounů, slabší zásahy.',
+      'diff.desc.normal': 'Naráz útočí nejvýš dva nepřátelé, 4 letouny.',
+      'diff.desc.hard': 'Přesnější a odolnější nepřátelé, 3 letouny, silnější zásahy.',
+      'brief.bonus': 'Bonus {n} bodů: ',
+      'brief.goal.scout': 'sestřelte průzkumníka, než uletí.',
+      'brief.goal.base': 'ubraňte naše letiště před náletem.',
+      'brief.goal.front': (v) => `zastavte ${v.era === 3 ? 'AWACS' : 'vzducholoď'}, než doletí k frontě.`,
+      'brief.wing': 'Letí s vámi wingman.',
+      'goal.scout.eta': 'Průzkumník odletí za {s} s', 'goal.scout.run': 'Průzkumník prchá – dožeňte ho!',
+      'goal.base.eta': 'Bombardér nad naší základnou za {s} s · základna {p} %', 'goal.base.ok': 'Naše základna {p} %',
+      'goal.front.eta': '{target} u fronty za {s} s',
+      'goal.won.scout': 'Průzkumník sestřelen – bonus zajištěn', 'goal.won.base': 'Základna ubráněna – bonus zajištěn', 'goal.won.front': (v) => `${v.era === 3 ? 'AWACS sestřelen' : 'Vzducholoď sestřelena'} – bonus zajištěn`,
+      'goal.lost.scout': 'Průzkumník unikl – bonus propadl', 'goal.lost.base': 'Naše základna je zničená – bonus propadl', 'goal.lost.front': '{target} u fronty – bonus propadl',
+      'msg.wave': (v) => `Další vlna: ${v.n} ${csPl(v.n, 'nepřátelský letoun', 'nepřátelské letouny', 'nepřátelských letounů')}`,
+      'msg.wingDown': 'Wingman byl sestřelen',
+      'over.bonus': 'Bonus <b>+{n}</b>',
+      'hud.home': 'ZÁKLADNA', 'hud.wing': 'WINGMAN', 'hud.hidden': 'skrytý v mraku',
 
       'pause.title': 'Pauza',
       'pause.online': 'Hra online běží dál.',

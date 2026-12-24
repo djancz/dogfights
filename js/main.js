@@ -11,7 +11,7 @@
   const S = {
     state: 'menu', // menu | play | pause | over
     mode: null, // bots | local | online
-    era: 1, level: 0, target: 5,
+    era: 1, level: 0, target: 5, diff: 'normal',
     types: [null, null], // zvolená letadla pro sloty
     role: null, // online: host | guest
     code: '', peer: false, guestType: null,
@@ -24,6 +24,8 @@
   const t = DF.t;
   const prog = (era) => { try { return +localStorage.getItem('df_prog_' + era) || 0; } catch (e) { return 0; } };
   const setProg = (era, n) => { try { localStorage.setItem('df_prog_' + era, String(n)); } catch (e) { /* nic */ } };
+
+  try { const v = localStorage.getItem('df_diff'); if (DF.DIFFS.includes(v)) S.diff = v; } catch (e) { /* nic */ }
 
   // ------------------------------------------------------------ menu pozadí (demo scéna)
   const demo = { planes: [], turrets: [], bullets: [], bombs: [], slots: [], events: [], t: 0 };
@@ -45,7 +47,8 @@
     }
     R.setCamera(DF.wrapX(1600 + demo.t * 150 + 300), -330, R.baseZoom() * 1.05, dt);
   }
-  function setBackground(era, theme) {
+  function setBackground(era, theme, level) {
+    if (level == null) DF.setTerrain(0); else DF.levelTerrain(level, 3000); // u briefingu už krajina dané mise
     R.setScene(era, theme);
     initDemo(era);
     R.snapCamera(1900, -330, R.baseZoom() * 1.05);
@@ -132,6 +135,11 @@
   const langSeg = (then) => `<div class="row seg lang">${['en', 'cs'].map((l) =>
     `<button class="${DF.lang === l ? 'primary' : ''}" data-act="setLang" data-l="${l}" data-then="${then}">${t('lang.' + l)}</button>`).join('')}</div>`;
 
+  // vypínače zvuku a hudby; data-then = obrazovka k překreslení
+  const sndSeg = (then) => `<div class="row seg snd">
+    <button data-act="setSnd" data-w="sound" data-then="${then}">${t('snd.sound')}: ${t(DF.Audio.isMuted() ? 'snd.off' : 'snd.on')}</button>
+    <button data-act="setSnd" data-w="music" data-then="${then}">${t('snd.music')}: ${t(DF.Audio.musicOn() ? 'snd.on' : 'snd.off')}</button></div>`;
+
   // ------------------------------------------------------------ obrazovky
   function mainMenu() {
     S.state = 'menu'; S.game = null;
@@ -174,10 +182,11 @@
         <tr><td>${t('ctl.missile')}</td><td>${k('R')}</td><td>${k('R')}</td><td>${k("'")}</td></tr>
         <tr><td>${t('ctl.flare')}</td><td>${k('C')}</td><td>${k('C')}</td><td>${k(';')}</td></tr>
         <tr><td>${t('ctl.ab')}</td><td>${k('Z')} ${t('ctl.hold')}</td><td>${k('Z')}</td><td>${k('Num 0')} / ${k('AltGr')}</td></tr>
-        <tr><td>${t('ctl.pause')}</td><td colspan="3">${k('Esc')} / ${k('M')}</td></tr>
+        <tr><td>${t('ctl.pause')}</td><td colspan="3">${k('Esc')} / ${k('M')} / ${k('N')}</td></tr>
       </table>
       <p class="sub">${t('ctl.pad', { stick: t(rot ? 'ctl.padRot' : 'ctl.padPilot') })}</p>
       <p class="sub">${t('ctl.notes')}</p>
+      ${sndSeg('controls')}
       ${langSeg('controls')}
       <div class="btns"><button data-act="mainMenu">${t('btn.back')}</button></div>`);
   }
@@ -212,6 +221,8 @@
       return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" data-act="level" data-level="${i}"><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${'★'.repeat(Math.ceil((i + 1) / 2))}</small></button>`;
     }).join('');
     ui(`<h2>${t('lv.title')}</h2><p class="sub">${DF.eraName(S.era)} · ${PLANES[S.types[0]].name} · ${t('lv.done', { n: Math.min(done, 10) })}</p>
+      <div class="row seg">${DF.DIFFS.map((d) => `<button class="${S.diff === d ? 'primary' : ''}" data-act="setDiff" data-d="${d}">${t('diff.' + d)}</button>`).join('')}</div>
+      <p class="sub diff">${t('diff.desc.' + S.diff)}</p>
       <div class="lv">${buttons}</div>
       <div class="btns"><button class="ghost" data-act="back">${t('btn.back')}</button></div>`);
   }
@@ -219,10 +230,14 @@
   // briefing mise před startem levelu
   function briefing() {
     const lv = DF.LEVELS[S.level];
-    setBackground(S.era, lv.theme);
+    setBackground(S.era, lv.theme, S.level);
     const rot = DF.Input.ctrl === 'rot';
     const tip = DF.levelTip(S.level, rot);
     const best = bestScore(S.era, S.level);
+    // vedlejší cíle za bonus a wingman
+    const goals = [lv.scout && 'scout', lv.home && 'base', lv.airship && 'front'].filter(Boolean);
+    const extra = goals.map((k) => t('brief.bonus', { n: DF.GOAL_BONUS }) + t('brief.goal.' + k, { era: S.era }));
+    if (lv.wing) extra.push(t('brief.wing'));
     ui(`<div class="brief">
         <div class="brief-lv">${t('brief.mission', { n: S.level + 1, total: DF.LEVELS.length, era: DF.eraName(S.era) })}</div>
         <h2 class="brief-name">${DF.levelName(S.level)}</h2>
@@ -230,12 +245,15 @@
         <hr>
         <h3>${t('brief.tip')}</h3>
         <p class="brief-tip">${tip}</p>
-        ${best ? `<p class="sub">${t('brief.best', { n: best })}</p>` : ''}
+        ${extra.length ? `<p class="brief-tip brief-extra">${extra.join('<br>')}</p>` : ''}
+        ${best ? `<p class="sub">${t('brief.best', { n: best })} · ${t('diff.' + S.diff)}</p>` : ''}
       </div>
       <div class="btns"><button class="primary" data-act="launch">${t('brief.launch')}</button><button class="ghost" data-act="levels">${t('btn.back')}</button></div>`, { cls: 'dark' });
   }
-  const bestScore = (era, lv) => { try { return +localStorage.getItem(`df_best_${era}_${lv}`) || 0; } catch (e) { return 0; } };
-  const setBest = (era, lv, v) => { try { localStorage.setItem(`df_best_${era}_${lv}`, String(v)); } catch (e) { /* nic */ } };
+  // rekordy se vedou zvlášť pro každou obtížnost (normální pod původním klíčem)
+  const bestKey = (era, lv) => `df_best_${era}_${lv}${S.diff === 'normal' ? '' : '_' + S.diff}`;
+  const bestScore = (era, lv) => { try { return +localStorage.getItem(bestKey(era, lv)) || 0; } catch (e) { return 0; } };
+  const setBest = (era, lv, v) => { try { localStorage.setItem(bestKey(era, lv), String(v)); } catch (e) { /* nic */ } };
 
   function targetSelect() {
     ui(`<h2>${t('tgt.title')}</h2><p class="sub">${t('tgt.sub')}</p>
@@ -273,6 +291,11 @@
     mainMenu() { leaveOnlineQuiet(); hist.length = 0; mainMenu(); },
     controls() { controls(); },
     setCtrl(d) { DF.Input.setCtrl(d.m); controls(); },
+    setSnd(d) {
+      if (d.w === 'music') DF.Audio.toggleMusic(); else DF.Audio.toggleMute();
+      if (d.then === 'pause') pauseMenu(); else controls();
+      const b = $ui.querySelector(`[data-w="${d.w}"]`); if (b) b.focus({ preventScroll: true });
+    },
     setLang(d) { DF.setLang(d.l); if (d.then === 'controls') controls(); else mainMenu(); },
     back() { const f = hist.pop(); if (f) f(); else mainMenu(); },
     pickEra(d) {
@@ -302,11 +325,17 @@
         } else { hist.push(() => pickPlane(0, null)); targetSelect(); }
       }
     },
+    setDiff(d) {
+      S.diff = DF.DIFFS.includes(d.d) ? d.d : 'normal';
+      try { localStorage.setItem('df_diff', S.diff); } catch (e) { /* nic */ }
+      levelSelect();
+      const b = $ui.querySelector(`[data-d="${S.diff}"]`); if (b) b.focus({ preventScroll: true });
+    },
     level(d) { S.level = +d.level; briefing(); },
-    launch() { startGame({ mode: 'bots', era: S.era, level: S.level, players: [{ type: S.types[0] }] }); },
+    launch() { startGame({ mode: 'bots', era: S.era, level: S.level, diff: S.diff, players: [{ type: S.types[0] }] }); },
     target(d) {
       S.target = +d.n;
-      if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, players: [{ type: S.types[0] }, { type: S.types[1] }], theme: randTheme() });
+      if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, players: [{ type: S.types[0] }, { type: S.types[1] }], theme: randTheme(), seed: Math.floor(Math.random() * 1e6) });
       else createRoom();
     },
     onlineHost() { S.role = 'host'; S.mode = 'online'; hist.push(onlineMenu); pickEra(); },
@@ -317,7 +346,7 @@
     resume() { S.state = 'play'; clearUi(); },
     quit() { leaveOnlineQuiet(); hist.length = 0; mainMenu(); },
     retry() { if (S.mode === 'online') { if (S.role === 'host') hostStart(); return; } startGame(S.game.cfg); },
-    next() { S.level++; S.state = 'menu'; S.game = null; setBackground(S.era, DF.LEVELS[S.level].theme); briefing(); },
+    next() { S.level++; S.state = 'menu'; S.game = null; briefing(); },
     levels() { levelSelect(); S.state = 'menu'; setBackground(S.era, 'day'); },
   };
 
@@ -429,11 +458,11 @@
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
-    S.state = 'play'; S.overShown = false; S.camInit = false;
+    S.state = 'play'; S.overShown = false; S.camInit = false; S.slowT = null; S.fightT = 0;
     S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
     S.remoteInT = S.lastSnap = performance.now(); S.stalled = false;
     R.setScene(cfg.era, S.game.themeName);
-    R.clearFx();
+    R.clearFx(); DF.Hud.clear();
     DF.Input.clearEdges();
     clearUi();
     const jet = PLANES[cfg.players[0].type].jet;
@@ -452,12 +481,20 @@
     let dt = (now - last) / 1000; last = now;
     dt = Math.min(dt, 0.1);
     const g = S.game;
+    // vítězství proti botům: okamžik posledního sestřelu na chvíli zpomalit
+    const real = dt;
+    if (g && g.mode === 'bots' && g.over && g.over.win && S.state === 'play') {
+      if (S.slowT == null) S.slowT = 1.3;
+      if (S.slowT > 0) { S.slowT -= real; dt *= 0.28; }
+    }
     if (S.state === 'menu' || !g) {
       updateDemo(dt);
       R.updateFx(demo, dt);
       R.draw(demo, []);
       DF.Audio.engine(false, 0, 0, S.era);
       DF.Audio.cockpit(null);
+      DF.Audio.foeEngine(null, S.era);
+      DF.Audio.music('menu', S.era);
       menuPad();
       DF.Input.clearEdges(); DF.Input.pausePressed();
       return;
@@ -466,7 +503,7 @@
     if (DF.Input.pausePressed()) {
       if (S.state === 'play') {
         S.state = 'pause';
-        ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>`, { noFocus: true });
+        pauseMenu();
       } else if (S.state === 'pause') { S.state = 'play'; clearUi(); }
     }
     // akce mohla spustit novou hru (odveta) nebo vrátit do menu – starou hru už nezpracovávat
@@ -520,7 +557,7 @@
 
     // efekty a zvuk
     R.consumeEvents(g, S.viewSlots);
-    if (!paused) R.updateFx(g, dt);
+    if (!paused) { R.updateFx(g, dt); R.whizz(g, S.viewSlots); }
 
     // kamera
     updateCamera(g, dt);
@@ -530,6 +567,11 @@
     // motor
     const me = g.humanPlane(S.viewSlots[0]);
     if (me && me.st === 'fly' && !paused) DF.Audio.engine(true, me.v, me.thr, g.era, me.ab); else DF.Audio.engine(false, 0, 0, g.era);
+    // motor nejbližšího nepřítele a hudba podle toho, jestli se bojuje
+    const foe = me && me.st === 'fly' && !paused && !S.local ? nearestFoe(g, me, 1300) : null;
+    DF.Audio.foeEngine(foe && foe.d < 900 ? { d: foe.d, p: foe.dx / 500, v: foe.p.v, closing: -((foe.p.vx - me.vx) * foe.dx + (foe.p.vy - me.vy) * foe.dy) / Math.max(1, foe.d) } : null, g.era);
+    if (foe || (me && me.warn) || S.local) S.fightT = nowMs;
+    DF.Audio.music(paused ? null : g.over ? 'menu' : nowMs - (S.fightT || 0) < 5000 ? 'fight' : 'calm', g.era);
     // kokpitové tóny: varování před raketou, zamykání cíle
     let ck = null;
     if (!paused && !g.over) {
@@ -555,7 +597,7 @@
     $hint.textContent = v ? t('on.stalled') : '';
   }
 
-  const camState = { tx: 0, ty: -400 };
+  const camState = { tx: 0, ty: -400, lx: 0, ly: 0 }; // lx/ly = vyhlazený výhled k nejbližšímu nepříteli
   function updateCamera(g, dt) {
     const { w, h } = R.size();
     const base = R.baseZoom();
@@ -564,8 +606,10 @@
       const a = g.humanPlane(0), b = g.humanPlane(1);
       if (a && b && a.st !== 'gone' && b.st !== 'gone') {
         const ddx = DF.dx(a.x, b.x), ddy = b.y - a.y;
-        tx = a.x + ddx / 2; ty = (a.y + b.y) / 2 - 30;
-        zoom = DF.clamp(Math.min((w * 0.72) / (Math.abs(ddx) + 360), (h * 0.7) / (Math.abs(ddy) + 300)), 0.32, base);
+        // souboj se vejde do plochy pod horními ukazateli
+        const hudH = DF.Hud.topHeight() * 0.8;
+        zoom = DF.clamp(Math.min((w * 0.72) / (Math.abs(ddx) + 360), ((h - hudH) * 0.8) / (Math.abs(ddy) + 300)), 0.32, base);
+        tx = a.x + ddx / 2; ty = (a.y + b.y) / 2 - hudH / 2 / zoom;
       } else {
         const p = a && a.st !== 'gone' ? a : b;
         if (p) { tx = p.x; ty = p.y - 30; }
@@ -573,20 +617,53 @@
     } else {
       const p = g.humanPlane(S.viewSlots[0]);
       if (p && p.st !== 'gone') {
-        tx = p.x + p.vx * 0.45; ty = p.y + p.vy * 0.25 - 40;
         const sp = PLANES[p.type];
         zoom = base * (1.04 - 0.16 * Math.min(1, p.v / sp.vmax)) * (sp.cls === 'bomber' ? 0.85 : 1) * (sp.jet ? 0.8 : 1);
-        // zem držet v záběru (orientace), dokud tím letoun nevytlačíme k hornímu okraji
+        // nejbližší nepřítel: posunout k němu výhled a mírně oddálit, aby se vešel do obrazu
+        const foe = nearestFoe(g, p, 1500);
+        let wx = 0, wy = 0;
+        if (foe) {
+          const near = DF.clamp((1500 - foe.d) / 500, 0, 1);
+          wx = DF.clamp(foe.dx * 0.32, -w * 0.17 / zoom, w * 0.17 / zoom) * near;
+          wy = DF.clamp(foe.dy * 0.36, -h * 0.17 / zoom, h * 0.17 / zoom) * near;
+          const fit = Math.min((w * 0.62) / (Math.abs(foe.dx) + 160), (h * 0.56) / (Math.abs(foe.dy) + 160));
+          zoom = DF.clamp(fit, zoom * (1 - 0.24 * near), zoom);
+        }
+        const ls = 1 - Math.pow(0.12, dt);
+        camState.lx += (wx - camState.lx) * ls; camState.ly += (wy - camState.ly) * ls;
+        tx = p.x + p.vx * 0.42 + camState.lx; ty = p.y + p.vy * 0.25 - 40 + camState.ly;
+        // zem držet v záběru (orientace), dokud tím letoun nevytlačíme k ukazatelům nahoře;
+        // je-li nepřítel nad námi, má přednost výhled vzhůru
+        const up = DF.clamp(-camState.ly * zoom / (h * 0.12), 0, 1);
         const groundTy = DF.terrain(p.x) - (h * 0.32) / zoom;
-        const maxLow = p.y + (h * 0.3) / zoom;
+        const maxLow = p.y + (h * (0.15 - 0.15 * up)) / zoom;
         ty = Math.max(ty, Math.min(groundTy, maxLow));
       }
     }
     // země nesmí zmizet z obrazu
     ty = Math.min(ty, 100 - h / (2 * zoom));
     camState.tx = tx; camState.ty = ty;
-    if (!S.camInit) { R.snapCamera(tx, ty, zoom); S.camInit = true; }
+    if (!S.camInit) { camState.lx = camState.ly = 0; R.snapCamera(tx, ty, zoom); S.camInit = true; }
     else R.setCamera(tx, ty, zoom, dt);
+    if (!S.local) { // vlastní letoun nikdy pod ukazateli
+      const p = g.humanPlane(S.viewSlots[0]);
+      if (p && p.st === 'fly') R.keepInView(p.y, DF.Hud.topHeight() + 30, h - 50);
+    }
+  }
+
+  // nejbližší letící nepřítel do vzdálenosti max: { p, d, dx, dy } | null
+  function nearestFoe(g, me, max) {
+    let best = null, bd = max;
+    for (const q of g.planes) {
+      if (q.st !== 'fly' || q.side === me.side) continue;
+      const ex = DF.dx(me.x, q.x), ey = q.y - me.y, d = Math.hypot(ex, ey);
+      if (d < bd) { bd = d; best = { p: q, d, dx: ex, dy: ey }; }
+    }
+    return best;
+  }
+
+  function pauseMenu() {
+    ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>${sndSeg('pause')}`, { noFocus: true });
   }
 
   function showOver(g) {
@@ -600,9 +677,12 @@
       const prevBest = bestScore(S.era, S.level);
       if (score > prevBest) setBest(S.era, S.level, score);
       const scoreLine = `<p class="score-line">${t('over.score', { n: score })}${score > prevBest && prevBest ? t('over.newBest') : prevBest ? t('over.best', { n: prevBest }) : ''}</p>`;
+      // vedlejší cíle: získaný bonus a co se nepovedlo
+      const vars = { target: DF.targetName('airship', S.era) };
+      const bonusLine = g.over.win ? (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + (g.over.lost || []).map((k) => `<p class="sub">${t('goal.lost.' + k, vars)}</p>`).join('') : '';
       if (g.over.win) {
         setProg(S.era, Math.max(prog(S.era), S.level + 1));
-        html = `<div class="big win">${t(last ? 'over.victory' : 'over.done')}</div><p class="sub">${t(last ? 'over.allDone' : 'over.targets')}</p>${scoreLine}
+        html = `<div class="big win">${t(last ? 'over.victory' : 'over.done')}</div><p class="sub">${t(last ? 'over.allDone' : (g.over.lost || []).includes('scout') ? 'goal.lost.scout' : 'over.targets')}</p>${(g.over.lost || []).includes('scout') ? '' : bonusLine}${scoreLine}
         <div class="btns">${last ? '' : `<button class="primary" data-act="next">${t('over.next')}</button>`}<button data-act="retry">${t('over.again')}</button><button data-act="levels">${t('over.levels')}</button><button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
       } else {
         html = `<div class="big lose">${t('over.lost')}</div><p class="sub">${t('over.noPlanes')}</p>${scoreLine}
@@ -622,7 +702,13 @@
     ui(html, { cls: '', noFocus: true });
   }
 
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !(e.target && e.target.tagName === 'INPUT')) DF.Audio.toggleMute(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || (e.target && e.target.tagName === 'INPUT')) return;
+    if (e.code === 'KeyM') DF.Audio.toggleMute(); else if (e.code === 'KeyN') DF.Audio.toggleMusic(); else return;
+    // otevřená obrazovka s vypínači ukáže nový stav
+    const b = $ui.querySelector('[data-act="setSnd"]');
+    if (b) { if (b.dataset.then === 'pause') pauseMenu(); else controls(); }
+  });
 
   // ------------------------------------------------------------ automatický start pro testy: ?auto=bots&era=1&level=0&plane=camel
   function boot() {
@@ -631,7 +717,7 @@
       const era = +(q.get('era') || 1);
       S.era = era;
       const type = q.get('plane') || DF.PLAYER_CHOICES[era][0][0];
-      if (q.get('auto') === 'bots') { S.mode = 'bots'; S.types[0] = type; S.level = +(q.get('level') || 0); startGame({ mode: 'bots', era, level: S.level, players: [{ type }] }); }
+      if (q.get('auto') === 'bots') { S.mode = 'bots'; S.types[0] = type; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame({ mode: 'bots', era, level: S.level, diff: S.diff, players: [{ type }] }); }
       else { S.mode = 'local'; startGame({ mode: 'versus', era, target: 3, players: [{ type }, { type: q.get('plane2') || DF.PLAYER_CHOICES[era][1][0] }], theme: q.get('theme') || 'day' }); }
       return;
     }

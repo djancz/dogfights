@@ -57,6 +57,7 @@
     const TP = Math.max(4, Math.round(cw / 10)), SP = Math.max(4, Math.round(cw / 5)); // celé periody = bez švu
     const tex = makeFbm(o.seed + 7, TP, 4);
     const streak = makeFbm(o.seed + 13, SP, 3);
+    const WP = Math.max(4, Math.round(cw / 40)), wind = makeFbm(o.seed + 19, WP, 1); // křivolakost hřebenů (jedna oktáva stačí)
     // profily hřebenů
     const Hs = [], Ss = [];
     for (let k = 0; k < K; k++) {
@@ -98,9 +99,13 @@
         }
         if (k < 0) continue;
         if (cover < 1) for (let q = k - 1; q >= 0; q--) if (v - (base - Hs[q][u]) >= 1) { cover = 1; break; } // hrana před zadním hřebenem
-        const H = Hs[k], slope = Ss[k][u];
+        const H = Hs[k];
         const top = base - H[u];
         const d = v - top; // hloubka pod hřebenem
+        // rozhraní světla a stínu pod štítem sbíhá po svahu křivolace, ne svislým řezem
+        const wob = (wind((u / cw) * WP, v / 40 + k * 3) - 0.5) * Math.min(d, 45) * 0.9 + Math.min(d, 70) * (k % 2 ? 0.3 : -0.3);
+        const su0 = (((u + wob) % cw) + cw) % cw, ui = Math.floor(su0), uf = su0 - ui;
+        const slope = Ss[k][ui] * (1 - uf) + Ss[k][(ui + 1) % cw] * uf;
         const kk = K > 1 ? k / (K - 1) : 1;
         const above = base - v;
         const rel = clamp(above / Math.max(1, amp), -1, 1);
@@ -198,43 +203,113 @@
   function D_set(D, i, v) { v = clamp(v, 0, 255); D[i] = D[i + 1] = D[i + 2] = v; D[i + 3] = 255; }
 
   // ------------------------------------------------------------ mraky: objemové, nasvícené shora, stín dole
-  function makeCloud(seed, dark) {
+  // cols = [stín, tělo, nasvícený okraj] jako 'r,g,b'; full = plný oválný mrak, ve kterém se dá schovat
+  function makeCloud(seed, cols, full) {
     const cv = document.createElement('canvas');
     cv.width = 480; cv.height = 200;
     const g = cv.getContext('2d');
     const r = DF.rng(seed);
     const puffs = [];
-    const n = 12 + Math.floor(r() * 7);
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1);
-      const px = 70 + t * 340 + (r() - 0.5) * 34;
-      const bump = Math.sin(t * Math.PI);
-      const pr = 24 + bump * 32 + r() * 16;
-      const py = 140 - bump * (28 + r() * 26) - pr * 0.25 + (r() - 0.5) * 10;
-      puffs.push([px, Math.min(py, 150 - pr * 0.55), pr]);
-    }
-    const base = dark ? ['rgba(92,100,110,0.95)', 'rgba(70,78,88,0)'] : ['rgba(176,190,208,0.95)', 'rgba(150,166,186,0)'];
-    const mid = dark ? ['rgba(130,138,146,0.95)', 'rgba(110,118,126,0)'] : ['rgba(226,233,240,0.96)', 'rgba(205,216,228,0)'];
-    const top = dark ? ['rgba(178,184,190,0.85)', 'rgba(150,158,166,0)'] : ['rgba(255,255,255,0.95)', 'rgba(255,255,255,0)'];
-    const pass = (cols, ox, oy, k) => {
-      for (const [px, py, pr] of puffs) {
-        const R = pr * k;
-        const gr = g.createRadialGradient(px + ox, py + oy, R * 0.15, px + ox, py + oy, R);
-        gr.addColorStop(0, cols[0]); gr.addColorStop(0.62, cols[0]); gr.addColorStop(1, cols[1]);
-        g.fillStyle = gr; g.beginPath(); g.arc(px + ox, py + oy, R, 0, TAU); g.fill();
+    // chomáč se vždy vejde do bitmapy, jinak by měl mrak rovně uříznutý okraj
+    const add = (x, y, R) => puffs.push([clamp(x, R + 6, 474 - R), clamp(y, R + 16, 182 - R), R]);
+    if (full) {
+      for (let i = 0; i < 9; i++) add(90 + i * 37 + (r() - 0.5) * 14, 116 + (r() - 0.5) * 10, 40 + 12 * Math.sin((i / 8) * Math.PI) + r() * 6);
+      for (let i = 0; i < 20; i++) { const t = r() * Math.PI * 2, q = 0.62 + r() * 0.3; add(240 + Math.cos(t) * 176 * q, 108 + Math.sin(t) * 58 * q, 20 + r() * 20); }
+    } else {
+      const n = 13 + Math.floor(r() * 6);
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1), bump = Math.sin(t * Math.PI), R = 20 + bump * 26 + r() * 14;
+        add(66 + t * 348 + (r() - 0.5) * 30, 140 - bump * (20 + r() * 30) - R * 0.25, R);
+        if (bump > 0.5 && r() < 0.6) add(66 + t * 348 + (r() - 0.5) * 50, 132, R * 0.8); // vyplnit spodek
       }
-    };
-    pass(base, 0, 10, 1.0);   // stinná spodní část
-    pass(mid, -2, 0, 0.9);    // tělo
-    pass(top, -7, -10, 0.62); // nasvícené vršky
-    // plochá spodní hrana
-    g.globalCompositeOperation = 'destination-out';
-    const fade = g.createLinearGradient(0, 150, 0, 185);
-    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
-    g.fillStyle = fade; g.fillRect(0, 150, 480, 50);
-    g.globalCompositeOperation = 'source-over';
+    }
+    // hustota = splynutí chomáčů + šum; z ní průhlednost okraje i plastické nasvícení zleva shora
+    const W0 = 480, H0 = 200, f = makeFbm(seed + 5, 12, 4), f2 = makeFbm(seed + 9, 22, 2), D = new Float32Array(W0 * H0);
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      let m = 0;
+      for (const [px, py, R] of puffs) { const ex = x - px, ey = y - py, q = 1 - (ex * ex + ey * ey) / (R * R * 1.5); if (q > 0) m += q * q; }
+      if (m <= 0) continue;
+      const edge = Math.min(1, x / 24, (W0 - 1 - x) / 24, y / 16, (H0 - 1 - y) / 16); // k okraji bitmapy vždy do ztracena
+      D[y * W0 + x] = (1 - Math.exp(-m * 1.7) + (f(x / 40, y / 27) - 0.5) * 1.05 - 0.16) * edge;
+    }
+    const c0 = cols.map((c) => c.split(',').map(Number));
+    const im = g.createImageData(W0, H0);
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const i = y * W0 + x, d = D[i];
+      if (d <= 0) continue;
+      const at = (ox, oy) => D[clamp(y + oy, 0, H0 - 1) * W0 + clamp(x + ox, 0, W0 - 1)];
+      const slope = (at(4, 0) - at(-4, 0)) * 0.5 + (at(0, 5) - at(0, -5)); // >0 = svah ke světlu
+      const l = clamp(0.6 + slope * 1.25 - (y - 96) / 135 + (f2(x / 22, y / 18 + 7) - 0.5) * 0.35, 0, 1);
+      const c = l < 0.5 ? mixc(c0[0], c0[1], l * 2) : mixc(c0[1], c0[2], (l - 0.5) * 2);
+      const a = clamp(d / 0.3, 0, 1);
+      im.data[i * 4] = c[0]; im.data[i * 4 + 1] = c[1]; im.data[i * 4 + 2] = c[2]; im.data[i * 4 + 3] = 250 * a * a * (3 - 2 * a);
+    }
+    g.putImageData(im, 0, 0);
     return cv;
   }
 
-  DF.Paint = { makeRange, makeGroundTile, makeCloud, mixc, rgb };
+  // řasy vysoko na obloze
+  function makeCirrus(seed, col) {
+    const cv = document.createElement('canvas'); cv.width = 640; cv.height = 160;
+    const g = cv.getContext('2d'), r = DF.rng(seed);
+    g.lineCap = 'round';
+    for (let i = 0; i < 46; i++) {
+      const x = 60 + r() * 420, y = 30 + r() * 90, len = 60 + r() * 150, bend = 10 + r() * 26;
+      const gr = g.createLinearGradient(x, 0, x + len, 0);
+      gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.3, `rgba(${col},${0.05 + r() * 0.12})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.strokeStyle = gr; g.lineWidth = 2 + r() * 9;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len * 0.6, y - 2, x + len, y - bend); g.stroke();
+    }
+    return cv;
+  }
+
+  // sluneční paprsky: klíny různé šířky, ke kraji se ztrácejí
+  function makeRays(seed, col) {
+    const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const g = cv.getContext('2d'), r = DF.rng(seed);
+    g.translate(N / 2, N / 2);
+    for (let a = 0; a < TAU;) {
+      const w = 0.05 + r() * 0.16, al = 0.12 + r() * 0.5;
+      const gr = g.createRadialGradient(0, 0, 14, 0, 0, N / 2 * (0.6 + r() * 0.4));
+      gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, N / 2, a, a + w); g.fill();
+      a += w + 0.05 + r() * 0.2;
+    }
+    return cv;
+  }
+
+  // měkká záře (výbuchy, světla) jako bitmapa
+  function makeGlow(c0, c1) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, `rgba(${c0},1)`); gr.addColorStop(0.25, `rgba(${c0},0.55)`); gr.addColorStop(0.6, `rgba(${c1},0.16)`); gr.addColorStop(1, `rgba(${c1},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    return cv;
+  }
+
+  // strom jako bitmapa 96×128 (pata uprostřed dole): 'leaf' | 'conifer' | 'bush'
+  function makeTree(seed, kind, col, snowy) {
+    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 128;
+    const g = cv.getContext('2d'), r = DF.rng(seed), c = rgb(col);
+    const tone = (k) => `rgb(${clamp(c[0] * k, 0, 255) | 0},${clamp(c[1] * k, 0, 255) | 0},${clamp(c[2] * k, 0, 255) | 0})`;
+    if (kind !== 'bush') { g.fillStyle = '#43342a'; g.fillRect(45, 84, 6, 44); }
+    if (kind === 'conifer') {
+      for (let i = 0; i < 5; i++) {
+        const y = 112 - i * 21, w = 34 - i * 5.6, h = 34;
+        g.fillStyle = tone(0.68 + i * 0.03); g.beginPath(); g.moveTo(48, y - h); g.lineTo(48 + w, y); g.lineTo(48 - w, y); g.fill();
+        g.fillStyle = tone(1.05 + i * 0.05); g.beginPath(); g.moveTo(48, y - h); g.lineTo(44, y - 3); g.lineTo(48 - w, y); g.fill();
+        if (snowy) { g.fillStyle = 'rgba(244,248,252,0.9)'; g.beginPath(); g.moveTo(48, y - h); g.lineTo(48 + w * 0.55, y - h * 0.42); g.lineTo(48, y - h * 0.55); g.lineTo(48 - w * 0.75, y - h * 0.26); g.fill(); }
+      }
+    } else {
+      const cy = kind === 'bush' ? 108 : 52, ry = kind === 'bush' ? 14 : 38, rx = kind === 'bush' ? 32 : 32, n = kind === 'bush' ? 9 : 16;
+      const blobs = []; for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()); blobs.push([48 + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q, (kind === 'bush' ? 8 : 12) + r() * 6]); }
+      for (const [x, y, R] of blobs) { g.fillStyle = tone(0.62); g.beginPath(); g.arc(x + 1, y + 3, R, 0, TAU); g.fill(); }
+      for (const [x, y, R] of blobs) { g.fillStyle = tone(0.86 + (cy - y) / 130); g.beginPath(); g.arc(x, y, R * 0.88, 0, TAU); g.fill(); }
+      for (const [x, y, R] of blobs) { g.fillStyle = tone(1.18 + (cy - y) / 110); g.globalAlpha = 0.65; g.beginPath(); g.arc(x - R * 0.3, y - R * 0.35, R * 0.45, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      if (snowy) for (const [x, y, R] of blobs) if (y < cy + 4) { g.fillStyle = 'rgba(244,248,252,0.88)'; g.beginPath(); g.ellipse(x, y - R * 0.5, R * 0.8, R * 0.42, 0, 0, TAU); g.fill(); }
+    }
+    return cv;
+  }
+
+  DF.Paint = { makeRange, makeGroundTile, makeCloud, makeCirrus, makeRays, makeGlow, makeTree, mixc, rgb };
 })();

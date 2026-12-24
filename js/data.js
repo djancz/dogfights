@@ -92,36 +92,47 @@
 
   // názvy er, stran, levelů, briefingy a tipy jsou v i18n.js (DF.eraName, DF.levelName, …)
 
-  // témata oblohy
+  // témata oblohy (cover = počet mraků, ve kterých se dá schovat; cl = barvy mraků: stín, tělo, nasvícený okraj)
   DF.THEMES = {
-    day: { sky: ['#5fa2d8', '#9cc9e6', '#dcecf0'], sun: true, clouds: 14, haze: 0.35, light: 1 },
-    dawn: { sky: ['#4a5f94', '#d58f7c', '#f3cf9a'], sun: true, sunLow: true, clouds: 10, haze: 0.5, light: 0.9 },
-    fog: { sky: ['#8f9ba0', '#b4bdbf', '#cfd3d0'], clouds: 6, haze: 0.8, light: 0.85 },
-    dusk: { sky: ['#2c3a6b', '#b25a57', '#f0a45f'], sun: true, sunLow: true, clouds: 12, haze: 0.5, light: 0.7 },
-    overcast: { sky: ['#6b7479', '#8c969a', '#aeb4b4'], clouds: 26, dark: true, haze: 0.6, light: 0.75 },
-    storm: { sky: ['#2d363e', '#505b62', '#7a8486'], clouds: 30, dark: true, rain: true, haze: 0.7, light: 0.6 },
-    night: { sky: ['#050913', '#0d1830', '#1c2b4a'], stars: true, moon: true, clouds: 8, night: true, haze: 0.5, light: 0.4 },
-    sunset: { sky: ['#32265a', '#c0524e', '#f6b25c'], sun: true, sunLow: true, clouds: 14, haze: 0.5, light: 0.65 },
-    winter: { sky: ['#3f5f86', '#6f8fae', '#b9c8d4'], clouds: 12, haze: 0.45, light: 0.9, snow: true },
-    blizzard: { sky: ['#56636e', '#7d8a94', '#aab4ba'], clouds: 24, dark: true, haze: 0.65, light: 0.75, snow: true, snowfall: true },
+    day: { cl: ['142,162,190', '222,231,241', '255,255,255'], cover: 6, sky: ['#5fa2d8', '#9cc9e6', '#dcecf0'], sun: true, clouds: 14, haze: 0.35, light: 1 },
+    dawn: { cl: ['112,98,140', '226,172,158', '255,228,190'], cover: 6, sky: ['#4a5f94', '#d58f7c', '#f3cf9a'], sun: true, sunLow: true, clouds: 10, haze: 0.5, light: 0.9 },
+    fog: { cl: ['146,154,159', '194,201,204', '224,229,229'], cover: 8, sky: ['#8f9ba0', '#b4bdbf', '#cfd3d0'], clouds: 6, haze: 0.8, light: 0.85 },
+    dusk: { cl: ['66,52,100', '190,104,110', '255,192,140'], cover: 6, sky: ['#2c3a6b', '#b25a57', '#f0a45f'], sun: true, sunLow: true, clouds: 12, haze: 0.5, light: 0.7 },
+    overcast: { cl: ['88,96,106', '136,144,152', '184,190,196'], cover: 9, sky: ['#6b7479', '#8c969a', '#aeb4b4'], clouds: 26, dark: true, haze: 0.6, light: 0.75 },
+    storm: { cl: ['46,54,64', '80,90,100', '126,136,146'], cover: 10, sky: ['#2d363e', '#505b62', '#7a8486'], clouds: 30, dark: true, rain: true, haze: 0.7, light: 0.6 },
+    night: { cl: ['16,23,44', '42,55,88', '108,128,172'], cover: 6, sky: ['#050913', '#0d1830', '#1c2b4a'], stars: true, moon: true, clouds: 8, night: true, haze: 0.5, light: 0.4 },
+    sunset: { cl: ['74,46,98', '204,100,98', '255,200,132'], cover: 6, sky: ['#32265a', '#c0524e', '#f6b25c'], sun: true, sunLow: true, clouds: 14, haze: 0.5, light: 0.65 },
+    winter: { cl: ['130,147,173', '204,215,229', '248,251,255'], cover: 6, sky: ['#3f5f86', '#6f8fae', '#b9c8d4'], clouds: 12, haze: 0.45, light: 0.9, snow: true },
+    blizzard: { cl: ['104,116,129', '156,168,179', '206,214,222'], cover: 9, sky: ['#56636e', '#7d8a94', '#aab4ba'], clouds: 24, dark: true, haze: 0.65, light: 0.75, snow: true, snowfall: true },
   };
 
-  // 10 levelů podle obtížnosti. enemies: [role, počet, skill]
+  // 10 levelů podle obtížnosti. waves: vlny nepřátel, každá [[role, počet, skill], …]; další vlna přiletí,
+  // až je předchozí sestřelená nebo po čase
   // aa: protiletadlová děla, sam: raketové odpalovače (v éře 1–2 se z nich stanou další děla),
   // bases: pozemní základny, které je nutné zničit (hlavně bombami)
   // balloons / airship / train: cíle misí, které je nutné zničit
+  // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
+  // wing: spojenecký wingman. Uniklý průzkumník, zničená základna nebo vzducholoď u fronty = ztráta bonusu.
   DF.LEVELS = [
-    { theme: 'day', enemies: [['light', 1, 0.12]], aa: 0 },
-    { theme: 'winter', enemies: [['light', 2, 0.22]], aa: 0 },
-    { theme: 'fog', enemies: [['light', 2, 0.32], ['std', 1, 0.32]], aa: 0, balloons: 2 },
-    { theme: 'day', enemies: [['bomber', 1, 0.4], ['light', 2, 0.4]], aa: 0, bases: 1 },
-    { theme: 'dusk', enemies: [['std', 3, 0.5]], aa: 2, airship: 1 },
-    { theme: 'blizzard', enemies: [['std', 3, 0.55]], aa: 2, sam: 1, bases: 2 },
-    { theme: 'sunset', enemies: [['ace', 1, 0.85], ['std', 2, 0.55]], aa: 3, sam: 1, train: 1 },
-    { theme: 'storm', enemies: [['std', 3, 0.65], ['bomber', 1, 0.6]], aa: 3, sam: 1, bases: 2 },
-    { theme: 'night', enemies: [['std', 3, 0.72], ['light', 1, 0.72], ['bomber', 1, 0.7]], aa: 3, sam: 2, bases: 2, balloons: 2, train: 1 },
-    { theme: 'sunset', enemies: [['ace', 2, 0.88], ['std', 3, 0.78], ['bomber', 1, 0.8]], aa: 4, sam: 2, bases: 3, airship: 1 },
+    { theme: 'day', waves: [[['light', 1, 0.12]]], aa: 0, scout: true },
+    { theme: 'winter', waves: [[['light', 2, 0.22]]], aa: 0 },
+    { theme: 'fog', waves: [[['light', 2, 0.32]], [['std', 1, 0.32]]], aa: 0, balloons: 2 },
+    { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: true },
+    { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, wing: true },
+    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 1, 0.55]]], aa: 2, sam: 1, bases: 2, wing: true },
+    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.85]]], aa: 3, sam: 1, train: 1, wing: true },
+    { theme: 'storm', waves: [[['bomber', 1, 0.6], ['std', 1, 0.65]], [['std', 2, 0.65]]], aa: 3, sam: 1, bases: 2, home: true, wing: true },
+    { theme: 'night', waves: [[['std', 2, 0.72]], [['bomber', 1, 0.7], ['light', 1, 0.72]], [['std', 1, 0.72]]], aa: 3, sam: 2, bases: 2, balloons: 2, train: 1, home: true, wing: true },
+    { theme: 'sunset', waves: [[['std', 2, 0.78]], [['bomber', 1, 0.8], ['ace', 1, 0.88]], [['std', 1, 0.78], ['ace', 1, 0.88]]], aa: 4, sam: 2, bases: 3, airship: 1, home: true, wing: true },
   ];
+
+  // obtížnost: skill a výdrž nepřátel, kolik jich smí útočit naráz na jednoho, počet letounů a síla zásahů do hráče
+  DF.DIFFS = ['easy', 'normal', 'hard'];
+  DF.DIFF = {
+    easy: { skill: 0.7, hp: 0.85, attackers: 1, lives: 6, dmg: 0.7 },
+    normal: { skill: 1, hp: 1, attackers: 2, lives: 4, dmg: 1 },
+    hard: { skill: 1.15, hp: 1.15, attackers: 2, lives: 3, dmg: 1.25 },
+  };
   // ---------- pomocné funkce světa ----------
   const W = DF.W;
   const TAU = Math.PI * 2;
@@ -133,12 +144,6 @@
   };
   DF.wrapAngle = (a) => { a %= TAU; if (a > Math.PI) a -= TAU; else if (a < -Math.PI) a += TAU; return a; };
   DF.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  DF.terrain = (x) => { // y povrchu země
-    const k = TAU / W;
-    return -(55 + 38 * Math.sin(3 * k * x + 1.3) + 26 * Math.sin(7 * k * x + 0.4) +
-      14 * Math.sin(17 * k * x + 2.0) + 8 * Math.sin(35 * k * x));
-  };
-
   // deterministický PRNG
   DF.rng = (seed) => {
     let s = seed >>> 0 || 1;
@@ -150,4 +155,61 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
+
+  // ---------- terén ----------
+  // Výška povrchu je součet vln podle semínka mise (online stejné u obou hráčů). Leží v tabulce po 4 px,
+  // protože se na ni simulace i kreslení ptají tisíckrát za snímek.
+  const TN = 3072, TS = W / TN;
+  const table = new Float32Array(TN + 1);
+  const RIVER_H = 6; // výška hladiny nad nulou
+  const BANK = 150; // šířka břehu
+  DF.rivers = []; // { x: střed, w: šířka, ph: tvar meandru }
+  DF.terrainSeed = -1;
+  DF.terrain = (x) => { // y povrchu země
+    let u = x / TS; u -= Math.floor(u / TN) * TN;
+    const i = u | 0;
+    return table[i] + (table[i + 1] - table[i]) * (u - i);
+  };
+  // avoid: [[střed, poloměr], …] = místa, kudy řeka nesmí (základny, trať)
+  DF.setTerrain = (seed, avoid) => {
+    const r = DF.rng(seed * 131 + 17), k = TAU / W;
+    DF.terrainSeed = seed;
+    // ráz krajiny: roviny, pahorkatina, kopce
+    const [base, ...amp] = [[44, 20, 15, 9, 5], [55, 38, 26, 14, 8], [78, 52, 34, 16, 8]][seed ? Math.floor(r() * 3) : 1];
+    const n = seed ? [2 + Math.floor(r() * 3), 6 + Math.floor(r() * 4), 13 + Math.floor(r() * 7), 31 + Math.floor(r() * 8)] : [3, 7, 17, 35];
+    const ph = seed ? n.map(() => r() * TAU) : [1.3, 0.4, 2.0, 0];
+    DF.rivers = [];
+    for (let tries = 0, want = 1 + Math.floor(r() * 2); seed && tries < 40 && DF.rivers.length < want; tries++) {
+      const q = { x: r() * W, w: 230 + r() * 190, ph: r() * 6 };
+      const free = ([c, h]) => Math.abs(DF.dx(c, q.x)) > h + q.w / 2 + BANK;
+      if ((avoid || []).every(free) && DF.rivers.every((o) => free([o.x, 2200]))) DF.rivers.push(q);
+    }
+    for (let i = 0; i <= TN; i++) {
+      const x = i * TS;
+      let h = base;
+      for (let j = 0; j < 4; j++) h += amp[j] * Math.sin(n[j] * k * x + ph[j]);
+      if (seed) h = Math.max(h, 12);
+      for (const q of DF.rivers) { // údolí s plochou hladinou
+        const t = DF.clamp((Math.abs(DF.dx(q.x, x)) - q.w / 2) / BANK, 0, 1);
+        h = RIVER_H + (h - RIVER_H) * t * t * (3 - 2 * t);
+      }
+      table[i] = -h;
+    }
+  };
+  // řeka na souřadnici x (s rezervou pad) nebo null
+  DF.riverAt = (x, pad) => { for (const q of DF.rivers) if (Math.abs(DF.dx(q.x, x)) < q.w / 2 + (pad || 0)) return q; return null; };
+  // nejbližší suché místo k x
+  DF.dry = (x, pad) => {
+    const q = DF.riverAt(x, pad);
+    return q ? DF.wrapX(q.x + (DF.dx(q.x, x) < 0 ? -1 : 1) * (q.w / 2 + pad + 10)) : x;
+  };
+  // semínko a chráněná místa pro danou misi (hx = místo startu)
+  DF.levelTerrain = (level, hx) => {
+    const lv = DF.LEVELS[level], avoid = [[hx, 200]];
+    if (lv.home) avoid.push([hx - 300, 420]);
+    if (lv.train) avoid.push([hx - W * 0.3 + 950, 1250]);
+    for (let k = 0, nb = lv.bases || 0; k < nb; k++) avoid.push([hx + W / 2 + (k - (nb - 1) / 2) * 2300, 520]);
+    DF.setTerrain(level + 1, avoid);
+  };
+  DF.setTerrain(0);
 })();
