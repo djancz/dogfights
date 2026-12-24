@@ -106,6 +106,7 @@
       if (sc < bs) { bs = sc; best = el; }
     }
     if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); } // v nízkém okně panel doscroluje
+    else if (dir[1]) $ui.firstChild.scrollBy({ top: dir[1] * 110, behavior: 'smooth' }); // dál už nic není: aspoň posunout dlouhý panel (deník)
   }
   // gamepad v menu / pauze / výsledcích: d-pad a páčka posouvají fokus, A potvrdí, Start = hlavní volba, B = zpět
   // vrací true, pokud se něco aktivovalo
@@ -218,7 +219,7 @@
         <div class="aces">${DF.eraAces(e).map((id) => { const on = got.includes(id); return `<div class="ace${on ? ' on' : ''}"><canvas data-plane="${DF.rosterType(e, 1, 'ace')}" data-paint="${id}"></canvas><b>${on ? t('foe.' + id) : '?'}</b><span>${on ? t('trait.' + DF.ACES[id].trait) : t('log.unknown')}</span></div>`; }).join('')}</div></div>`;
     };
     ui(`<h2>${t('menu.logbook')}</h2><p class="sub">${t('rank.' + rk.i)} · ${t('log.points', { n: rk.pts })}</p>
-      <div class="log-sum">${rows.map(([k, v]) => `<div><b>${v}</b><span>${t('log.' + k)}</span></div>`).join('')}</div>
+      <div class="log-sum">${rows.map(([k, v]) => `<div><b>${v}</b><span>${t('log.' + k, { n: o[k] })}</span></div>`).join('')}</div>
       ${[1, 2, 3].map(era).join('')}
       <div class="btns"><button class="ghost" data-act="mainMenu">${t('btn.back')}</button></div>`, { cls: 'logbook' });
   }
@@ -286,7 +287,7 @@
     // která esa v misi přiletí
     const aces = lv.waves.flat().filter(([role]) => role === 'ace').map((q, i) => DF.eraAces(S.era)[lv.ace + i]);
     for (const id of aces) extra.push(t('brief.ace', { name: t('foe.' + id), trait: t('trait.' + DF.ACES[id].trait) }));
-    if (coop) extra.push(t('brief.coop')); else if (lv.wing) extra.push(t('brief.wing'));
+    if (coop) extra.push(t('brief.coop') + (lv.scout ? '' : ' ' + t('brief.coopMore'))); else if (lv.wing) extra.push(t('brief.wing'));
     ui(`<div class="brief">
         <div class="brief-lv">${t('brief.mission', { n: S.level + 1, total: DF.LEVELS.length, era: DF.eraName(S.era) })}</div>
         <h2 class="brief-name">${DF.levelName(S.level)}</h2>
@@ -604,7 +605,7 @@
       if (S.slowT == null) S.slowT = 1.3;
       if (S.slowT > 0) { S.slowT -= real; dt *= 0.28; }
     }
-    DF.Touch.show(!!g && S.state === 'play' && !S.local && !g.over, g && PLANES[g.cfg.players[0].type].missiles);
+    DF.Touch.show(!!g && S.state === 'play' && !g.over, g && PLANES[g.cfg.players[0].type].missiles, S.local);
     if (S.state === 'menu' || !g) {
       R.setViews(1);
       updateDemo(dt);

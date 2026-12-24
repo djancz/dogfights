@@ -46,13 +46,18 @@
 
   DF.Touch = {
     get on() { return on; },
-    // volá se každý snímek: ukázat ovládání jen během letu; jet = letoun s raketami a přídavným spalováním
-    show(playing, jet) {
+    // výška ikon es nad spodním okrajem: v úzkém okně až nad tlačítky zbraní (HUD je kreslí na stejné místo)
+    get aceBottom() { return window.innerWidth < 640 ? 200 : 6; },
+    // volá se každý snímek: ukázat ovládání jen během letu; jet = letoun s raketami a přídavným spalováním;
+    // two = dva hráči u jedné klávesnice, dotykem jde jen pauza
+    show(playing, jet, two) {
       const vis = on && playing;
+      document.body.classList.toggle('touch', vis);
       if (vis && !root) build();
       if (!root) return;
       if (!vis && root.classList.contains('on')) release();
-      root.classList.toggle('on', vis); root.classList.toggle('jet', !!jet);
+      root.classList.toggle('on', vis); root.classList.toggle('jet', !!jet); root.classList.toggle('two', !!two);
+      if (vis) root.lastChild.style.bottom = this.aceBottom + 'px';
     },
     // { aim: směr letu | null, power: plyn 0–1, fire, bomb, ab, missile, flare, ace }; jednorázové akce se čtením spotřebují
     read() {

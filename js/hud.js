@@ -312,7 +312,7 @@
     if (local) for (const s of slots) acePanel(ctx, g.humanPlane(s), s ? w - 24 - 194 : 24, y1 - (split && !lower ? 94 : 64), s ? ['N1', 'N2', 'N3', 'N4'] : ['1', '2', '3', '4']);
     else if (DF.Touch.on) { // pod prsty: dole uprostřed, 58 px na ikonu (viz #touch .t-aces)
       const s = 58 / 50 / v.hk;
-      ctx.save(); ctx.translate(w / 2 - 97 * s, h - 6 / v.hk - 47 * s - 3 * s); ctx.scale(s, s); acePanel(ctx, g.humanPlane(slots[0]), 0, 0, ['', '', '', '']); ctx.restore();
+      ctx.save(); ctx.translate(w / 2 - 97 * s, h - DF.Touch.aceBottom / v.hk - 50 * s); ctx.scale(s, s); acePanel(ctx, g.humanPlane(slots[0]), 0, 0, ['', '', '', '']); ctx.restore();
     } else acePanel(ctx, g.humanPlane(slots[0]), w - 24 - 194, 14, ['1', '2', '3', '4']);
     // vlastní letoun v mraku: nepřítel ho nevidí
     for (const s of slots) {
@@ -323,7 +323,7 @@
     for (const s of slots) {
       const sl = g.slots[s];
       if (!sl || !sl.waiting || g.over) continue;
-      if (sl.out) { text(ctx, (local ? L('hud.playerN', { n: s + 1 }) : '') + L('hud.out'), w / 2, y1 - 58, 14, '#f0c8a0', 'center'); continue; } // sleduje spoluhráče, nápis nesmí překážet
+      if (sl.out) { text(ctx, (local ? L('hud.playerN', { n: s + 1 }) : '') + L('hud.out'), w / 2, y1 - 92, 14, '#f0c8a0', 'center'); continue; } // sleduje spoluhráče, nápis nesmí překážet
       const yy = split ? y0 + (y1 - y0) * 0.55 : local ? h * 0.5 + s * 28 : h * 0.45;
       const who = local && !split ? L('hud.playerN', { n: s + 1 }) : '';
       const msg = g.mode === 'bots' && sl.lives <= 0 ? L('hud.lastDown') : L('hud.nextPlane', { s: Math.max(0, sl.respawnT).toFixed(1) });
@@ -441,7 +441,7 @@
       if (me) for (const p of g.planes) if (p.ace && p.st === 'fly') { const d = Math.hypot(dx(me.x, p.x), p.y - me.y); if (d < bd) { bd = d; ace = p; } }
     }
     if (!ace || g.over) return;
-    const W = 340, x = w / 2 - W / 2, y = h - 74 - (DF.Touch.on && !v.local ? 66 / v.hk : 0), hidden = g.inCloud(ace);
+    const W = 340, x = w / 2 - W / 2, y = h - 74 - (DF.Touch.on && !v.local ? (DF.Touch.aceBottom + 60) / v.hk : 0), hidden = g.inCloud(ace);
     plate(ctx, x, y, W, 44, 0.86);
     ctx.font = `17px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffc9a8';
     ctx.fillText(L('foe.' + ace.ace) + (hidden ? ' · ' + L('hud.aceHidden') : ''), w / 2, y + 20);

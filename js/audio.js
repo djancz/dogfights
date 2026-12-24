@@ -159,6 +159,11 @@
     }
   }
 
+  function applyVol() { // uložit a poslat do zvukového řetězce
+    try { localStorage.setItem('df_vol', vol.sound + '|' + vol.music); } catch (e) { /* nic */ }
+    if (sfx) sfx.gain.setTargetAtTime(gainOf('sound'), ctx.currentTime, 0.02);
+    if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.02);
+  }
   const musicGain = () => (mus.on ? MUSIC_VOL * gainOf('music') : 0);
 
   function tick() {
@@ -177,28 +182,27 @@
 
   DF.Audio = {
     resume() { init(); if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume(); },
-    toggleMute() {
+    toggleMute() { // M: ztiší všechno
       muted = !muted;
+      if (!muted && !vol.sound) { vol.sound = VOL; applyVol(); } // znovu zapnutý zvuk musí být slyšet
       if (master) master.gain.value = muted ? 0 : MASTER;
       for (const e of [eng, jet, foe]) if (e) for (const k of ['g', 'og']) if (e[k]) e[k].gain.value = 0;
       return muted;
     },
     // hudba: vlastní vypínač, volba se pamatuje
     toggleMusic() {
-      mus.on = !mus.on;
+      mus.on = !(mus.on && vol.music);
+      if (!vol.music) { vol.music = VOL; applyVol(); }
       try { localStorage.setItem('df_music', mus.on ? '1' : '0'); } catch (e) { /* nic */ }
       if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.08);
       return mus.on;
     },
-    // hlasitost 'sound' | 'music' v procentech; vypnutý zvuk nebo hudba = 0
-    volume(k) { return (k === 'music' ? !mus.on : muted) ? 0 : vol[k] * 100 / VOL; },
+    // hlasitost 'sound' | 'music' v procentech; 0 = není slyšet (ztišeno klávesou, vypnuto nebo staženo na nulu)
+    volume(k) { return muted || (k === 'music' && !mus.on) ? 0 : vol[k] * 100 / VOL; },
     // o stupeň tišeji, z nuly zpět na maximum
     cycleVolume(k) {
-      const off = k === 'music' ? !mus.on : muted;
-      if (off) { if (k === 'music') this.toggleMusic(); else this.toggleMute(); if (!vol[k]) vol[k] = VOL; } else vol[k] = vol[k] ? vol[k] - 1 : VOL;
-      try { localStorage.setItem('df_vol', vol.sound + '|' + vol.music); } catch (e) { /* nic */ }
-      if (sfx) sfx.gain.setTargetAtTime(gainOf('sound'), ctx.currentTime, 0.02);
-      if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.02);
+      if (!this.volume(k)) { if (muted) this.toggleMute(); if (k === 'music' && !mus.on) this.toggleMusic(); if (!vol[k]) vol[k] = VOL; } else vol[k]--;
+      applyVol();
     },
     thunder(near) { // hrom přijde po blesku: čím dál, tím později a tišeji
       const v = 0.25 + 0.75 * near;

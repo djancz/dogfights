@@ -669,7 +669,8 @@
     ctx.fillStyle = 'rgba(255,255,255,0.75)'; shape(7 + tide, 0); ctx.fill(); // pěna na břehu
     ctx.save(); shape(tide * 0.6, top * 3 + rough * 3 * z); ctx.clip();
     const cols = seaPalette();
-    const wave = (x, i, d) => { const k = 1 / (1 + d * 0.004); return 1 - 1.5 * Math.abs(Math.sin(x * 0.012 * k + time * 0.45 * (i % 2 ? 1 : 0.8) + i * 2.1)) + 0.35 * Math.sin(x * 0.041 * k - time * 1.3 + i * 5.3); };
+    // celý počet vln na obvod světa, aby na jeho okraji navazovaly
+    const wave = (x, i, d) => { const k = W / Math.PI / (1 + d * 0.004), a = Math.round(0.012 * k) * Math.PI / W, b = Math.round(0.0205 * k) * TAU / W; return 1 - 1.5 * Math.abs(Math.sin(x * a + time * 0.45 * (i % 2 ? 1 : 0.8) + i * 2.1)) + 0.35 * Math.sin(x * b - time * 1.3 + i * 5.3); };
     for (let i = 0; i < SEA_ROWS.length - 1; i++) {
       const d = SEA_ROWS[i], y = Y(d), pz = z * persp(d), amp = rough * (0.9 + d * 0.021) * z, next = Y(SEA_ROWS[i + 1]) + amp * 2 + 2;
       if (y - amp * 2 > VH) break;
@@ -680,7 +681,7 @@
       ctx.fillStyle = cols[i]; ctx.fill(fill);
       ctx.strokeStyle = `rgba(255,255,255,${(0.1 + 0.05 * rough) * (i ? 1 : 1.6)})`; ctx.lineWidth = Math.max(1, (0.7 + d * 0.004) * z); ctx.stroke(path);
       if (!i) continue;
-      const cw = 120 + d * 0.5; // zpěněné hřebeny
+      const cw = W / Math.round(W / (120 + d * 0.5)); // zpěněné hřebeny
       ctx.fillStyle = '#ffffff';
       for (let n = Math.floor(wx(-40) / cw); n <= wx(VW + 40) / cw; n++) {
         const m = mod(n, Math.round(W / cw)), h = hash(m * 3.1 + i * 17.3);
@@ -1371,21 +1372,26 @@
   }
 
   // hejna ptáků nízko nad krajinou; před letounem se rozletí vzhůru
-  let scare = 0; // jak moc jsou vyplašení (0–1)
-  function drawBirds(g) {
+  const FLOCKS = 7, scare = new Array(FLOCKS).fill(0); // jak moc je které hejno vyplašené (0–1)
+  const flockX = (f) => wrapX(f * W / FLOCKS + hash(f + DF.terrainSeed) * 900 + (f % 2 ? 1 : -1) * time * (22 + f * 3));
+  const flockY = (f, x) => terrain(x) - 170 - hash(f * 3 + 1) * 190 + Math.sin(time * 0.3 + f) * 24;
+  function updateBirds(g, dt) {
+    for (let f = 0; f < FLOCKS; f++) {
+      const x = flockX(f), y = flockY(f, x), near = g.planes.some((p) => p.st === 'fly' && Math.abs(dx(p.x, x)) < 260 && Math.abs(p.y - y) < 220);
+      scare[f] = clamp(scare[f] + dt * (near ? 2.5 : -0.45), 0, 1);
+    }
+  }
+  function drawBirds() {
     if (theme.night || theme.dark || theme.snowfall) return;
     const z = cam.zoom;
     ctx.strokeStyle = 'rgba(28,28,34,0.7)'; ctx.lineWidth = Math.max(1, 1.3 * z); ctx.lineCap = 'round';
     ctx.beginPath();
-    for (let f = 0; f < 7; f++) {
-      const dir = f % 2 ? 1 : -1, fx0 = wrapX(f * W / 7 + hash(f + DF.terrainSeed) * 900 + dir * time * (22 + f * 3)), X0 = wsx(fx0);
+    for (let f = 0; f < FLOCKS; f++) {
+      const dir = f % 2 ? 1 : -1, x = flockX(f), X0 = wsx(x), base = flockY(f, x), sc = scare[f] * scare[f] * (3 - 2 * scare[f]);
       if (X0 < -160 * z || X0 > VW + 160 * z) continue;
-      const base = terrain(fx0) - 170 - hash(f * 3 + 1) * 190 + Math.sin(time * 0.3 + f) * 24;
-      const near = g.planes.some((p) => p.st === 'fly' && Math.abs(dx(p.x, fx0)) < 260 && Math.abs(p.y - base) < 220);
-      if (near) scare = Math.min(1, scare + fxDt * 2.5);
       for (let i = 0; i < 9; i++) {
-        const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, sc = near ? scare : 0;
-        const bx = X0 + (-dir * row * 15 + sc * (hash(i + f) - 0.5) * 150) * z, by = sy(base + sd * row * 7 - sc * (30 + hash(i * 3) * 80)), fl = Math.sin(time * (9 + sc * 9) + i * 1.3) * 3.2 * z, w = 4.6 * z;
+        const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1;
+        const bx = X0 + (-dir * row * 15 + sc * (hash(i + f) - 0.5) * 150) * z, by = sy(base + sd * row * 7 - sc * (30 + hash(i * 3) * 80)), fl = Math.sin(time * 9 + i * 1.3) * (3.2 + sc) * z, w = 4.6 * z;
         ctx.moveTo(bx - w, by - fl); ctx.quadraticCurveTo(bx - w * 0.4, by - fl * 0.2 - 1.2 * z, bx, by); ctx.quadraticCurveTo(bx + w * 0.4, by - fl * 0.2 - 1.2 * z, bx + w, by - fl);
       }
     }
@@ -1545,7 +1551,7 @@
   R.updateFx = function (g, dt) {
     time += dt; fxDt = dt;
     updateTrails(g, dt);
-    updateChutes(dt); scare = Math.max(0, scare - dt * 0.6);
+    updateChutes(dt); updateBirds(g, dt);
     updateBeams(g, dt);
     for (const l of lights) l.life -= dt;
     if (lights.length) lights = lights.filter((l) => l.life > 0);
@@ -1638,8 +1644,9 @@
     return { t: 0, near, x: 0.08 + Math.random() * 0.84, paths };
   }
   function drawBolt() { // za kopci: od mraků k obzoru
-    if (!bolt || (calm && bolt.t < 0.05)) return;
-    const k = Math.max(0, 1 - bolt.t / 0.55) * (bolt.t > 0.09 && bolt.t < 0.15 ? 0.25 : 1), size = 0.6 + 0.4 * bolt.near;
+    if (!bolt) return;
+    // klidný režim: blesk se jen měkce rozsvítí a zhasne, bez zablikání
+    const k = calm ? 0.6 * Math.sin(Math.PI * Math.min(1, bolt.t / 0.55)) : Math.max(0, 1 - bolt.t / 0.55) * (bolt.t > 0.09 && bolt.t < 0.15 ? 0.25 : 1), size = 0.6 + 0.4 * bolt.near;
     const Y1 = Math.min(VH * 1.05, layerY(0.86, 30)), Y0 = Y1 - VH * 1.05 * size, H = Y1 - Y0, X0 = bolt.x * VW;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const [w, c] of [[26, 'rgba(120,150,255,0.10)'], [10, 'rgba(170,195,255,0.28)'], [3.2, 'rgba(245,248,255,0.95)']]) {
@@ -2060,9 +2067,10 @@
     }
     if (sy(terrain(cam.x)) > VH + 40) return;
     ctx.strokeStyle = 'rgba(215,228,238,0.5)'; ctx.lineWidth = 1;
-    for (let i = 0; i < 34; i++) {
-      const ph = time * 2.6 + hash(i) * 9, n = Math.floor(ph), f = ph - n, d = Math.pow(hash(i * 7 + n * 1.3), 1.4) * 300 + 3;
-      const x = cam.x + (hash(i * 3 + n * 5.7) - 0.5) * VW / z, X = px(x, d), Y = py(x, d);
+    const cell = 46, half = VW / 2 / z + cell;
+    for (let i = Math.floor((cam.x - half) / cell); i <= (cam.x + half) / cell; i++) { // kapky padají na místa pevná ve světě
+      const m = mod(i, Math.round(W / cell)), ph = time * 2.6 + hash(m) * 9, n = Math.floor(ph), f = ph - n, d = Math.pow(hash(m * 7 + n * 1.3), 1.4) * 300 + 3;
+      const x = (i + hash(m * 3 + n * 5.7)) * cell, X = px(x, d), Y = py(x, d);
       if (Y > VH || X < 0 || X > VW) continue;
       ctx.globalAlpha = (1 - f) * 0.7; ctx.beginPath(); ctx.ellipse(X, Y, (1 + f * 6) * z * persp(d), (0.4 + f * 1.8) * z * persp(d), 0, 0, TAU); ctx.stroke();
     }
@@ -2114,7 +2122,7 @@
       ctx.beginPath(); ctx.ellipse(sx(cam.x + dd), sy(gy + 3), PLANES[p.type].len * 0.4 * cam.zoom * (1 - h / 1500), 3 * cam.zoom, 0, 0, TAU); ctx.fill();
     }
 
-    drawBirds(g);
+    drawBirds();
     drawAirStreaks();
     drawTrails();
     drawChutes();
@@ -2189,7 +2197,7 @@
     if (hu > 0) { // zásah do vlastního letounu: zarudlé okraje
       const m = Math.max(VW, VH);
       const hgr = ctx.createRadialGradient(VW / 2, VH / 2, m * 0.32, VW / 2, VH / 2, m * 0.66);
-      hgr.addColorStop(0, 'rgba(190,20,10,0)'); hgr.addColorStop(1, `rgba(190,20,10,${(hu * 0.42).toFixed(3)})`);
+      hgr.addColorStop(0, 'rgba(190,20,10,0)'); hgr.addColorStop(1, `rgba(190,20,10,${(hu * (calm ? 0.16 : 0.42)).toFixed(3)})`);
       ctx.fillStyle = hgr; ctx.fillRect(0, 0, VW, VH);
     }
     if (era === 1) { // jemné škrábance filmu
