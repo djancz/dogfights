@@ -410,7 +410,7 @@
     quit() {
       // odchod z Přežití nebo těsně po vítězství: výsledek se nejdřív zapíše a ukáže
       const g = S.game;
-      if (S.state === 'pause' && g && g.cfg.remote) { if (g.survival && g.slots.length) Pr.setSurvival(S.era, S.diff, g.survival.wave, teamScore(g), true); }
+      if (S.state === 'pause' && g && g.cfg.remote) { if (g.survival && g.slots.length) Pr.setSurvival(S.era, g.cfg.diff, g.survival.wave, teamScore(g), true); }
       else if (S.state === 'pause' && g && (g.survival || (g.mode === 'bots' && !g.training && g.over && g.over.win))) {
         if (!g.over) { g.over = { win: false, wave: g.survival.wave }; g.overT = 0; }
         S.overShown = true; showOver(g); return;
@@ -422,7 +422,7 @@
     next() { S.level++; S.state = 'menu'; S.game = null; briefing(); },
     first() { S.level = 0; S.state = 'menu'; S.game = null; briefing(); },
     levels() {
-      if (S.mode === 'online') { hist.length = 0; hist.push(onlineHostLobby); } // letoun už se měnit nedá, spoluhráč má vybráno
+      if (S.mode === 'online' && S.code) { hist.length = 0; hist.push(onlineHostLobby); } // letoun už se měnit nedá, spoluhráč má vybráno
       S.state = 'menu'; S.game = null; levelSelect(); setBackground(S.era, 'day');
     },
   };
@@ -467,7 +467,13 @@
   }
 
   function peerGone(msg) {
-    if (S.game) logFlight(S.game);
+    const g = S.game;
+    // vyhraná mise nebo Přežití ve dvou: výsledek se zapíše a ukáže, i když druhý hráč odešel dřív
+    if ((S.state === 'play' || S.state === 'pause') && g && g.coop && g.slots.length && (g.survival || (g.over && g.over.win))) {
+      if (!g.over) { g.over = { win: false, wave: g.survival.wave }; g.overT = 0; }
+      leaveOnlineQuiet(); S.overShown = true; showOver(g, msg); return;
+    }
+    if (g) logFlight(g);
     if (S.state === 'play' || S.state === 'pause' || S.state === 'over') S.state = 'menu';
     leaveOnlineQuiet();
     ui(`<h2>${msg}</h2><div class="btns"><button data-act="mainMenu">${t('btn.mainMenu')}</button></div>`);
@@ -565,7 +571,7 @@
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
-    if (cfg.mode === 'bots') { S.level = cfg.level || 0; S.diff = cfg.diff || S.diff; }
+    if (cfg.mode === 'bots') S.level = cfg.level || 0;
     S.state = 'play'; S.overShown = false; S.logged = null; S.camInit = false; S.slowT = null; S.fightT = 0;
     S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
     S.stalled = false;
@@ -840,9 +846,10 @@
     return (S.logged = Pr.logFlight(g, S.viewSlots[0]));
   }
   const teamScore = (g) => g.slots.reduce((n, sl) => n + (sl.score || 0), 0);
-  function showOver(g) {
+  // note: proč hra skončila (odešel druhý hráč)
+  function showOver(g, note) {
     S.state = 'over';
-    const online = !!g.cfg.online;
+    const online = !!g.cfg.online, alone = online && !S.role, diff = g.cfg.diff; // obtížnost hry: host má vlastní nastavení
     const me = S.viewSlots[0];
     let html;
     if (g.training) {
@@ -854,15 +861,15 @@
       const scoreLine = (prev) => `<p class="score-line">${t('over.score', { n: score })}${score > prev && prev ? t('over.newBest') : prev ? t('over.best', { n: prev }) : ''}</p>`;
       let head, sub, btns, body;
       if (g.survival) {
-        const wave = g.over.wave, old = Pr.setSurvival(S.era, S.diff, wave, score, g.coop), reach = g.coop ? 0 : Pr.WAVES.find((w) => w > wave);
+        const wave = g.over.wave, old = Pr.setSurvival(S.era, diff, wave, score, g.coop), reach = g.coop ? 0 : Pr.WAVES.find((w) => w > wave);
         head = `<div class="big lose">${t('sv.name')}</div>`;
         sub = `<p class="sub">${t('sv.over', { n: wave })}${old.wave && wave > old.wave ? t('over.newBest') : ''}${reach ? `<br>${t('sv.reach', { n: reach })}` : ''}</p>`;
         body = scoreLine(old.score);
         btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>`;
       } else {
         // rekordy a medaile patří sólovým letům, postup v kampani se počítá i ve dvou
-        const last = S.level >= DF.LEVELS.length - 1, prev = g.coop ? 0 : Pr.best(S.era, S.level, S.diff);
-        if (score > prev && !g.coop) Pr.setBest(S.era, S.level, S.diff, score);
+        const last = S.level >= DF.LEVELS.length - 1, prev = g.coop ? 0 : Pr.best(S.era, S.level, diff);
+        if (score > prev && !g.coop) Pr.setBest(S.era, S.level, diff, score);
         body = scoreLine(prev);
         if (g.over.win) {
           if (S.level <= Pr.done(S.era)) Pr.setDone(S.era, S.level + 1); // host online hry mohl letět misi, kterou ještě nemá odemčenou
@@ -883,8 +890,8 @@
       }
       if (g.coop) body += `<p class="sub">${g.slots.map((sl, i) => t('over.mate', { who: t('hud.p' + (i + 1)), n: sl.score || 0, k: sl.kills || 0 })).join('<br>')}</p>`;
       if (fresh.length) body += `<p class="promo">${fresh.map((id) => t('over.ace', { name: t('foe.' + id) })).join('<br>')}</p>`;
-      html = `${head}${sub}${body}${rankUp(rank0)}
-        <div class="btns">${online && S.role === 'guest' ? `<p>${t('over.waitNext')}</p>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
+      html = `${note ? `<p class="sub">${note}</p>` : ''}${head}${sub}${body}${rankUp(rank0)}
+        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitNext')}</p>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     } else {
       const w = g.over.winner;
       const a = g.slots[0].kills, b = g.slots[1].kills;

@@ -51,9 +51,9 @@
 
   // snapshot letadla jako pole s pevným pořadím polí (bez opakovaných názvů klíčů) a zaokrouhlením
   // [pole, desetinná místa | null = beze změny]
-  const PLANE_FIELDS = [['id'], ['type'], ['side'], ['slot'], ['x', 1], ['y', 1], ['a', 3], ['f'], ['fs', 2], ['v', 1], ['vx', 1], ['vy', 1],
-    ['thr', 2], ['hp', 1], ['maxhp', 1], ['st'], ['inv', 2], ['hitT', 2], ['ammo', 0], ['bombs'], ['stalled'], ['missiles'], ['flares'],
-    ['fuel', 2], ['ab'], ['lock'], ['lockT', 2], ['warn'], ['warnD', 0], ['man'], ['evade', 2], ['aceCd'], ['ace']];
+  const PLANE_FIELDS = [['id', 0], ['type'], ['side', 0], ['slot', 0], ['x', 1], ['y', 1], ['a', 3], ['f', 0], ['fs', 2], ['v', 1], ['vx', 1], ['vy', 1],
+    ['thr', 2], ['hp', 1], ['maxhp', 1], ['st'], ['inv', 2], ['hitT', 2], ['ammo', 0], ['bombs', 0], ['stalled'], ['missiles', 0], ['flares', 0],
+    ['fuel', 2], ['ab'], ['lock', 0], ['lockT', 2], ['warn'], ['warnD', 0], ['man'], ['evade', 2], ['aceCd'], ['ace']];
   // Kooperace online: stav misí. Druhý prvek pole = desetinná místa, BOOL, nebo výčet povolených textů (posílá se index).
   const BOOL = 'bool';
   const TURRET_FIELDS = [['id', 0], ['x', 0], ['y', 0], ['side', 0], ['hp', 1], ['ang', 2], ['kind', ['mg', 'flak', 'aaa', 'sam']], ['follow', 0], ['air', BOOL]];
@@ -63,10 +63,12 @@
   const GOAL_FIELDS = [['k', ['scout', 'base', 'front', 'escort']], ['st', ['open', 'won', 'lost']], ['eta', 1], ['flee', BOOL]];
   const MISSION = { turrets: TURRET_FIELDS, bases: BASE_FIELDS, targets: TARGET_FIELDS, goals: GOAL_FIELDS };
   const pack = (F, o) => F.map(([k, d]) => (d === BOOL ? (o[k] ? 1 : 0) : Array.isArray(d) ? d.indexOf(o[k]) : roundTo(o[k] || 0, d)));
-  const okPack = (F, a) => Array.isArray(a) && a.length === F.length && F.every(([, d], i) => fin(a[i]) && (!Array.isArray(d) || typeof d[a[i]] === 'string'));
+  const okPack = (F, a) => Array.isArray(a) && a.length === F.length && F.every(([k, d], i) => fin(a[i]) && (k === 'id' || k === 'follow' || Math.abs(a[i]) < 2e4) && (!Array.isArray(d) || typeof d[a[i]] === 'string'));
   const unpack = (F, a, o) => { F.forEach(([k, d], i) => { o[k] = d === BOOL ? !!a[i] : Array.isArray(d) ? d[a[i]] : a[i]; }); return o; };
   const roundTo = (v, d) => { if (typeof v !== 'number') return v; const m = 10 ** d; return Math.round(v * m) / m; };
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+  const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); // data od protihráče: jen skutečné klíče
+  const ST = PLANE_FIELDS.findIndex(([k]) => k === 'st');
   const MAX_NET = 3000; // horní mez počtu prvků v jedné kolekci snapshotu
 
   class Game {
@@ -532,7 +534,7 @@
         turnMul: o.skill != null && o.slot == null ? 0.62 + 0.45 * o.skill : 1,
         ai: null, tw: 0, lastHitBy: 0,
         missiles: sp.missiles || 0, mcd: 0, mreg: 0, flares: sp.flares || 0, fcd: 0, freg: 0, breg: 0,
-        lock: 0, lockT: 0, warn: false, fuel: 1, ab: false,
+        lock: 0, lockT: 0, warn: false, warnD: 1e9, fuel: 1, ab: false,
       };
       if (p.slot >= 0) p.paint = this.cfg.players[p.slot].paint;
       this.planes.push(p);
@@ -1369,7 +1371,7 @@
         missiles: this.missiles.map((m) => [r1(m.x), r1(m.y), roundTo(m.a, 3), r1(m.v), m.side, m.tgt, m.id]),
         flares: this.flares.map((f) => [r1(f.x), r1(f.y), r1(f.vx), r1(f.vy), r1(f.life), f.id]),
         pickups: this.pickups.map((k) => [r1(k.x), r1(k.y), k.kind, k.vy, k.id, k.land]),
-        slots: this.slots.map((s) => ({ pid: s.pid, kills: s.kills, lives: s.lives, respawnT: s.respawnT, waiting: s.waiting, deaths: s.deaths || 0, score: s.score || 0, mult: s.mult || 1, out: !!s.out })),
+        slots: this.slots.map((s) => ({ pid: s.pid, kills: s.kills, lives: s.lives, respawnT: s.respawnT, waiting: s.waiting, deaths: s.deaths || 0, score: s.score || 0, mult: s.mult || 1, out: !!s.out, shots: s.shots || 0, hits: s.hits || 0, bestCombo: s.bestCombo || 0 })),
         over: this.over,
         events: ev,
       });
@@ -1382,7 +1384,7 @@
         if (s[k] != null && (!Array.isArray(s[k]) || s[k].length > MAX_NET)) return false;
       }
       for (const p of s.planes) {
-        if (!Array.isArray(p) || p.length !== PLANE_FIELDS.length || !PLANES[p[1]] || !PLANE_FIELDS.every(([, d], i) => d == null || fin(p[i]))) return false;
+        if (!Array.isArray(p) || p.length !== PLANE_FIELDS.length || !own(PLANES, p[1]) || !PLANE_FIELDS.every(([, d], i) => d == null || fin(p[i])) || !['fly', 'wreck', 'gone'].includes(p[ST])) return false;
       }
       for (const k of ['bullets', 'bombs', 'missiles', 'flares', 'pickups', 'smokes']) {
         for (const e of s[k] || []) if (!Array.isArray(e) || !fin(e[0]) || !fin(e[1])) return false;
@@ -1403,9 +1405,10 @@
         const p = {};
         PLANE_FIELDS.forEach(([k], i) => { p[k] = arr[i]; });
         p.man = Array.isArray(p.man) ? { k: p.man[0], t: p.man[1] } : null;
-        if (!p.aceCd) p.aceCd = null;
+        if (!Array.isArray(p.aceCd) || p.aceCd.length > 5 || !p.aceCd.every(fin)) p.aceCd = null;
+        for (const k of ['bombs', 'missiles', 'flares']) p[k] = clamp(p[k], 0, 40); // HUD je kreslí po kusech
         if (p.slot >= 0 && this.cfg.players[p.slot]) p.paint = this.cfg.players[p.slot].paint;
-        p.ace = Object.prototype.hasOwnProperty.call(DF.ACES, p.ace) ? p.ace : null;
+        p.ace = own(DF.ACES, p.ace) ? p.ace : null;
         if (p.ace) p.paint = p.ace;
         p.stalled = !!p.stalled; p.ab = !!p.ab; p.warn = !!p.warn;
         // plynulé dorovnání: místo skoku na novou polohu se rozdíl rozpustí během ~0,1 s
@@ -1439,11 +1442,11 @@
         if (this.survival) this.survival.wave = n(s.wave) || 1;
       }
       this.slots = s.slots.map((sl, i) => Object.assign({}, this.slots[i] || {}, {
-        pid: n(sl.pid), kills: n(sl.kills), lives: n(sl.lives), respawnT: n(sl.respawnT), waiting: !!sl.waiting, deaths: n(sl.deaths), score: n(sl.score), mult: n(sl.mult) || 1, out: !!sl.out,
+        pid: n(sl.pid), kills: n(sl.kills), lives: n(sl.lives), respawnT: n(sl.respawnT), waiting: !!sl.waiting, deaths: n(sl.deaths), score: n(sl.score), mult: n(sl.mult) || 1, out: !!sl.out, shots: n(sl.shots), hits: n(sl.hits), bestCombo: n(sl.bestCombo),
       }, { type: this.cfg.players[i].type, paint: this.cfg.players[i].paint, side: PLANES[this.cfg.players[i].type].side }));
       const o = s.over && typeof s.over === 'object' ? s.over : null;
       this.over = o && { win: !!o.win, draw: !!o.draw, winner: o.winner === 1 ? 1 : 0, t: n(o.t), bonus: n(o.bonus), wave: n(o.wave), lost: Array.isArray(o.lost) ? GOAL_FIELDS[0][1].filter((k) => o.lost.includes(k)) : [] };
-      for (const e of s.events || []) if (e.k === 'aceDown' && Object.prototype.hasOwnProperty.call(DF.ACES, e.ace)) this.acesDown.push(e.ace);
+      for (const e of s.events || []) if (e.k === 'aceDown' && own(DF.ACES, e.ace)) this.acesDown.push(e.ace);
       for (const e of s.events || []) { e.s = clamp(fin(e.s) ? e.s : 1, 0, 4); this.events.push(e); }
       return true;
     }
