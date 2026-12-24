@@ -1317,7 +1317,8 @@
           fx.flash(e.x, e.y, 16); addLight(e.x, e.y, 90, 0.16);
           for (let i = 0; i < 6; i++) fx.smoke(e.x + (Math.random() - 0.5) * 14, e.y + (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 34, (Math.random() - 0.5) * 34, 6 + Math.random() * 6, 1.5 + Math.random(), 0.95);
           if (v > 0.35) A.flak(v * 0.45); break;
-        case 'hit': hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e)) A.hitMark(); for (const s of (e.on && viewSlots) || []) if (g.humanPlane && (g.humanPlane(s) || {}).id === e.on) { A.hurt(); hurt[s] = 1; shake = Math.max(shake, 4); rumble(viewSlots, s, 0.35, 90); } break;
+        case 'hit': hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e)) A.hitMark(); break;
+        case 'ouch': if (mine(e)) { const q = clamp(e.pow || 0.3, 0, 1); A.hurt(); hurt[e.slot] = 1; shake = Math.max(shake, 3 + 4 * q); rumble(viewSlots, e.slot, q, 70 + 130 * q); } break;
         case 'score': // body se ukážou přímo u zničeného cíle
           if (!mine(e)) break;
           popups.push({ x: e.x, y: e.y - 26, text: e.pts ? '+' + e.pts + (e.mult > 1 ? ' ×' + e.mult : '') : '+1', t: 0, big: e.pts >= 250 || e.mult >= 3, wing: !!e.wing, slot: e.slot });

@@ -101,6 +101,7 @@
   const PAD_ACE = { 12: 1, 15: 2, 13: 3, 14: 4 };
   const padPrev = [[], [], [], []];
   const padEdge = [{}, {}, {}, {}];
+  const padMute = [{}, {}]; // tlačítka držená při konci pauzy: platí až po puštění
   // Pořadí gamepadů [hráč 1, hráč 2]. Odpojený nechá své místo volné, takže druhý hráč o svůj letoun nepřijde;
   // zabere ho první nově připojený (nebo tentýž).
   const seat = [null, null];
@@ -134,7 +135,8 @@
   }
   function padInput(gp, i) {
     if (!gp) return null;
-    const b = (k) => !!(gp.buttons[k] && (gp.buttons[k].pressed || gp.buttons[k].value > 0.5));
+    const raw = (k) => !!(gp.buttons[k] && (gp.buttons[k].pressed || gp.buttons[k].value > 0.5));
+    const b = (k) => { if (!raw(k)) padMute[i][k] = false; return raw(k) && !padMute[i][k]; };
     const tv = (k) => (gp.buttons[k] ? gp.buttons[k].value : 0);
     const dz = (v) => (Math.abs(v || 0) < 0.18 ? 0 : v);
     const ay = dz(gp.axes[1]);
@@ -253,7 +255,10 @@
     mouseTried() { const v = mouse.used && ctrl !== 'mouse'; mouse.used = false; return v; },
     // weapons: pustit i držené klávesy zbraní, aby se po pauze samy nespustily
     clearEdges(weapons) {
-      if (weapons) for (const c of WEAPONS) down.delete(c);
+      if (weapons) {
+        for (const c of WEAPONS) down.delete(c);
+        pads().forEach((gp, i) => { if (gp) gp.buttons.forEach((q, k) => { padMute[i][k] = q.pressed || q.value > 0.5; }); });
+      }
       edge.flip[0] = edge.flip[1] = edge.fs = false;
       edge.missile[0] = edge.missile[1] = edge.ms = false;
       edge.flare[0] = edge.flare[1] = edge.fls = false;

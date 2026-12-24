@@ -155,10 +155,11 @@
       text(ctx, sl.waiting ? L('hud.down') : '', px, y + 36, 14, '#e8a070');
     }
     if (plane && plane.st === 'fly') { // dočasná vylepšení z beden: znak a ubývající čas vedle štítku
-      let by = y + 8;
+      const tight = !right && R.size().w / hudScale() < 900; // úzké okno: vedle štítku už je skóre
+      let by = tight ? y + ph + 58 : y + 8;
       for (const k of ['power', 'armor']) {
         if (!(plane[k] > 0)) continue;
-        const bx = right ? px - 32 : px + w + 32, u = plane[k] / DF.BOOSTS[k];
+        const bx = right ? px - 32 : tight ? px + w - 4 : px + w + 32, u = plane[k] / DF.BOOSTS[k];
         ctx.fillStyle = 'rgba(20,14,8,0.6)'; ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = k === 'power' ? '#ff9a3a' : '#9fd0f2'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * u); ctx.stroke();
         ctx.save(); ctx.translate(bx, by); ctx.scale(0.82, 0.82); DF.boostIcon(ctx, k); ctx.restore();

@@ -277,7 +277,7 @@
       <div class="lv">${buttons}</div>
       <div class="lv-extra">
         ${coop ? '' : `<button data-act="training"><b>${t('tr.name')}</b><small>${t(Pr.trained() || done ? 'tr.desc' : 'tr.start')}</small></button>`}
-        <button data-act="orders"><b>${t('ord.name')}</b><small>${t(!coop && Pr.dayDone() ? 'ord.done' : 'ord.desc')}</small></button>
+        <button data-act="orders"><b>${t('ord.name')}</b><small>${t(Pr.dayDone() ? 'ord.done' : 'ord.desc')}</small></button>
         <button data-act="survival"><b>${t('sv.name')}</b><small>${sv.wave ? t('sv.best', { n: sv.wave, s: sv.score }) : t('sv.desc')}</small></button>
       </div>
       <div class="btns"><button class="ghost" data-act="back">${t('btn.back')}</button></div>`);
@@ -308,10 +308,10 @@
 
   // briefing zvláštního rozkazu: úkoly vypsané podle toho, z čeho se mise složila
   function ordersBriefing() {
-    const lv = DF.orders(S.orders, S.era), coop = coopOn(), today = S.orders === DF.today(), best = today && !coop ? Pr.dayBest(S.era, S.diff) : 0;
+    const lv = DF.orders(S.orders, S.era), coop = coopOn(), today = S.orders === DF.today(), best = today && !coop ? Pr.dayBest(S.era, S.diff, S.orders) : 0;
     setBackgroundLater(S.era, lv.theme, { seed: DF.missionSeed(S), lv });
     const tasks = lv.parts.map(([k, n]) => t('ord.' + k, { n, era: S.era }));
-    if (!lv.recon) tasks.push(t('ord.foes', { n: lv.foes }));
+    if (!lv.recon) tasks.push(t('ord.foes', { n: lv.foes + (coop ? 1 : 0) })); // ve dvou je v první vlně o stíhačku víc
     const extra = briefExtra(lv, coop);
     ui(`<div class="brief">
         <div class="brief-lv">${t(today ? 'ord.today' : 'ord.name')} · ${DF.eraName(S.era)}</div>
@@ -517,7 +517,7 @@
   function peerGone(msg) {
     const g = S.game;
     // vyhraná mise nebo Přežití ve dvou: výsledek se zapíše a ukáže, i když druhý hráč odešel dřív
-    if ((S.state === 'play' || S.state === 'pause') && g && g.coop && g.slots.length && (g.survival || (g.over && g.over.win))) {
+    if ((S.state === 'play' || S.state === 'pause') && g && g.coop && g.slots.length && (g.survival || g.over)) {
       if (!g.over) { g.over = { win: false, wave: g.survival.wave }; g.overT = 0; }
       leaveOnlineQuiet(); S.overShown = true; showOver(g, msg); return;
     }
@@ -594,6 +594,8 @@
       if (S.state === 'menu') onlineHostLobby();
     } else if (d.k === 'start' && S.role === 'guest') {
       const cfg = cleanCfg(d.cfg);
+      const g = S.game;
+      if (cfg && g && g.cfg.remote && g.over && !S.overShown) showOver(g); // výsledek, který se nestihl ukázat, se aspoň zapíše
       if (cfg) startGame(Object.assign(cfg, { remote: true, online: true }), 1);
     } else if (d.k === 'in' && S.role === 'host') {
       const i = cleanInput(d.i);
@@ -602,7 +604,7 @@
       S.remoteIn = i; S.remoteInT = performance.now();
       for (const k of ['flip', 'missile', 'flare']) if (d.i[k]) S.remoteEdge[k] = true;
       if (d.i.ace) S.remoteEdge.ace = d.i.ace;
-    } else if (d.k === 'snap' && S.role === 'guest') {
+    } else if ((d.k === 'snap' || d.k === 'end') && S.role === 'guest') {
       if (S.game && S.game.cfg.remote && S.game.applySnapshot(d.s)) S.lastSnap = performance.now();
     }
   }
@@ -778,7 +780,7 @@
     DF.Audio.cockpit(ck);
 
     // konec hry
-    if (g.over && !S.overShown && (g.overT > 2.2 || g.cfg.remote)) { S.overShown = true; showOver(g); if (!g.cfg.remote) DF.Net.connected() && DF.Net.relay({ k: 'snap', s: g.snapshot() }); }
+    if (g.over && !S.overShown && (g.overT > 2.2 || g.cfg.remote)) { S.overShown = true; showOver(g); if (!g.cfg.remote) DF.Net.connected() && DF.Net.relay({ k: 'end', s: g.snapshot() }); } // výsledek server nezahodí ani pomalému spojení
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
 
@@ -970,13 +972,14 @@
         body = scoreLine(old.score);
         btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>`;
       } else if (g.cfg.orders) { // zvláštní rozkaz: mimo kampaň, rekord a bod má jen rozkaz dne
-        const win = !!g.over.win, today = !g.coop && g.cfg.orders === DF.today(), prev = today ? Pr.dayBest(S.era, diff) : 0;
+        const win = !!g.over.win, day = DF.isDaily(g.cfg.orders) ? g.cfg.orders : 0, prev = day && !g.coop ? Pr.dayBest(S.era, diff, day) : 0;
         head = `<div class="big ${win ? 'win' : 'lose'}">${t(win ? 'over.done' : 'over.lost')}</div>`;
         sub = `<p class="sub">${win ? DF.ordersName(g.cfg.orders) : t('over.noPlanes')}</p>`;
         if (win) sub += (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + (g.over.lost || []).map((k) => `<p class="sub">${t('goal.lost.' + k, { target: DF.targetName('airship', S.era) })}</p>`).join('');
         body = scoreLine(prev);
         if (!win) body += lossTip();
-        if (win && today && Pr.setDay(S.era, diff, score)) body += `<p class="promo">${t('ord.point')}</p>`;
+        if (win && day && !g.coop) Pr.setDayBest(S.era, diff, day, score);
+        if (win && day && Pr.setDay(day)) body += `<p class="promo">${t('ord.point')}</p>`;
         btns = win ? `<button class="primary" data-act="orders" data-other>${t('ord.other')}</button><button data-act="retry">${t('over.again')}</button>` : `<button class="primary" data-act="retry">${t('over.retry')}</button>${easierBtn(diff)}<button data-act="orders" data-other>${t('ord.other')}</button>`;
       } else {
         // rekordy a medaile patří sólovým letům, postup v kampani se počítá i ve dvou

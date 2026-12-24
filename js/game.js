@@ -119,6 +119,8 @@
       this.overT = 0;
       this.slots = [];
       this.flown = new Map(); // id letounu -> hráč, i když už letí v jiném
+      this.leads = new Map(); // souboj: id wingmana -> jeho hráč, i když už wingman neletí
+      this.taken = []; // zabraná místa na zemi [střed, půl šířky]
       this.rand = DF.rng((cfg.seed || 1234) + (cfg.level || 0) * 77);
       this.assist = true;
       this.levelDef = cfg.mode === 'bots' ? (cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : cfg.orders ? DF.orders(cfg.orders, cfg.era) : DF.LEVELS[cfg.level]) : null;
@@ -158,6 +160,9 @@
         });
         const eside = 1 - side;
         const lv = this.levelDef;
+        if (lv.train) this.taken.push([hx - W * 0.3 + 950, 950 + 160]); // celá trať vlaku
+        for (let k = 0; k < (lv.photos || 0); k++) this.taken.push([DF.photoX(lv, k, hx), 150]);
+        if (lv.home || lv.recon) this.taken.push([hx - 300, 75]);
         if (lv.home || lv.recon) { // vlastní letiště, které chrání jedno naše dělo
           const x = wrapX(hx - 300);
           this.home = { id: this.nextId++, x, y: terrain(x), w: 130, h: 46, hp: 220, maxhp: 220, side, kind: 'hangar', dead: false, home: true };
@@ -270,7 +275,7 @@
 
     addDuelWing(slot, x, y, ang) {
       const side = this.slots[slot].side, w = this.spawn(DF.rosterType(this.era, side, 'std', this.rand), side, wrapX(x), y, ang, { skill: 0.55, role: 'wing', inv: 2 });
-      w.wing = true; w.lead = slot;
+      w.wing = true; w.lead = slot; this.leads.set(w.id, slot);
     }
     // souboj: ztraceného wingmana po chvíli vystřídá další, přilétá zezadu za svým hráčem
     stepDuelWings(dt) {
@@ -301,8 +306,8 @@
       // další vlna: krátce po sestřelení předchozí, jinak po čase, aby se nedalo čekat donekonečna
       this.clearT = foes ? 0 : (this.clearT || 0) + dt;
       const me = this.leader();
+      if (this.survival) this.survivalClears(me || this.humanPlane(0) || { x: this.slots[0].spawnX, y: -600 });
       if (!me) return; // během návratu do hry nic nepřidávat
-      if (this.survival) this.survivalClears(me);
       if (foes) this.cleared = false; else if (!this.cleared) { this.cleared = true; this.waveCleared(); }
       if (!this.waves.length || (this.clearT < 3 && this.waveT < (foes > 1 ? 70 : 40)) || (this.survival && foes > 5)) return;
       const list = this.waves.shift(), extra = {};
@@ -462,7 +467,18 @@
     // výhled z bodu A na bod B zakrývá kouř nebo mrak
     sightBlocked(ax, ay, bx, by) { return this.smokeBlocks(ax, ay, bx, by) || this.cloudBlocks(ax, ay, bx, by); }
 
+    // nejbližší suché a volné místo k x pro stavbu nebo dělo; half = půl šířky
+    place(x, half) {
+      const free = (q) => !DF.riverAt(q, half + 14) && this.taken.every(([c, h]) => Math.abs(dx(c, q)) > h + half);
+      for (let k = 0; k < 80; k++) for (const s of k ? [1, -1] : [1]) {
+        const q = wrapX(x + s * k * 25);
+        if (free(q)) { this.taken.push([q, half]); return q; }
+      }
+      return DF.dry(x, half);
+    }
+
     addBase(x, side, kind, hp) {
+      x = this.place(x, 75);
       const b = { id: this.nextId++, x, y: terrain(x), w: 130, h: kind === 'radar' ? 70 : 46, hp, maxhp: hp, side, kind, dead: false };
       this.bases.push(b);
       return b;
@@ -478,7 +494,7 @@
 
     addTurret(x, side, skill, kind, o) {
       const hp = kind === 'sam' ? 9 : kind === 'mg' ? 6 : 7;
-      if (!o) x = DF.dry(x, 40); // ne do řeky
+      if (!o) x = this.place(x, 26); // ne do řeky ani do jiné stavby
       const t = { id: this.nextId++, x, y: terrain(x), side, hp, maxhp: hp, cd: 1 + this.rand() * 2, skill, ang: -1, kind };
       if (o) Object.assign(t, o); // follow: id cíle, ox/oy: posun, air: na vzducholodi
       this.turrets.push(t);
@@ -490,7 +506,7 @@
       const r = this.rand, era = this.era;
       const nbal = lv.balloons || 0;
       for (let k = 0; k < nbal; k++) {
-        const x = wrapX(hx + (k % 2 ? -1 : 1) * (2400 + Math.floor(k / 2) * 1100 + r() * 500));
+        const x = DF.dry(wrapX(hx + (k % 2 ? -1 : 1) * (2400 + Math.floor(k / 2) * 1100 + r() * 500)), 110); // lano kotví na souši
         this.addBalloon(x, side, 560 + r() * 300);
         this.addTurret(wrapX(x + 70), side, skill, GUN_KIND[era]);
       }
@@ -529,7 +545,7 @@
         for (const [kind, ox, oy] of sp.guns) this.addTurret(x, side, skill, kind, { follow: t.id, ox, oy: oy + 8, air: true });
       }
       for (let k = 0, n = lv.ships || 0; k < n; k++) { // plují sem a tam po moři na opačné straně světa
-        const x0 = wrapX(hx + W / 2 + (k - (n - 1) / 2) * 2200 - 350), sp = SHIPS[era];
+        const x0 = wrapX(hx + W / 2 + (k - (n - 1) / 2) * Math.min(2200, 3200 / Math.max(1, n - 1)) - 350), sp = SHIPS[era];
         const t = { id: this.nextId++, kind: 'ship', x: x0, x0, s: k * 500, range: 700, dir: k % 2 ? -1 : 1, speed: sp.speed, w: sp.w, h: sp.h, y: terrain(x0), hp: 52, maxhp: 52, side, dead: false };
         this.targets.push(t);
         for (const [kind, ox, oy] of sp.guns) this.addTurret(x0, side, skill, kind, { follow: t.id, ox, oy, air: true });
@@ -568,7 +584,7 @@
       const low = -1050 + (1 - f) * 380;
       t.by = n ? Math.min(low, t.by + 30 * dt) : t.by + 17 * dt;
       t.y = t.by + Math.sin(this.t * 0.4) * 12;
-      if (t.y > terrain(t.x) - 70) { this.damageTarget(t, 1e9, t.hitBy || 0); return; }
+      if (t.y > terrain(t.x) - 70) { this.damageTarget(t, 1e9, t.downBy || 0); return; }
       const h = this.home;
       t.bcd -= dt;
       if (!h || h.dead) return;
@@ -644,7 +660,6 @@
 
     damageTarget(t, amt, owner) {
       if (t.dead) return;
-      if (owner) t.hitBy = owner;
       if (t.kind === 'giant' && amt < 1e6 && this.enginesLeft(t)) amt *= 0.12; // pancíř, dokud běží motory
       t.hp -= amt;
       t.hitT = 0.25;
@@ -1124,7 +1139,7 @@
     // zničené dělo nebo motor obra
     gunDown(t, owner, size) {
       const engine = t.kind === 'engine', giant = engine && this.targets.find((q) => q.id === t.follow);
-      if (giant && owner) giant.hitBy = owner; // komu se připíše pád obra bez motorů
+      if (giant && owner) giant.downBy = owner; // komu se připíše pád obra bez motorů
       this.event('boom', t.x, t.y, engine ? 1.7 : size);
       this.creditKill(owner, engine ? PTS.engine : PTS.turret, t.x, t.y);
     }
@@ -1387,6 +1402,7 @@
       if (p.armor > 0) amt *= 0.3;
       p.hp -= amt;
       p.hitT = 0.25;
+      if (p.slot >= 0) this.event('ouch', p.x, p.y, 1, { slot: p.slot, pow: roundTo(Math.min(1, 0.25 + amt / 16), 2) }); // skutečně utržené poškození
       if (p.slot >= 0 && this.slots[p.slot] && this.slots[p.slot].mult) this.slots[p.slot].mult = 1; // zásah = konec série
       if (owner) p.lastHitBy = owner;
       if (p.ai) p.ai.provoked = 3;
@@ -1440,7 +1456,8 @@
       }
       if (p.ace && !this.over) { this.acesDown.push(p.ace); this.event('aceDown', p.x, p.y, 1, { ace: p.ace }); }
       if (o && (o.wing || o.escort) && o.side !== p.side) this.wingScore(PLANES[p.type].cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, p.x, p.y);
-      if (this.mode === 'versus' && o && o.wing && o.side !== p.side && !this.over) { this.slots[o.lead].kills++; this.event('score', p.x, p.y, 1, { slot: o.lead, pts: 0, mult: 1, wing: 1 }); }
+      const lead = this.leads.get(owner);
+      if (lead != null && this.slots[lead].side !== p.side && !this.over) { this.slots[lead].kills++; this.event('score', p.x, p.y, 1, { slot: lead, pts: 0, mult: 1, wing: 1 }); }
       if (p.wing && this.mode === 'bots') this.event('wingDown', p.x, p.y);
       if (p.slot >= 0 && this.slots[p.slot]) this.slots[p.slot].mult = 1;
       if (p.slot >= 0 && !this.over) this.slots[p.slot].deaths = (this.slots[p.slot].deaths || 0) + 1;
@@ -1633,7 +1650,11 @@
       for (const m of this.missiles) { m.x = wrapX(m.x + Math.cos(m.a) * m.v * dt); m.y += Math.sin(m.a) * m.v * dt; }
       for (const f of this.flares) { f.vy += 140 * dt; f.x = wrapX(f.x + f.vx * dt); f.y += f.vy * dt; f.life -= dt; }
       for (const k of this.pickups) { if (k.y < terrain(k.x) - 9) k.y += k.vy * dt; }
-      for (const t of this.targets) if (t.dead) { if (t.vy && !t.gone) t.y += t.vy * dt; } else { // pohyblivé cíle misí i s jejich děly
+      for (const t of this.targets) if (t.dead) {
+        if (t.gone || !t.vy) continue;
+        if (t.kind === 'giant') { t.vy = Math.min(260, t.vy + 70 * dt); t.x = wrapX(t.x + t.vx * 0.7 * dt); t.rot += 0.09 * dt; }
+        t.y += t.vy * dt;
+      } else { // pohyblivé cíle misí i s jejich děly
         const x0 = t.x;
         if (t.kind === 'airship' || t.kind === 'giant') t.x = wrapX(t.x + t.vx * dt);
         else if (t.kind === 'train' || t.kind === 'ship') { t.x = wrapX(t.x + t.dir * t.speed * dt); t.y = terrain(t.x); }

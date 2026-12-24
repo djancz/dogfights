@@ -223,6 +223,7 @@
     lv.spare = Math.max(0, Math.round((foes - 3) * 0.5 + parts.length * 0.6 + (lv.bases || 0) * 0.4 + (lv.ships || 0) * 0.3 - 0.4));
     return Object.assign(lv, { parts, tier, foes });
   };
+  DF.isDaily = (seed) => seed > 2e7; // rozkaz dne má za semínko datum, ostatní rozkazy menší čísla
   DF.today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }; // semínko rozkazu dne
 
   // Přežití: nekonečné vlny, každá o kus silnější; po čtyřech vlnách bombardér, po pěti eso
