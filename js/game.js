@@ -144,11 +144,8 @@
           this.addTurret(wrapX(x + 170), side, 0.45, GUN_KIND[this.era]);
           this.goals.push({ k: 'base', st: 'open' });
         }
-        if (lv.wing && !this.coop) { // ve dvou je wingmanem druhý hráč
-          const wt = DF.rosterType(this.era, side, 'std');
-          const w = this.spawn(wt, side, wrapX(hx - 170), -600, 0, { skill: 0.6, role: 'wing', inv: 2 });
-          w.wing = true; w.maxhp = w.hp = PLANES[wt].hp * 1.8; // vydrží víc než běžný bot, ať hráči chvíli pomáhá
-        }
+        this.wings = this.coop ? 0 : +lv.wing || 0; // ve dvou je wingmanem druhý hráč
+        if (this.wings) this.addWing(hx - 170, -600, 1);
         if (lv.escort) { // náš bombardér míří na nepřátelské základny
           const b = this.spawn(DF.rosterType(this.era, side, 'bomber'), side, wrapX(hx - 420), -820, 0, { skill: 0.5, role: 'bomber', inv: 3 });
           b.escort = true; b.maxhp = b.hp = PLANES[b.type].hp * (this.era === 3 ? 2.4 : 1); // proti raketám musí vydržet víc
@@ -238,11 +235,19 @@
       }
     }
 
+    // spojenecký wingman; vydrží víc než běžný bot, ať hráči chvíli pomáhá
+    addWing(x, y, dir) {
+      const side = this.slots[0].side, type = DF.rosterType(this.era, side, 'std');
+      const w = this.spawn(type, side, wrapX(x), y, dir > 0 ? 0 : Math.PI, { skill: 0.6, role: 'wing', inv: 2 });
+      w.wing = true; w.maxhp = w.hp = PLANES[type].hp * 1.8;
+      this.wings--;
+    }
+
     // eso dostane jméno, zbarvení a povahu
     makeAce(p) {
       const list = DF.eraAces(this.era), id = list[this.aceN++ % list.length];
       p.ace = p.paint = id; p.trait = DF.ACES[id].trait;
-      if (p.trait === 'tank') { p.hp = p.maxhp *= 1.25; p.turnMul *= 0.88; p.dmgMul = 1.25; }
+      if (p.trait === 'tank') { p.hp = p.maxhp *= 1.2; p.turnMul *= 0.86; p.dmgMul = 1.15; }
       this.event('aceIn', p.x, p.y, 1, { ace: id });
     }
 
@@ -263,6 +268,12 @@
       this.waveT = 0; this.clearT = 0;
       this.spawnWave(list, me.x, this.rand() < 0.5 ? -1 : 1);
       this.event('wave', me.x, me.y, 1, Object.assign(extra, { n: list.reduce((s, q) => s + q[1], 0) }));
+      // sestřeleného wingmana v dlouhých misích s další vlnou nahradí nový, přilétá zezadu
+      if (this.wings > 0 && !this.planes.some((p) => p.wing && p.st === 'fly')) {
+        const d = Math.sign(me.vx) || 1;
+        this.addWing(me.x - d * 1100, clamp(me.y - 150, -1500, -500), d);
+        this.event('wingIn', me.x, me.y);
+      }
     }
 
     // obloha je na chvíli čistá: poškozenému hráči spadne kousek před nos bedna s opravou, v Přežití přibudou body
@@ -319,7 +330,7 @@
       const cnt = new Map();
       for (const { p, q } of list) {
         const n = cnt.get(q.id) || 0;
-        p.ai.engaged = n < (q.slot >= 0 ? this.diff.attackers : q.wing ? 1 : 2);
+        p.ai.engaged = n < (q.slot >= 0 ? (q.fresh > this.t ? 1 : this.diff.attackers) : q.wing ? 1 : 2);
         if (p.ai.engaged) cnt.set(q.id, n + 1);
       }
     }
@@ -1319,6 +1330,7 @@
           const right = s === 0 || this.coop;
           const np = this.spawn(sl.type, sl.side, sx, right ? -650 : -1150, right ? 0 : Math.PI, { slot: s, inv: 2.2 });
           sl.pid = np.id;
+          np.fresh = this.t + 9; // po návratu do boje chvíli útočí jen jeden
           this.event('respawn', np.x, np.y);
         }
       }

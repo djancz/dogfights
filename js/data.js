@@ -176,18 +176,18 @@
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
   // spare: letouny navíc v dlouhých misích; par: čas na medaili v sekundách podle éry
   // ace: které eso éry přiletí jako první (viz DF.ACES)
-  // wing: spojenecký wingman. Uniklý průzkumník, zničená základna nebo vzducholoď u fronty = ztráta bonusu.
+  // wing: kolik spojeneckých wingmanů postupně přiletí (další až po ztrátě předchozího). Uniklý průzkumník, zničená základna nebo vzducholoď u fronty = ztráta bonusu.
   DF.LEVELS = [
     { theme: 'day', waves: [[['light', 1, 0.12]]], aa: 0, scout: true, par: [30, 30, 30] },
     { theme: 'winter', waves: [[['light', 2, 0.22]]], aa: 0, par: [60, 60, 50] },
     { theme: 'fog', waves: [[['light', 2, 0.32]], [['std', 1, 0.32]]], aa: 0, balloons: 2, par: [105, 90, 115] },
-    { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: true, par: [100, 80, 75] },
-    { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, sea: true, wing: true, spare: 1, par: [150, 130, 75] },
-    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 2, 0.55], ['light', 1, 0.5]]], aa: 2, sam: 1, bases: 2, escort: true, wing: true, par: [100, 90, 85] },
-    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: true, spare: 1, par: [85, 80, 90] },
-    { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: true, spare: 1, par: [140, 130, 125] },
-    { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: true, spare: 2, par: [260, 220, 190] },
-    { theme: 'sunset', waves: [[['std', 2, 0.5]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: true, spare: 4, par: [290, 260, 210] },
+    { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: 1, par: [100, 80, 75] },
+    { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, sea: true, wing: 1, spare: 1, par: [150, 130, 75] },
+    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 2, 0.55], ['light', 1, 0.5]]], aa: 2, sam: 1, bases: 2, escort: true, wing: 1, par: [100, 90, 85] },
+    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: 1, spare: 1, par: [85, 80, 90] },
+    { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: 2, spare: 2, par: [140, 130, 125] },
+    { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: 2, spare: 3, par: [260, 220, 190] },
+    { theme: 'sunset', waves: [[['std', 2, 0.5]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: 2, spare: 5, par: [290, 260, 210] },
   ];
 
   // Přežití: nekonečné vlny, každá o kus silnější; po čtyřech vlnách bombardér, po pěti eso
@@ -211,7 +211,7 @@
   DF.DIFF = {
     easy: { skill: 0.7, hp: 0.85, attackers: 1, lives: 6, dmg: 0.7, flak: 1.8, crate: 0.9 },
     normal: { skill: 1, hp: 1, attackers: 2, lives: 4, dmg: 1, flak: 1.3, crate: 0.75 },
-    hard: { skill: 1.15, hp: 1.15, attackers: 2, lives: 3, dmg: 1.25, flak: 1, crate: 0 },
+    hard: { skill: 1.12, hp: 1.1, attackers: 2, lives: 4, dmg: 1.15, flak: 1, crate: 0.5 },
   };
   // ---------- pomocné funkce světa ----------
   const W = DF.W;

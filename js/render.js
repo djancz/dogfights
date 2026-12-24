@@ -1304,6 +1304,7 @@
         case 'waveClear': if (DF.Hud) DF.Hud.banner(DF.t('sv.clear', { wave: e.wave, pts: e.pts }), '#b8e08a'); A.goal(true); break;
         case 'train': A.goal(true); break;
         case 'wingDown': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingDown'), '#f0a08a'); break;
+        case 'wingIn': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingIn'), '#9fd6a4'); break;
         case 'goal': if (DF.Hud) DF.Hud.banner(DF.t(`goal.${e.ok ? 'won' : 'lost'}.${e.goal}`, { target: DF.targetName('airship', era), era }), e.ok ? '#b8e08a' : '#ff8a6a'); A.goal(!!e.ok); break;
         case 'down': {
           A.down(v);

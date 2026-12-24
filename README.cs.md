@@ -55,10 +55,11 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Žlutá šipka **CÍL** ukazuje směr.
 - **Vlny a obtížnost:** nepřátelé přilétají ve vlnách a na hráče útočí naráz nejvýš dva (na lehkou jen jeden), ostatní krouží opodál.
   Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů, palbu děl i počet letounů; rekordy se vedou pro každou zvlášť.
-  Po odražené vlně spadne poškozenému hráči na lehkou a normální obtížnost bedna s opravou.
+  Po odražené vlně spadne poškozenému hráči bedna s opravou (na těžkou jen při velkém poškození) a hned po návratu v novém letounu útočí jen jeden nepřítel.
 - **Bonusové cíle:** průzkumník po chvíli prchá, bombardéry shazují pumy na naše letiště, vzducholoď letí k frontě. Kdo tomu
   zabrání, dostane za každý cíl 1000 bodů, stejně jako za to, že v 6. misi ochrání náš bombardér. Neúspěch stojí jen bonus, mise pokračuje.
 - **Wingman:** od 4. mise letí s vámi spojenec, který jde hlavně po tom, kdo útočí na vás. Za jeho sestřely máte polovinu bodů.
+  V 8. až 10. misi ho po sestřelení nahradí s další vlnou nový.
 - **Mraky:** v hustých mracích vás nevidí stíhači, děla ani zaměřovače raket a nejste na radaru. Pro nepřítele platí totéž.
 - **Bombardéry** brání střelec, který nevidí pod letoun – útočte zespodu.
 - **Rychlé sestřely:** další sestřel do 6 sekund přidá bonusové body.
