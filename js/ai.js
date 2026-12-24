@@ -105,7 +105,7 @@
     // ---------- výběr cíle ----------
     ai.retarget -= dt;
     if (ai.provoked > 0) ai.provoked -= dt;
-    const lead0 = p.wing ? g.humanPlane(0) : null; // wingman se drží hráče
+    const lead0 = p.wing ? g.humanPlane(p.lead || 0) : null; // wingman se drží svého hráče
     const leader = lead0 && lead0.st === 'fly' ? lead0 : null;
     let tgt = g.planeById(ai.target);
     if (!tgt || tgt.st !== 'fly' || ai.retarget <= 0) {

@@ -99,7 +99,8 @@
 
       // duel
       'tgt.title': 'How many kills?',
-      'tgt.sub': 'The first to reach the target wins.',
+      'tgt.sub': 'The first to reach the target wins.', 'tgt.subWings': 'Shooting down a wingman counts too, and your own wingmen score for you. The first to reach the target wins.',
+      'tgt.w0': 'No wingmen', 'tgt.w1': 'A wingman each', 'tgt.w2': 'Two wingmen each',
       'tgt.btn': '{n} kills',
 
       // online
@@ -421,7 +422,8 @@
       'tip.ctrlPilot': 'W/S zvedá a sklání nos, A/D je plyn, Q letoun převrátí.',
 
       'tgt.title': 'Do kolika sestřelů?',
-      'tgt.sub': 'První, kdo dosáhne cíle, vyhrává.',
+      'tgt.sub': 'První, kdo dosáhne cíle, vyhrává.', 'tgt.subWings': 'Počítají se i sestřelení wingmani a vaši wingmani sbírají sestřely pro vás. Vyhrává první, kdo dosáhne cíle.',
+      'tgt.w0': 'Bez wingmanů', 'tgt.w1': 'Každý s wingmanem', 'tgt.w2': 'Každý se dvěma wingmany',
       'tgt.btn': (v) => `${v.n} ${csPl(v.n, 'sestřel', 'sestřely', 'sestřelů')}`,
 
       'on.title': 'Online hra',

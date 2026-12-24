@@ -46,6 +46,8 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 ## Features
 - **Two players together:** co-op against bots at one keyboard or online – missions, special orders and Survival. You share the spare planes and the enemy sends one more
   fighter. At one keyboard you share the view while you fly close together; when you split up, so does the screen. Medals and records are for solo flights.
+- **Duel:** two players against each other at one keyboard or online, first to 3, 5 or 10 kills. Each side can bring one or two wingmen;
+  their kills count for their player.
 - **Training:** a few short tasks teach the controls (turning, throttle, guns, bombs, aces, plus missiles and flares in the modern era). Start it from the level select.
 - **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the level select; the best wave and score are saved.
 - **Special orders:** missions put together at random from targets, enemy waves, weather and terrain. The orders of the day are the same for everyone and earn a point

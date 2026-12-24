@@ -12,6 +12,7 @@
     state: 'menu', // menu | play | pause | over
     mode: null, // bots | local | online
     era: 1, level: 0, target: 5, diff: 'normal',
+    wings: 0, // souboj: wingmani každého hráče
     surv: false, orders: 0, // místo mise kampaně Přežití, nebo semínko zvláštních rozkazů
     coop: false, // dva hráči: spolu proti botům místo souboje
     types: [null, null], // zvolená letadla pro sloty
@@ -341,8 +342,10 @@
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   function targetSelect() {
-    ui(`<h2>${t('tgt.title')}</h2><p class="sub">${t('tgt.sub')}</p>
-      <div class="row">${[3, 5, 10].map((n) => `<button data-act="target" data-n="${n}">${t('tgt.btn', { n })}</button>`).join('')}</div>
+    ui(`<h2>${t('tgt.title')}</h2>
+      <div class="row seg">${[0, 1, 2].map((n) => `<button class="${S.wings === n ? 'primary' : ''}" data-act="setWings" data-w="${n}">${t('tgt.w' + n)}</button>`).join('')}</div>
+      <p class="sub">${t(S.wings ? 'tgt.subWings' : 'tgt.sub')}</p>
+      <div class="row">${[3, 5, 10].map((n) => `<button data-act="target" data-n="${n}"${n === 5 ? ' data-main' : ''}>${t('tgt.btn', { n })}</button>`).join('')}</div>
       <div class="btns"><button class="ghost" data-act="back">${t('btn.back')}</button></div>`);
   }
 
@@ -440,9 +443,13 @@
     launch() { S.surv = false; begin(); },
     training() { startGame({ mode: 'bots', training: true, era: S.era, diff: S.diff, players: [player(0)] }); },
     survival() { S.surv = true; S.orders = 0; begin(); },
+    setWings(d) {
+      S.wings = +d.w; targetSelect();
+      const b = $ui.querySelector(`[data-w="${d.w}"]`); if (b) b.focus({ preventScroll: true });
+    },
     target(d) {
       S.target = +d.n;
-      if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, players: [player(0), player(1)], theme: randTheme(), seed: randSeed() });
+      if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, wings: S.wings, players: [player(0), player(1)], theme: randTheme(), seed: randSeed() });
       else createRoom();
     },
     onlineHost() { S.role = 'host'; S.mode = 'online'; hist.push(onlineMenu); pickEra(); },
@@ -561,12 +568,12 @@
       if (Number.isInteger(c.orders) && c.orders > 0 && c.orders < 1e9) return Object.assign(base, { mode: 'bots', orders: c.orders, diff: c.diff });
       return okLevel(c.level) ? Object.assign(base, { mode: 'bots', level: c.level, diff: c.diff }) : null;
     }
-    return !same && [3, 5, 10].includes(c.target) ? Object.assign(base, { mode: 'versus', target: c.target }) : null;
+    return !same && [3, 5, 10].includes(c.target) ? Object.assign(base, { mode: 'versus', target: c.target, wings: [1, 2].includes(c.wings) ? c.wings : 0 }) : null;
   }
   const okLevel = (v) => Number.isInteger(v) && v >= 0 && v < DF.LEVELS.length;
   // co hostitel nabízí: souboj, nebo mise ve dvou
   const roomInfo = () => ({ k: 'cfg', era: S.era, hostType: S.types[0], target: S.target, coop: S.coop });
-  const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) : `${S.surv ? t('sv.name') : S.orders ? DF.ordersName(S.orders) : `${S.level + 1}. ${DF.levelName(S.level)}`} · ${t('diff.' + S.diff)}`);
+  const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) + (S.wings ? ' · ' + t('tgt.w' + S.wings) : '') : `${S.surv ? t('sv.name') : S.orders ? DF.ordersName(S.orders) : `${S.level + 1}. ${DF.levelName(S.level)}`} · ${t('diff.' + S.diff)}`);
 
   function onRelay(d) {
     if (!d || typeof d !== 'object') return;
@@ -601,7 +608,7 @@
     if (!S.peer || !S.guestType) { onlineHostLobby(); return; }
     const players = [player(0), { type: S.guestType, paint: S.guestPaint }];
     const cfg = S.coop ? Object.assign(missionCfg(S.surv), { players, online: true })
-      : { mode: 'versus', era: S.era, target: S.target, players, theme: randTheme(), online: true, seed: randSeed() };
+      : { mode: 'versus', era: S.era, target: S.target, wings: S.wings, players, theme: randTheme(), online: true, seed: randSeed() };
     DF.Net.relay({ k: 'start', cfg });
     startGame(cfg, 0);
   }
@@ -1014,7 +1021,7 @@
       if (q.get('auto') === 'coop') { S.mode = 'local'; S.coop = true; S.types = [type, q.get('plane2') || type]; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame(missionCfg(q.get('level') == null)); }
       else if (q.get('auto') === 'orders') { S.mode = 'bots'; S.types[0] = type; S.orders = +(q.get('seed') || DF.today()); startGame(missionCfg()); }
       else if (q.get('auto') === 'bots') { S.mode = 'bots'; S.types[0] = type; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame({ mode: 'bots', era, level: S.level, diff: S.diff, players: [{ type }] }); }
-      else { S.mode = 'local'; startGame({ mode: 'versus', era, target: 3, players: [{ type }, { type: q.get('plane2') || DF.PLAYER_CHOICES[era][1][0] }], theme: q.get('theme') || 'day' }); }
+      else { S.mode = 'local'; startGame({ mode: 'versus', era, target: 3, wings: +(q.get('wings') || 0), players: [{ type }, { type: q.get('plane2') || DF.PLAYER_CHOICES[era][1][0] }], theme: q.get('theme') || 'day' }); }
       return;
     }
     mainMenu();

@@ -92,6 +92,7 @@
      * cfg: { mode:'bots'|'versus', era, level, diff, players:[{type, paint}], target, seed, remote:bool }
      * mode 'bots' místo mise z kampaně (level) umí i survival:true (nekonečné vlny), training:true (výcvik)
      * a orders: semínko mise složené náhodně (DF.orders);
+     * v souboji ('versus') wings = kolik wingmanů má každý hráč; jejich sestřely se počítají jemu
      * dva hráči v players = kooperace: stejná strana, společná zásoba letounů
      * remote = true -> klient online hry (nesimuluje, jen přijímá snapshoty)
      */
@@ -214,7 +215,9 @@
           const ang = s === 0 ? 0 : Math.PI;
           const pl = this.spawn(type, side, sx, s === 0 ? -650 : -1150, ang, { slot: s, inv: 2 });
           this.slots[s].pid = pl.id;
+          for (let k = 0; k < (cfg.wings || 0); k++) this.addDuelWing(s, sx - Math.cos(ang) * 170 * (k + 1), pl.y - 70 * (k + 1), ang);
         });
+        this.wingT = this.slots.map(() => 0);
       }
     }
 
@@ -260,6 +263,22 @@
       const w = this.spawn(type, side, wrapX(x), y, dir > 0 ? 0 : Math.PI, { skill: 0.6, role: 'wing', inv: 2 });
       w.wing = true; w.maxhp = w.hp = PLANES[type].hp * 1.8;
       this.wings--;
+    }
+
+    addDuelWing(slot, x, y, ang) {
+      const side = this.slots[slot].side, w = this.spawn(DF.rosterType(this.era, side, 'std', this.rand), side, wrapX(x), y, ang, { skill: 0.55, role: 'wing', inv: 2 });
+      w.wing = true; w.lead = slot;
+    }
+    // souboj: ztraceného wingmana po chvíli vystřídá další, přilétá zezadu za svým hráčem
+    stepDuelWings(dt) {
+      this.slots.forEach((sl, s) => {
+        const me = this.humanPlane(s), n = this.planes.filter((p) => p.wing && p.lead === s && p.st === 'fly').length;
+        if (n >= this.cfg.wings) { this.wingT[s] = 0; return; }
+        this.wingT[s] += dt;
+        if (this.wingT[s] < 9 || !me || me.st !== 'fly') return;
+        const d = Math.sign(me.vx) || 1;
+        this.wingT[s] = 0; this.addDuelWing(s, me.x - d * 1100, clamp(me.y - 120, -1500, -500), d > 0 ? 0 : Math.PI);
+      });
     }
 
     // eso dostane jméno, zbarvení a povahu
@@ -664,6 +683,7 @@
       this.t += dt;
       this.stepClouds();
       this.stepWaves(dt);
+      if (this.mode === 'versus' && this.cfg.wings && !this.over) this.stepDuelWings(dt);
       if (this.training) this.training.update(dt, inputs[0] || EMPTY);
       this.assignAttackers(dt);
       for (const p of this.planes) {
@@ -1408,7 +1428,8 @@
       }
       if (p.ace && !this.over) { this.acesDown.push(p.ace); this.event('aceDown', p.x, p.y, 1, { ace: p.ace }); }
       if (o && (o.wing || o.escort) && o.side !== p.side) this.wingScore(PLANES[p.type].cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, p.x, p.y);
-      if (p.wing) this.event('wingDown', p.x, p.y);
+      if (this.mode === 'versus' && o && o.wing && o.side !== p.side && !this.over) { this.slots[o.lead].kills++; this.event('score', p.x, p.y, 1, { slot: o.lead, pts: 0, mult: 1, wing: 1 }); }
+      if (p.wing && this.mode === 'bots') this.event('wingDown', p.x, p.y);
       if (p.slot >= 0 && this.slots[p.slot]) this.slots[p.slot].mult = 1;
       if (p.slot >= 0 && !this.over) this.slots[p.slot].deaths = (this.slots[p.slot].deaths || 0) + 1;
       this.event('down', p.x, p.y, 1, { id: p.id });
