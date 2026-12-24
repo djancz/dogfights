@@ -85,3 +85,19 @@ test('training can be finished step by step', () => {
     assert.ok(g.training.i >= 1, `era ${era}: turning in a circle did not finish the first step`);
   }
 });
+
+test('an enemy flying head-on at the player turns away in time', () => {
+  for (const era of [1, 2, 3]) {
+    let rammed = 0;
+    for (let k = 0; k < 20; k++) {
+      const DF = loadGame({ seed: 100 + k }), g = new DF.Game({ mode: 'bots', era, level: 1, diff: 'hard', seed: 1 + k, players: [{ type: PLANE[era] }] });
+      const me = g.humanPlane(0), foe = g.planes.find((p) => p.side !== me.side);
+      g.planes = [me, foe]; g.waves = []; me.inv = 0;
+      Object.assign(me, { x: 4000, y: -900, a: 0 }); Object.assign(foe, { x: 5000, y: -900 + (k % 5 - 2) * 12, a: Math.PI, f: -1 });
+      const damage = g.damage;
+      g.damage = function (p, amount, owner, src) { if (p === me && amount > 5) rammed++; return damage.call(this, p, amount, owner, src); };
+      for (let i = 0; i < 3 / DT; i++) { me.a = 0; g.step(DT, [{ thr: 1 }]); }
+    }
+    assert.ok(rammed <= 0, `era ${era}: rammed ${rammed} times out of 20`);
+  }
+});

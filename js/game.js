@@ -49,6 +49,9 @@
   const POWER_T = 12, ARMOR_T = 10; // s: zápalná munice (dvojnásobné zásahy) a pancíř (jen 30 % poškození)
   DF.BOOSTS = { power: POWER_T, armor: ARMOR_T };
 
+  // Srážka: křehký dvouplošník ztratí nejvýš stejný díl výdrže jako odolnější letoun
+  const ramDamage = (p, max) => Math.min(max, PLANES[p.type].hp * 0.42);
+
   // průběžná (swept) kolize: pohybuje-li se bod vůči středu kruhu o (mx, my) za krok a skončil v relativní
   // poloze (ex, ey), protnul během kroku kruh o poloměru r? Rychlá střela tak nepřeskočí cíl mezi dvěma kroky.
   function sweptHit(ex, ey, mx, my, r) {
@@ -1372,7 +1375,7 @@
           if (p.st !== 'fly' || p.side === t.side || p.inv > 0 || p.colT > this.t) continue;
           if (this.hitTarget(t, p.x, p.y, 4)) {
             p.colT = this.t + 0.6;
-            this.damage(p, 9, 0); this.damageTarget(t, 5, p.id);
+            this.damage(p, ramDamage(p, 9), 0); this.damageTarget(t, 5, p.id);
             this.event('boom', p.x, p.y, 0.8);
           }
         }
@@ -1389,7 +1392,7 @@
             // jedna srážka = jedno poškození (letadla se mohou překrývat několik kroků)
             if (a.colT > this.t || b.colT > this.t) continue;
             a.colT = b.colT = this.t + 0.6;
-            this.damage(a, 11, b.id); this.damage(b, 11, a.id);
+            this.damage(a, ramDamage(a, 11), b.id); this.damage(b, ramDamage(b, 11), a.id);
             this.event('boom', wrapX(a.x + dx(a.x, b.x) / 2), (a.y + b.y) / 2, 0.8);
             // odraz
             const nx = dx(a.x, b.x), ny = b.y - a.y, d = Math.hypot(nx, ny) || 1;
