@@ -29,7 +29,7 @@ In the *Controls* menu you can switch to the classic **pilot** scheme (W raises 
 | Flares (modern) | C | C | ; |
 | Afterburner (hold) | Z | Z | Num 0 / AltGr |
 
-Esc = pause, M = sound, N = music. The volume of both and the screen shake can be set in the pause and *Controls* menus. The language (English / Czech) can be switched in the main menu or in the *Controls* menu.
+Esc = pause, M = sound, N = music. The game also pauses when you switch to another window or tab (except online). The volume of both and the screen shake can be set in the pause and *Controls* menus. The game starts in the language of the browser; English and Czech can be switched in the main menu or in the *Controls* menu.
 
 **Gamepad:** left stick up/down turns (up = anticlockwise; in pilot mode it pitches, LB flips) · RT/LT throttle · A fire · X bomb ·
 B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
@@ -48,8 +48,8 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   fighter. At one keyboard you share the view while you fly close together; when you split up, so does the screen. Medals and records are for solo flights.
 - **Duel:** two players against each other at one keyboard or online, first to 3, 5 or 10 kills. Each side can bring one or two wingmen;
   their kills count for their player.
-- **Training:** a few short tasks teach the controls (turning, throttle, guns, bombs, aces, plus missiles and flares in the modern era). Start it from the level select.
-- **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the level select; the best wave and score are saved.
+- **Training:** a few short tasks teach the controls (turning, throttle, guns, bombs, aces, plus missiles and flares in the modern era). Start it from the mission select.
+- **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the mission select; the best wave and score are saved.
 - **Special orders:** missions put together at random from targets, enemy waves, weather and terrain. The orders of the day are the same for everyone and earn a point
   towards your rank once a day; *Other orders* gives you a new mission every time.
 - **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits.
@@ -58,7 +58,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Pilot's logbook:** (main menu) your totals and records and the gallery of enemy aces you have shot down.
 - **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook, for reaching waves 5, 10 and 15 in Survival and for each day you carry out the orders of the day. Points raise your rank
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
-- **Missions with briefings:** every level has an objective and a tip. Besides planes you destroy observation balloons
+- **Missions with briefings:** every mission has an objective and a tip. Besides planes you destroy observation balloons
   (radar aerostats in the modern era), an airship (AWACS), a supply train, ground bases and warships at sea. The yellow **TARGET** arrow shows the way.
 - **Reconnaissance (mission 11):** fly low through the marked frames over four enemy camps until the camera shutter clicks, then bring the photos home. Fighting is optional.
 - **The Giant (mission 12):** a huge four-engined aircraft with its own gun turrets heads for our airfield. Its hull is armoured until you knock out all the engines;
@@ -79,7 +79,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   (enemies and guns cannot see through it; in the modern era also chaff against missiles), 4 roll (briefly dodge bullets). Each ace has a cooldown.
 - **Damage:** a damaged plane turns worse, smokes and sinks towards the ground; a badly damaged one burns.
 - **Score:** points for every destroyed target; a streak of kills without being hit raises the multiplier up to ×5. Every 5000 points earns an extra plane (for two players it is their shared score).
-  The best score of each level is saved.
+  The best score of each mission is saved.
 - **Missiles:** keep the enemy in your sights until the frame turns red (LOCK) – then the missile homes in.
   Without a lock it flies straight. The supply slowly refills.
 - **Flares:** when a missile is coming at you (⚠ MISSILE! + beeping), release flares and turn hard.
@@ -89,7 +89,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 
 ## Graphics
 Everything is drawn procedurally, with no images: painted mountain ranges (noise, slope lighting, snow, forests, haze) are generated
-when a level starts (`js/paint.js`), planes are shaded with light from above, and winter levels have snow and snowfall.
+when a mission starts (`js/paint.js`), planes are shaded with light from above, and winter missions have snow and snowfall.
 Every mission has its own terrain with fields, forests, a road and rivers, some have a stretch of sea with waves and glitter. Storms bring rain, lightning and thunder. Clouds take their colour from the time of day, searchlights look
 for planes at night, explosions light up their surroundings, pilots bail out on parachutes, and fights leave craters and columns of smoke behind. Planes show their damage.
 Music and sounds are synthesised on the fly (`js/audio.js`); the music picks up when an enemy is near.
@@ -98,4 +98,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes, levels and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.

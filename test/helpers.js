@@ -9,14 +9,14 @@ const DT = 1 / 60;
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 // Samostatná kopie hry s vlastním úložištěm. Náhoda je daná semínkem, takže každý běh dopadne stejně.
-function loadGame({ seed = 7, store = {} } = {}) {
+function loadGame({ seed = 7, store = {}, language = 'en-US' } = {}) {
   let s = seed;
   const math = Object.create(Math);
   for (const k of Object.getOwnPropertyNames(Math)) math[k] = Math[k];
   math.random = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x80000000; };
   const window = {};
   const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
-  const ctx = vm.createContext({ window, Math: math, localStorage, console });
+  const ctx = vm.createContext({ window, Math: math, localStorage, navigator: { language }, console });
   for (const f of SIM) vm.runInContext(read(`js/${f}.js`), ctx, { filename: `js/${f}.js` });
   return window.DF;
 }

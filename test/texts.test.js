@@ -52,3 +52,11 @@ test('briefings, tips and orders are complete in both languages', () => {
   }
   DF.setLang(lang);
 });
+
+test('the first start follows the browser, later starts the player', () => {
+  assert.equal(loadGame({ language: 'cs-CZ' }).lang, 'cs');
+  assert.equal(loadGame({ language: 'de' }).lang, 'en');
+  assert.equal(loadGame({ language: 'cs-CZ', store: { df_lang: 'en' } }).lang, 'en');
+  assert.equal(loadGame({ language: 'en-US', store: { df_lang: 'cs' } }).lang, 'cs');
+  assert.equal(loadGame({ store: { df_lang: 'constructor' } }).lang, 'en');
+});

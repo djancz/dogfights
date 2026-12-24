@@ -29,7 +29,7 @@ V menu *Ovládání* lze přepnout na klasické **pilotní** (W zvedá nos z poh
 | Světlice (moderní) | C | C | ; |
 | Přídavné spalování (držet) | Z | Z | Num 0 / AltGr |
 
-Esc = pauza, M = zvuk, N = hudba. Hlasitost obojího a otřesy obrazu se nastavují v pauze a v menu *Ovládání*. Jazyk (angličtina / čeština) se přepíná v hlavním menu nebo v menu *Ovládání*.
+Esc = pauza, M = zvuk, N = hudba. Hra se zastaví i při přepnutí do jiného okna nebo karty (kromě online hry). Hlasitost obojího a otřesy obrazu se nastavují v pauze a v menu *Ovládání*. Hra začíná v jazyce prohlížeče; angličtina a čeština se přepínají v hlavním menu nebo v menu *Ovládání*.
 
 **Gamepad:** levá páčka nahoru/dolů otáčí (nahoru = proti směru hodinek; v pilotním režimu náklon, LB převrátit) · RT/LT plyn · A střelba · X bomba ·
 B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza.
@@ -48,8 +48,8 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
   U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
 - **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5 nebo 10 sestřelů. Každý může mít jednoho nebo dva wingmany,
   jejich sestřely se počítají jejich hráči.
-- **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, bomby, esa, v moderní éře rakety a světlice). Spouští se z výběru levelu.
-- **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru levelu, ukládá se nejlepší vlna i skóre.
+- **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, bomby, esa, v moderní éře rakety a světlice). Spouští se z výběru mise.
+- **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru mise, ukládá se nejlepší vlna i skóre.
 - **Zvláštní rozkazy:** mise náhodně složené z cílů, vln nepřátel, počasí a krajiny. Rozkaz dne mají všichni stejný a jednou denně je za něj bod k hodnosti;
   volba *Jiný rozkaz* nabídne pokaždé novou misi.
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing.
@@ -58,7 +58,7 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 - **Deník pilota:** (hlavní menu) součty a rekordy vašich letů a galerie sestřelených nepřátelských es.
 - **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku, za dosažení 5., 10. a 15. vlny v Přežití a za každý den se splněným rozkazem dne. Body zvyšují hodnost
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
-- **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
+- **Mise s briefingem:** každá má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Žlutá šipka **CÍL** ukazuje směr.
 - **Průzkum (11. mise):** proleťte nízko vyznačenými rámečky nad čtyřmi nepřátelskými tábory, dokud necvakne závěrka, a snímky dovezte domů. Bojovat nemusíte.
 - **Obr (12. mise):** na naše letiště letí obří čtyřmotorový letoun s vlastními střeleckými věžemi. Trup má pancéřovaný, dokud mu nevyřadíte všechny motory;
@@ -79,7 +79,7 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
   (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.
 - **Poškození:** poškozený letoun hůř zatáčí, kouří a táhne k zemi; těžce poškozený hoří.
 - **Skóre:** body za každý zničený cíl, série sestřelů bez zásahu zvyšuje násobič až na ×5. Každých 5000 bodů letoun navíc (dvěma hráčům se body počítají dohromady).
-  Rekord každého levelu se ukládá.
+  Rekord každé mise se ukládá.
 - **Rakety:** držte nepřítele v zaměřovači, dokud rámeček nezčervená (LOCK) – pak se raketa navede.
   Bez zámku letí rovně. Zásoba se pomalu doplňuje.
 - **Světlice:** když na vás míří raketa (⚠ RAKETA! + pípání), vypusťte světlice a prudce zatočte.
@@ -89,7 +89,7 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 
 ## Grafika
 Vše je kreslené procedurálně, bez obrázků: malované pásy hor (šum, osvětlení svahů, sníh, lesy, opar) se generují
-při startu levelu (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní levely mají sníh a sněžení.
+při startu mise (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní mise mají sníh a sněžení.
 Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami a třpytem. V bouři prší, blýská se a hřmí. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
 výbuchy osvětlují okolí, sestřelení piloti vyskakují na padácích a po bojích zůstávají krátery a sloupy kouře. Na letadlech je vidět poškození.
 Hudba i zvuky se skládají za běhu (`js/audio.js`), hudba přitvrdí, když je nepřítel blízko.
@@ -98,4 +98,4 @@ Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *D
 a kód jsou vlastní.
 
 ## Struktura
-`js/data.js` letadla, levely a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.

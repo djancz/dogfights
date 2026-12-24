@@ -414,7 +414,7 @@
       } else if (S.mode === 'online') {
         if (S.role === 'guest') {
           S.guestType = tp; DF.Net.relay({ k: 'ready', type: tp, paint: S.paints[0] });
-          ui(`<h2>${t('on.ready')}</h2><p class="sub">${t('on.waitHost')}</p><p>${PLANES[d.type].name}</p><div class="btns"><button class="ghost" data-act="leaveOnline">${t('on.leave')}</button></div>`);
+          ui(`<h2>${t('on.ready')}</h2><p class="sub">${t('on.waitHost')}</p><p>${PLANES[d.type].name}</p>${leaveBtn('on.leave')}`);
         } else { hist.push(() => pickPlane(0, null)); if (S.coop) levelSelect(); else targetSelect(); }
       }
     },
@@ -494,9 +494,12 @@
   // ------------------------------------------------------------ online
   function leaveOnlineQuiet() { DF.Net.close(); S.joining = false; S.role = null; S.peer = false; S.guestType = null; S.code = ''; }
 
+  // čekání na druhou stranu jde vždy opustit
+  const leaveBtn = (key) => `<div class="btns"><button class="ghost" data-act="leaveOnline">${t(key)}</button></div>`;
+
   async function createRoom() {
     S.role = 'host'; S.peer = false; S.guestType = null;
-    ui(`<h2>${t('on.connecting')}</h2>`);
+    ui(`<h2>${t('on.connecting')}</h2>${leaveBtn('on.cancel')}`);
     try { await DF.Net.connect(); } catch (e) { ui(`<h2>${t('on.noServer')}</h2><p class="sub">${t('on.noServerSub')}</p><div class="btns"><button data-act="mainMenu">${t('btn.back')}</button></div>`); return; }
     bindNet();
     DF.Net.send({ t: 'create' });
@@ -511,7 +514,7 @@
       if (S.state === 'menu') onlineHostLobby();
       else if (!m.joined) peerGone(t('on.peerLeft'));
     });
-    DF.Net.on('joined', () => { ui(`<h2>${t('on.connected')}</h2><p class="sub">${t('on.waitCfg')}</p>`); });
+    DF.Net.on('joined', () => { ui(`<h2>${t('on.connected')}</h2><p class="sub">${t('on.waitCfg')}</p>${leaveBtn('on.leave')}`); });
     DF.Net.on('error', (m) => onlineJoinForm(m.code ? t('net.err.' + m.code) : m.msg));
     DF.Net.on('close', () => { if (S.mode === 'online' && S.role) peerGone(t('on.lost')); });
     DF.Net.on('relay', (m) => onRelay(m.d));

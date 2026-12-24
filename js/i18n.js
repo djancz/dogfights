@@ -85,7 +85,7 @@
       'nation.GB': 'Britain', 'nation.FR': 'France', 'nation.DE': 'Germany', 'nation.US': 'USA', 'nation.JP': 'Japan', 'nation.RU': 'Russia',
 
       // levely a briefing
-      'lv.title': 'Choose a level',
+      'lv.title': 'Choose a mission',
       'lv.done': 'completed {n}/{total}',
       'lv.coop': 'medals and records are for solo flights',
       'brief.mission': 'Mission {n} / {total} · {era}',
@@ -148,7 +148,7 @@
       'brief.goal.scout': 'shoot the scout down before it gets away.',
       'brief.goal.base': 'keep our airfield standing under the bomber raid.',
       'brief.goal.front': (v) => `stop the ${v.era === 3 ? 'AWACS' : 'airship'} before it reaches the front.`,
-      'brief.goal.escort': 'bring our bomber through the whole mission alive.',
+      'brief.goal.escort': 'keep our bomber alive until the end of the mission.',
       'brief.wing': 'A wingman is flying with you.',
       'brief.ace': 'Enemy ace {name}: {trait}.',
       'brief.coop': 'There are two of you and you share the spare planes.', 'brief.coopMore': 'The first wave has one more fighter.',
@@ -178,7 +178,7 @@
       'hud.home': 'BASE', 'hud.wing': 'WINGMAN', 'hud.hidden': 'hidden in the cloud',
 
       // výcvik, Přežití, medaile, hodnosti, zbarvení
-      'tr.name': 'Training', 'tr.desc': 'the controls in a few short tasks', 'tr.start': 'new here? start with this',
+      'tr.name': 'Training', 'tr.desc': 'the controls in a few short tasks', 'tr.start': 'New here? Start with this.',
       'tr.mouse.turn': 'the mouse', 'tr.mouse.thrUp': 'wheel up or W', 'tr.mouse.thrDown': 'wheel down or S', 'tr.mouse.fire': 'left button', 'tr.mouse.bomb': 'right button', 'tr.mouse.missile': 'wheel click or R',
       'tr.good': 'Well done!', 'tr.stick': 'the left stick',
       'tr.touch.turn': 'your left thumb', 'tr.touch.thrUp': 'thumb far from the centre', 'tr.touch.thrDown': 'thumb near the centre', 'tr.touch.fire': '✹', 'tr.touch.bomb': '●', 'tr.touch.ace': 'the icons at the bottom', 'tr.touch.missile': '➤', 'tr.touch.flare': '✺',
@@ -233,10 +233,10 @@
       'over.done': 'Mission accomplished',
       'over.allDone': 'All {n} missions completed – you are the ace of the front!',
       'over.targets': 'All mission targets have been destroyed.', 'over.recon': 'The photographs are safely home.', 'over.noMedals': 'Medals are only awarded when you shoot the scout down.',
-      'over.next': 'Next level',
+      'over.next': 'Next mission',
       'over.again': 'Play again',
-      'over.levels': 'Level select',
-      'over.lost': 'Shot down',
+      'over.levels': 'Mission select',
+      'over.lost': 'Mission failed',
       'over.noPlanes': 'You have run out of planes.',
       'over.retry': 'Try again', 'over.easier': 'Lower the difficulty ({diff})', 'over.tip': 'Tip: ',
       'over.tips': [
@@ -393,7 +393,7 @@
       'ctl.padRot': 'nahoru/dolů otáčí',
       'ctl.padPilot': 'nahoru/dolů náklon · LB převrátit',
       'ctl.notes': '<b>Esa:</b> přemet = smyčka · obrat = půl smyčky a let opačným směrem · kouřová clona = nepřátelé vás za ní nevidí · výkrut = chvíli uhýbáte střelám.<br>' +
-        'Poškozený letoun hůř zatáčí a táhne k zemi. Série sestřelů bez zásahu zvyšuje násobič skóre (až ×5), každých 5000 bodů život navíc.<br>' +
+        'Poškozený letoun hůř zatáčí a táhne k zemi. Série sestřelů bez zásahu zvyšuje násobič skóre (až ×5), za každých 5000 bodů je letoun navíc.<br>' +
         'Raketa se navede jen na zamčený cíl – držte nepřítele v zaměřovači, dokud rámeček nezčervená. Na raketu platí světlice a prudká zatáčka.<br>' +
         'V mraku vás nevidí stíhači ani děla a rakety vás nezaměří – totéž platí pro nepřítele.<br>' +
         'Při nízké rychlosti letoun ztratí vztlak – přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.',
@@ -420,7 +420,7 @@
       'stat.speed': 'rychlost', 'stat.agility': 'obratnost', 'stat.armor': 'pancíř', 'stat.bombs': 'bomby', 'stat.missiles': 'rakety',
       'nation.GB': 'Británie', 'nation.FR': 'Francie', 'nation.DE': 'Německo', 'nation.US': 'USA', 'nation.JP': 'Japonsko', 'nation.RU': 'Rusko',
 
-      'lv.title': 'Vyberte level',
+      'lv.title': 'Vyberte misi',
       'lv.done': 'splněno {n}/{total}',
       'lv.coop': 'medaile a rekordy jsou za sólo lety',
       'brief.mission': 'Mise {n} / {total} · {era}',
@@ -480,7 +480,7 @@
       'brief.goal.scout': 'sestřelte průzkumníka, než uletí.',
       'brief.goal.base': 'ubraňte naše letiště před náletem.',
       'brief.goal.front': (v) => `zastavte ${v.era === 3 ? 'AWACS' : 'vzducholoď'}, než doletí k frontě.`,
-      'brief.goal.escort': 'dovezte náš bombardér celou misí ve zdraví.',
+      'brief.goal.escort': 'ochraňte náš bombardér až do konce mise.',
       'brief.wing': 'Letí s vámi wingman.',
       'brief.ace': 'Nepřátelské eso {name}: {trait}.',
       'brief.coop': 'Letíte ve dvou a letouny navíc máte společné.', 'brief.coopMore': 'V první vlně je o stíhačku víc.',
@@ -509,7 +509,7 @@
       'pick.repair': 'Oprava', 'pick.ammo': 'Munice a bomby', 'pick.missile': '+2 rakety', 'pick.power': 'Zápalná munice ×2', 'pick.armor': 'Pancíř',
       'hud.home': 'ZÁKLADNA', 'hud.wing': 'WINGMAN', 'hud.hidden': 'skrytý v mraku',
 
-      'tr.name': 'Výcvik', 'tr.desc': 'ovládání v pár krátkých úkolech', 'tr.start': 'hrajete poprvé? začněte tady',
+      'tr.name': 'Výcvik', 'tr.desc': 'ovládání v pár krátkých úkolech', 'tr.start': 'Hrajete poprvé? Začněte tady.',
       'tr.mouse.turn': 'myši', 'tr.mouse.thrUp': 'kolečko nahoru nebo W', 'tr.mouse.thrDown': 'kolečko dolů nebo S', 'tr.mouse.fire': 'levé tlačítko', 'tr.mouse.bomb': 'pravé tlačítko', 'tr.mouse.missile': 'stisk kolečka nebo R',
       'tr.good': 'Výborně!', 'tr.stick': 'levé páčky',
       'tr.touch.turn': 'levého palce', 'tr.touch.thrUp': 'palec daleko od středu', 'tr.touch.thrDown': 'palec blízko středu', 'tr.touch.fire': '✹', 'tr.touch.bomb': '●', 'tr.touch.ace': 'ikony dole', 'tr.touch.missile': '➤', 'tr.touch.flare': '✺',
@@ -563,14 +563,14 @@
       'over.done': 'Mise splněna',
       'over.allDone': 'Všech {n} misí dokončeno – jste eso nad frontou!',
       'over.targets': 'Všechny cíle mise byly zničeny.', 'over.recon': 'Snímky jsou v bezpečí doma.', 'over.noMedals': 'Medaile dostanete, jen když průzkumníka sestřelíte.',
-      'over.next': 'Další level',
+      'over.next': 'Další mise',
       'over.again': 'Hrát znovu',
-      'over.levels': 'Výběr levelu',
-      'over.lost': 'Sestřeleni',
+      'over.levels': 'Výběr mise',
+      'over.lost': 'Mise se nezdařila',
       'over.noPlanes': 'Došly vám letouny.',
       'over.retry': 'Zkusit znovu', 'over.easier': 'Snížit obtížnost ({diff})', 'over.tip': 'Tip: ',
       'over.tips': [
-        'Nezatáčejte se s každým – nejdřív naberte výšku a pak se na nepřítele vrhněte shora.',
+        'Netočte se s nepřítelem v kruhu – nejdřív naberte výšku a pak se na něj vrhněte shora.',
         'Když vám někdo visí za ocasem, použijte eso: obrat ({a2}) nebo výkrut ({a4}).',
         'Vleťte do hustého mraku a nepřítel vás ztratí.',
         'Těžce poškozený letoun skoro nezatáčí. Co nejdřív proleťte bednou s opravou.',
@@ -613,7 +613,7 @@
       'hud.down': 'Sestřelen…',
       'hud.planes': 'Letouny {n}',
       'hud.bases': 'Základny {a}/{b}',
-      'hud.goHome': 'Snímky máte – doneste je na naše letiště', 'hud.engines': 'MOTORY',
+      'hud.goHome': 'Snímky máte – dovezte je na naše letiště', 'hud.engines': 'MOTORY',
       'hud.goal': 'Zbývá zničit cíle mise – sledujte žluté šipky CÍL',
       'hud.toKills': (v) => `do ${v.n} ${csPl(v.n, 'sestřelu', 'sestřelů', 'sestřelů')}`,
       'hud.target': 'CÍL',
@@ -667,20 +667,21 @@
           tip: 'Poškozený letoun hůř zatáčí a táhne k zemi. Bedna s opravou mu vrátí sílu.' },
         { name: 'Velké finále',
           brief: 'Rozhodující bitva. {Vc}, základny, esa i bombardér – ničte všechno, co nese nepřátelské znaky.',
-          tip: 'Každých 5000 bodů dostanete letoun navíc.' },
+          tip: 'Za každých 5000 bodů dostanete letoun navíc.' },
         { name: 'Oči nad frontou',
           brief: 'Velitelství potřebuje snímky čtyř nepřátelských táborů. Nad každým proleťte nízko a fotografie dovezte na naše letiště. Bojovat nemusíte.',
           tip: 'Leťte vyznačeným rámečkem, dokud necvakne závěrka – s ubraným plynem stačí jeden průlet. V mracích vás stíhači neuvidí.' },
         { name: 'Obr',
-          brief: 'Na naše letiště míří {G}. Trup chrání pancíř, proto nejdřív vyřaďte všechny motory a pak ho dorazte.',
+          brief: 'Na naše letiště míří {G}. Trup chrání pancíř, proto nejdřív vyřaďte všechny motory a pak letoun dorazte.',
           tip: 'S každým zničeným motorem obr zpomalí a klesne níž. Bomba shozená na jeho hřbet poškodí několik motorů naráz.' },
       ],
     },
   };
   DF.STR = STR;
 
-  let lang = 'en';
-  try { if (localStorage.getItem('df_lang') === 'cs') lang = 'cs'; } catch (e) { /* nic */ }
+  // první spuštění: podle jazyka prohlížeče, potom podle volby hráče
+  let lang = typeof navigator !== 'undefined' && /^(cs|sk)\b/i.test(navigator.language || '') ? 'cs' : 'en';
+  try { const v = localStorage.getItem('df_lang'); if (v === 'en' || v === 'cs') lang = v; } catch (e) { /* nic */ }
 
   function applyDoc() {
     if (typeof document === 'undefined' || !document.documentElement) return;
