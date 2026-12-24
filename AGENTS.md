@@ -7,10 +7,12 @@
 - `js/progress.js` stores medals, ranks, records, and unlocked paints in `localStorage`.
 - `js/render.js`, `js/paint.js`, and `js/planes_art.js` draw the procedural Canvas artwork. `js/hud.js`, `js/input.js`, `js/touch.js`, and `js/audio.js` handle the HUD, keyboard and gamepad input, touch controls, and sound.
 - `js/net.js` is the online client. `server.js` serves the game and relays WebSocket messages between two-player rooms.
+- `test/` holds the automated tests. They load the simulation into Node without a browser (`test/helpers.js`).
 
 ## Build, Test, and Development Commands
 
 - `npm ci` installs the locked `ws` dependency.
+- `npm test` runs the automated tests with the test runner built into Node (version 20 or newer), in about 20 seconds.
 - `node server.js` serves the game at `http://localhost:8080` and enables online play. Use `PORT=8091 node server.js` to change the port.
 - Open `index.html` directly for play against bots or local two-player play. The browser scripts run without a build step.
 
@@ -22,7 +24,7 @@ Use `DF.t()` for player-facing text and add matching English and Czech entries i
 
 ## Testing Guidelines
 
-`npm test` is a placeholder that exits with an error. There is no automated suite or coverage requirement. Run `node --check path/to/file.js` for each changed JavaScript file. Smoke-test affected modes in the browser. For online changes, create a room in one tab, join by code in another, and check that play stays in sync and disconnections return players to the expected screen. For interface changes, check both languages.
+Run `npm test` before each commit. It checks the syntax of every script, flies all missions and modes with a bot, compares the state of an online guest with its host, and checks the server, saved progress, and that English and Czech texts match. When you add a rule to the simulation or a field to the snapshot, extend the matching file in `test/`. There is no coverage requirement. The tests do not cover drawing, menus, input, or sound, so smoke-test affected modes in the browser. For online changes, create a room in one tab, join by code in another, and check that play stays in sync and disconnections return players to the expected screen. For interface changes, check both languages.
 
 ## Commit & Pull Request Guidelines
 

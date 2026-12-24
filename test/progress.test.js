@@ -1,0 +1,40 @@
+/* Postup hráče: rekordy se nepřepíšou horším výsledkem a poškozené úložiště hru neshodí */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadGame } = require('./helpers');
+
+test('a new player starts with nothing', () => {
+  const { Progress } = loadGame();
+  assert.equal(Progress.done(1), 0);
+  assert.equal(Progress.rank().i, 0);
+  assert.equal(Progress.paint(), 'std');
+});
+
+test('records only get better', () => {
+  const { Progress } = loadGame();
+  Progress.setDone(2, 5); Progress.setDone(2, 3);
+  assert.equal(Progress.done(2), 5);
+  Progress.setSurvival(1, 'normal', 7, 900); Progress.setSurvival(1, 'normal', 4, 1200);
+  assert.deepEqual({ ...Progress.survival(1, 'normal') }, { wave: 7, score: 1200 });
+  assert.equal(Progress.award(1, 2, 5), 5);
+  assert.equal(Progress.award(1, 2, 3), 2); // jen nově získaná medaile
+  assert.equal(Progress.medals(1, 2), 7);
+});
+
+test('an order of the day counts once and an older one keeps newer records', () => {
+  const { Progress } = loadGame();
+  assert.equal(Progress.setDay(20261224), true);
+  assert.equal(Progress.setDay(20261224), false);
+  Progress.setDayBest(1, 'normal', 20261225, 400);
+  Progress.setDayBest(1, 'normal', 20261224, 900);
+  assert.equal(Progress.dayBest(1, 'normal', 20261225), 400);
+});
+
+test('damaged storage reads as an empty one', () => {
+  const store = { df_prog_1: 'x', df_medals_1: '9z', df_surv_1: '|', df_log: '{', df_days: 'a|b', df_aces: ',,', df_paint: 'nope', df_day_1: '||', df_diff: '?' };
+  const { Progress } = loadGame({ store });
+  assert.equal(Progress.done(1), 0);
+  assert.equal(Progress.log().flights, 0);
+  assert.ok(Number.isFinite(Progress.rank().pts));
+  assert.equal(Progress.paint(), 'std');
+});

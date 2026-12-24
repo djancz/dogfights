@@ -1,0 +1,54 @@
+/* Texty: angličtina a čeština mají stejné klíče i zástupky a nikde nezůstane nedosazený text */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { ROOT, read, loadGame } = require('./helpers');
+
+const DF = loadGame();
+const { en, cs } = DF.STR;
+const text = (v) => (typeof v === 'function' ? String(v) : JSON.stringify(v));
+
+test('every script is valid JavaScript and index.html loads it', () => {
+  const html = read('index.html');
+  for (const f of fs.readdirSync(path.join(ROOT, 'js'))) {
+    new vm.Script(read('js/' + f), { filename: f });
+    assert.ok(html.includes(`js/${f}`), `index.html does not load js/${f}`);
+  }
+  new vm.Script(read('server.js'), { filename: 'server.js' });
+});
+
+test('English and Czech have the same keys and placeholders', () => {
+  assert.deepEqual(Object.keys(cs).filter((k) => !(k in en)), [], 'only in Czech');
+  assert.deepEqual(Object.keys(en).filter((k) => !(k in cs)), [], 'only in English');
+  const holes = (v) => [...new Set(text(v).match(/\{\w+\}/g) || [])].sort();
+  for (const k of Object.keys(en)) if (typeof en[k] === 'string' && typeof cs[k] === 'string') assert.deepEqual(holes(cs[k]), holes(en[k]), `placeholders of ${k}`);
+});
+
+test('every text used in the code exists', () => {
+  const src = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f !== 'i18n.js').map((f) => read('js/' + f)).join('\n');
+  const used = [...src.matchAll(/\b(?:DF\.t|t|L)\('([\w.]+)'\s*[,)]/g)].map((m) => m[1]).filter((k) => !k.endsWith('.'));
+  assert.ok(used.length > 100, 'the search for text keys is broken');
+  assert.deepEqual([...new Set(used)].filter((k) => en[k] == null), []);
+});
+
+test('briefings, tips and orders are complete in both languages', () => {
+  const lang = DF.lang;
+  for (const l of ['en', 'cs']) {
+    DF.setLang(l);
+    const check = (s, k) => assert.ok(typeof s === 'string' && s && s !== k && !/undefined|\{\w+\}|NaN/.test(s), `${l} ${k}: ${s}`);
+    DF.LEVELS.forEach((lv, i) => {
+      check(DF.levelName(i), `name ${i + 1}`);
+      for (const era of [1, 2, 3]) check(DF.levelBrief(i, era), `brief ${i + 1}, era ${era}`);
+      for (const mode of ['Rot', 'Pilot', 'Mouse', 'Touch']) check(DF.levelTip(i, mode), `tip ${i + 1} ${mode}`);
+    });
+    for (let seed = 1; seed < 400; seed++) for (const era of [1, 2, 3]) {
+      const o = DF.orders(seed, era);
+      for (const [k, n] of o.parts) check(DF.t('ord.' + k, { n, era }), 'ord.' + k);
+      check(DF.t('ord.foes', { n: o.foes }), 'ord.foes');
+      check(DF.ordersName(seed), 'orders name');
+    }
+  }
+  DF.setLang(lang);
+});
