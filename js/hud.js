@@ -489,7 +489,7 @@
     }
     if (g.over) return;
     const W = 340, x = w / 2 - W / 2, hidden = !!ace && g.inCloud(ace);
-    let y = h - 74 - (DF.Touch.on && !v.local ? (DF.Touch.aceBottom + 60) / v.hk : 0);
+    let y = h - 86 - (DF.Touch.on && !v.local ? (DF.Touch.aceBottom + 60) / v.hk : 0);
     const big = g.targets.find((t) => t.kind === 'giant' && !t.dead && slots.some((s) => { const me = g.humanPlane(s); return me && Math.abs(dx(me.x, t.x)) < 3400; }));
     if (big) { // obr: výdrž trupu a běžící motory; dokud běží, je trup pancéřovaný
       const n = g.enginesLeft(big), all = DF.GIANTS[g.era].engines.length;
