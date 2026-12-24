@@ -76,7 +76,7 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 Vše je kreslené procedurálně, bez obrázků: malované pásy hor (šum, osvětlení svahů, sníh, lesy, opar) se generují
 při startu levelu (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní levely mají sníh a sněžení.
 Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami a třpytem. V bouři prší, blýská se a hřmí. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
-výbuchy osvětlují okolí a po bojích zůstávají krátery a sloupy kouře. Na letadlech je vidět poškození.
+výbuchy osvětlují okolí, sestřelení piloti vyskakují na padácích a po bojích zůstávají krátery a sloupy kouře. Na letadlech je vidět poškození.
 Hudba i zvuky se skládají za běhu (`js/audio.js`), hudba přitvrdí, když je nepřítel blízko.
 
 Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *Dogfight 2*); veškerá grafika, texty

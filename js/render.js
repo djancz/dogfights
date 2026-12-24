@@ -198,7 +198,7 @@
     buildSky(); buildTrees();
     clouds = genClouds(theme.clouds);
     clouds.length = theme.clouds * 2;
-    parts = []; popups = []; trails.clear(); hurt.fill(0);
+    parts = []; popups = []; chutes = []; trails.clear(); hurt.fill(0);
     balloons = [];
     buildRanges();
     groundPat = ctx.createPattern(groundTiles[groundKind], 'repeat');
@@ -890,13 +890,15 @@
 
   function smokeStack(x, y, strength) {
     // animovaný kouř z komína (x,y obrazovkově)
-    for (let i = 0; i < 6; i++) {
-      const t = ((time * 0.35 + i / 6) % 1);
+    for (let i = 0; i < 9; i++) {
+      const t = ((time * 0.35 + i / 9) % 1);
       const px = x + (t * 40 + Math.sin(t * 5 + i) * 5) * cam.zoom;
       const py = y - t * 110 * cam.zoom;
-      ctx.fillStyle = `rgba(${60 + t * 60},${60 + t * 60},${62 + t * 60},${(1 - t) * 0.5 * strength})`;
-      ctx.beginPath(); ctx.arc(px, py, (5 + t * 22) * cam.zoom, 0, TAU); ctx.fill();
+      const r = (8 + t * 30) * cam.zoom;
+      ctx.globalAlpha = (1 - t) * 0.75 * strength;
+      ctx.drawImage(tintedPuff(theme.night ? 30 : 60 + t * 60), px - r, py - r, r * 2, r * 2);
     }
+    ctx.globalAlpha = 1;
   }
 
   function drawObject(o) {
@@ -1255,8 +1257,12 @@
         case 'flip': if (mine(e)) A.flip(); break;
         case 'pickup': fx.ring(e.x, e.y, 50); if (mine(e)) A.pickup(); break;
         case 'baseDown': if (terrain(e.x) - e.y < 60) addColumn(e.x, 1.35, 120); explosion(e.x, e.y - 20, 1.6); A.baseDown(Math.max(0.3, v)); break;
-        case 'shot': fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); if (v > 0.02) A.shot(v); break;
+        case 'shot': fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); if (v > 0.55 && e.id && Math.random() < 0.6) casing(e, g); if (v > 0.02) A.shot(v); break;
         case 'flak': fx.smoke(e.x, e.y, 0, -20, 5, 0.6, 0.6); if (v > 0.02) A.flak(v); break;
+        case 'burst': // černý obláček protiletadlového granátu
+          fx.flash(e.x, e.y, 16); addLight(e.x, e.y, 90, 0.16);
+          for (let i = 0; i < 6; i++) fx.smoke(e.x + (Math.random() - 0.5) * 14, e.y + (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 34, (Math.random() - 0.5) * 34, 6 + Math.random() * 6, 1.5 + Math.random(), 0.95);
+          if (v > 0.35) A.flak(v * 0.45); break;
         case 'hit': hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e)) A.hitMark(); for (const s of (e.on && viewSlots) || []) if (g.humanPlane && (g.humanPlane(s) || {}).id === e.on) { A.hurt(); hurt[s] = 1; shake = Math.max(shake, 4); } break;
         case 'score': // body se ukážou přímo u zničeného cíle
           if (!mine(e)) break;
@@ -1286,6 +1292,7 @@
           const sp = p && DF.paintSpec(p.type, p.paint);
           if (sp) for (let i = 0; i < 5; i++) { const a = Math.random() * TAU, sv = 60 + Math.random() * 140; addPart({ k: 'debris', x: e.x, y: e.y, vx: Math.cos(a) * sv + (p.vx || 0) * 0.4, vy: Math.sin(a) * sv - 60, life: 1.8 + Math.random(), max: 2.6, size: 4 + Math.random() * 5, rot: Math.random() * 6, col: i % 2 ? sp.wing : sp.body, smoke: i < 2 }); }
           fx.flash(e.x, e.y, 40);
+          if (p) bailOut(p);
           break;
         }
         case 'respawn': fx.ring(e.x, e.y, 60); break;
@@ -1295,6 +1302,76 @@
     }
     A.setPan(0);
   };
+
+  // vyhozená nábojnice
+  function casing(e, g) {
+    const p = g.planes.find((q) => q.id === e.id);
+    if (p) addPart({ k: 'debris', x: e.x, y: e.y + 4, vx: (p.vx || 0) * 0.55 + (Math.random() - 0.5) * 50, vy: (p.vy || 0) * 0.55 + 20 + Math.random() * 40, life: 0.9, max: 0.9, size: 1.3, rot: Math.random() * 6, col: '#d9b45a' });
+  }
+
+  // ------------------------------------------------------------ piloti na padácích (jen na pohled)
+  let chutes = []; // { x, y, vx, vy, t, open: kdy se padák otevře, land: čas od dopadu, side, s: fáze houpání }
+  function bailOut(p) {
+    const bomber = PLANES[p.type].cls === 'bomber', room = terrain(p.x) - p.y;
+    for (let i = 0, n = bomber ? 3 : 1; i < n; i++) {
+      if (room < 200 || Math.random() < 0.2 || chutes.length > 11) continue;
+      chutes.push({ x: p.x, y: p.y - 10, vx: (p.vx || 0) * 0.45 + (Math.random() - 0.5) * 60, vy: -90 - Math.random() * 60, t: -i * 0.35, open: 0.7 + Math.random() * 0.5, land: 0, side: p.side, s: Math.random() * 6 });
+    }
+  }
+  function updateChutes(dt) {
+    for (const c of chutes) {
+      c.t += dt;
+      if (c.t < 0) continue;
+      if (c.land) { c.land += dt; continue; }
+      const k = c.t > c.open ? 1 - Math.pow(0.04, dt) : 0;
+      c.vx += (8 - c.vx) * (k || dt * 0.3); c.vy = k ? c.vy + (42 - c.vy) * k : c.vy + 300 * dt;
+      c.x = wrapX(c.x + c.vx * dt); c.y += c.vy * dt;
+      if (c.y > terrain(c.x) - 7) { c.y = terrain(c.x) - 7; c.land = 0.01; if (DF.riverAt(c.x)) groundScar(c.x, c.y, 0.3); }
+    }
+    if (chutes.length) chutes = chutes.filter((c) => c.land < 5);
+  }
+  function drawChutes() {
+    const z = cam.zoom;
+    for (const c of chutes) {
+      if (c.t < 0) continue;
+      const X = wsx(c.x), Y = sy(c.y);
+      if (X < -60 || X > VW + 60 || Y < -60 || Y > VH + 60) continue;
+      const o = c.land ? Math.max(0, 1 - c.land * 1.6) : clamp((c.t - c.open) / 0.35, 0, 1), sw = c.land ? 0 : Math.sin(time * 1.5 + c.s) * 0.22 * o;
+      ctx.save(); ctx.globalAlpha = c.land ? clamp((5 - c.land) / 1.5, 0, 1) : 1; ctx.translate(X, Y); ctx.scale(z, z); ctx.rotate(sw);
+      if (o > 0) { // vrchlík se smotky a šňůrami
+        const w = 21 * (0.35 + 0.65 * o), top = -44 * (0.5 + 0.5 * o);
+        ctx.strokeStyle = 'rgba(60,55,45,0.6)'; ctx.lineWidth = 0.6; ctx.beginPath(); for (const q of [-1, -0.4, 0.4, 1]) { ctx.moveTo(0, -5); ctx.lineTo(q * w, top + 13 * o); } ctx.stroke();
+        ctx.fillStyle = c.side === 0 ? '#ece6d2' : '#d8d3c2'; ctx.beginPath(); ctx.moveTo(-w, top + 13 * o); ctx.bezierCurveTo(-w, top - 9 * o, w, top - 9 * o, w, top + 13 * o); for (let i = 2; i >= -1; i--) ctx.quadraticCurveTo((i - 0.5) * w * 0.5, top + 8 * o, (i - 1) * w * 0.5, top + 13 * o); ctx.fill();
+        ctx.strokeStyle = 'rgba(110,100,80,0.45)'; ctx.beginPath(); for (const q of [-0.5, 0, 0.5]) { ctx.moveTo(q * w, top + 13 * o); ctx.quadraticCurveTo(q * w * 0.7, top, 0, top - 3.6 * o); } ctx.stroke();
+      }
+      ctx.fillStyle = '#3a3226'; ctx.fillRect(-1.8, -5, 3.6, 6); ctx.fillRect(-1.8, 1, 1.4, 5); ctx.fillRect(0.5, 1, 1.4, 5); // pilot
+      ctx.fillStyle = '#6b4a30'; ctx.beginPath(); ctx.arc(0, -7, 2.1, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // hejna ptáků nízko nad krajinou; před letounem se rozletí vzhůru
+  let scare = 0; // jak moc jsou vyplašení (0–1)
+  function drawBirds(g) {
+    if (theme.night || theme.dark || theme.snowfall) return;
+    const z = cam.zoom;
+    ctx.strokeStyle = 'rgba(28,28,34,0.7)'; ctx.lineWidth = Math.max(1, 1.3 * z); ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let f = 0; f < 7; f++) {
+      const dir = f % 2 ? 1 : -1, fx0 = wrapX(f * W / 7 + hash(f + DF.terrainSeed) * 900 + dir * time * (22 + f * 3)), X0 = wsx(fx0);
+      if (X0 < -160 * z || X0 > VW + 160 * z) continue;
+      const base = terrain(fx0) - 170 - hash(f * 3 + 1) * 190 + Math.sin(time * 0.3 + f) * 24;
+      const near = g.planes.some((p) => p.st === 'fly' && Math.abs(dx(p.x, fx0)) < 260 && Math.abs(p.y - base) < 220);
+      if (near) scare = Math.min(1, scare + fxDt * 2.5);
+      for (let i = 0; i < 9; i++) {
+        const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, sc = near ? scare : 0;
+        const bx = X0 + (-dir * row * 15 + sc * (hash(i + f) - 0.5) * 150) * z, by = sy(base + sd * row * 7 - sc * (30 + hash(i * 3) * 80)), fl = Math.sin(time * (9 + sc * 9) + i * 1.3) * 3.2 * z, w = 4.6 * z;
+        ctx.moveTo(bx - w, by - fl); ctx.quadraticCurveTo(bx - w * 0.4, by - fl * 0.2 - 1.2 * z, bx, by); ctx.quadraticCurveTo(bx + w * 0.4, by - fl * 0.2 - 1.2 * z, bx + w, by - fl);
+      }
+    }
+    ctx.stroke(); ctx.lineCap = 'butt';
+  }
 
   // zásah: jiskry odlétají proti směru střely, k tomu obláček kouře a u letadla odštěpek v jeho barvě
   function hitFx(e, g) {
@@ -1449,6 +1526,7 @@
   R.updateFx = function (g, dt) {
     time += dt; fxDt = dt;
     updateTrails(g, dt);
+    updateChutes(dt); scare = Math.max(0, scare - dt * 0.6);
     updateBeams(g, dt);
     for (const l of lights) l.life -= dt;
     if (lights.length) lights = lights.filter((l) => l.life > 0);
@@ -1510,7 +1588,7 @@
     for (const p of parts) {
       p.life -= sub;
       p.x = wrapX(p.x + p.vx * sub); p.y += p.vy * sub;
-      if (p.k === 'debris') { p.vy += 380 * sub; p.rot += sub * 8; if (p.smoke && Math.random() < sub * 30) fx.smoke(p.x, p.y, 0, -10, 4, 0.9, 1); }
+      if (p.k === 'debris') { p.vy += 380 * sub; p.rot += sub * 8; if (p.smoke && Math.random() < sub * 75) fx.smoke(p.x - p.vx * sub * Math.random(), p.y - p.vy * sub * Math.random(), p.vx * 0.12, p.vy * 0.12, 4 + Math.random() * 3, 0.8, 0.9); }
       else if (p.k === 'smoke') { p.vx *= 1 - 0.7 * sub; p.vy -= 18 * sub; p.size += 11 * sub; }
       else if (p.k === 'fire') { p.vx *= 1 - 1.5 * sub; p.vy *= 1 - 1.5 * sub; p.size *= 1 - 0.7 * sub; }
       else if (p.k === 'dust') { p.vy += 60 * sub; }
@@ -2017,8 +2095,10 @@
       ctx.beginPath(); ctx.ellipse(sx(cam.x + dd), sy(gy + 3), PLANES[p.type].len * 0.4 * cam.zoom * (1 - h / 1500), 3 * cam.zoom, 0, 0, TAU); ctx.fill();
     }
 
+    drawBirds(g);
     drawAirStreaks();
     drawTrails();
+    drawChutes();
     drawSmokeParts();
     drawAceSmoke(g);
 
@@ -2103,6 +2183,6 @@
 
   R.worldToScreen = (wx, wy) => ({ x: wsx(wx), y: sy(wy) + VT });
   R.time = () => time;
-  R.clearFx = () => { parts = []; popups = []; trails.clear(); hurt.fill(0); shake = 0; };
+  R.clearFx = () => { parts = []; popups = []; chutes = []; trails.clear(); hurt.fill(0); shake = 0; };
   R.emitSpawn = (x, y) => fx.ring(x, y, 60);
 })();

@@ -76,7 +76,7 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 Everything is drawn procedurally, with no images: painted mountain ranges (noise, slope lighting, snow, forests, haze) are generated
 when a level starts (`js/paint.js`), planes are shaded with light from above, and winter levels have snow and snowfall.
 Every mission has its own terrain with fields, forests, a road and rivers, some have a stretch of sea with waves and glitter. Storms bring rain, lightning and thunder. Clouds take their colour from the time of day, searchlights look
-for planes at night, explosions light up their surroundings, and fights leave craters and columns of smoke behind. Planes show their damage.
+for planes at night, explosions light up their surroundings, pilots bail out on parachutes, and fights leave craters and columns of smoke behind. Planes show their damage.
 Music and sounds are synthesised on the fly (`js/audio.js`); the music picks up when an enemy is near.
 
 The game was inspired by classic Flash aerial combat games (especially *Dogfight 2*); all graphics, texts

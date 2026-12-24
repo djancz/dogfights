@@ -703,8 +703,10 @@
   function placeCam(g, st, tx, ty, zoom, dt) {
     ty = Math.min(ty, 100 - R.viewRect().h / (2 * zoom)); // země nesmí zmizet z obrazu
     st.tx = tx; st.ty = ty;
-    if (!S.camInit) { st.lx = st.ly = 0; R.snapCamera(tx, ty, zoom); S.camInit = g.slots.length > 0 && !!g.humanPlane(S.viewSlots[0]); } // online klient čeká na první snapshot
-    else R.setCamera(tx, ty, zoom, dt);
+    if (!S.camInit) {
+      st.lx = st.ly = 0; R.snapCamera(tx, ty, zoom * 0.62); // na začátku letu se obraz přiblíží k letounu
+      S.camInit = g.slots.length > 0 && !!g.humanPlane(S.viewSlots[0]); // online klient čeká na první snapshot
+    } else R.setCamera(tx, ty, zoom, dt);
   }
 
   // kamera za letounem jednoho hráče; top = výška ukazatelů nad ním v px

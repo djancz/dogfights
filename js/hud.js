@@ -219,6 +219,21 @@
     ctx.globalAlpha = 1;
   }
 
+  // titulek na začátku letu: název mise nebo režimu
+  const TITLE_T = 3;
+  function drawTitle(v) {
+    const { ctx, g, w, h } = v, k = clamp(Math.min(g.t / 0.35, (TITLE_T - g.t) / 0.7), 0, 1);
+    if (g.t > TITLE_T || g.training || !k) return;
+    const bots = g.mode === 'bots', name = !bots ? L('era.duel') : g.survival ? L('sv.name') : DF.levelName(g.cfg.level);
+    const sub = !bots ? L('hud.toKills', { n: g.target || g.cfg.target }) : g.survival ? L('sv.desc') : L('brief.mission', { n: g.cfg.level + 1, total: DF.LEVELS.length, era: DF.eraName(g.era) });
+    ctx.save(); ctx.globalAlpha = k; ctx.translate(w / 2, h * 0.36); const s = 0.94 + 0.06 * Math.min(1, g.t / 0.5); ctx.scale(s, s);
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.font = `50px ${DISPLAY}`;
+    ctx.strokeStyle = 'rgba(20,12,5,0.8)'; ctx.lineWidth = 8; ctx.strokeText(name, 0, 0); ctx.fillStyle = '#f6dc96'; ctx.fillText(name, 0, 0);
+    const W = ctx.measureText(name).width / 2 + 46; ctx.fillStyle = 'rgba(214,170,90,0.9)'; ctx.fillRect(-W, 18, W * 2, 2);
+    text(ctx, sub, 0, 44, 16, '#f1e8cf', 'center');
+    ctx.restore();
+  }
+
   const TOP = 150; // výška horních ukazatelů (skóre, radar, úkoly) v logických px
   const SPLIT_TOP = [100, 40]; // totéž při rozdělené obrazovce: radar leží na předělu obou polovin
   let topPad = TOP; // totéž pro právě kreslenou hru: ve výcviku i se štítkem úkolu
@@ -456,6 +471,7 @@
       drawCenter(v);
       drawRadar(v, slots, split ? h / 2 - 20 : 70);
       if (g.mode === 'bots') drawAce(v, slots);
+      drawTitle(v);
       drawBanners(ctx, w);
       ctx.restore();
     },

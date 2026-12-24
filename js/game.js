@@ -1024,7 +1024,7 @@
         b.life -= dt;
         b.x = wrapX(b.x + b.vx * dt);
         b.y += b.vy * dt;
-        if (b.life <= 0) continue;
+        if (b.life <= 0) { if (b.flak && this.era < 3) this.event('burst', b.x, b.y); continue; } // granát flaku vybuchne na konci dráhy
         if (b.y > terrain(b.x)) { b.life = 0; this.event('dust', b.x, b.y); continue; }
         for (const p of this.planes) {
           if (p.st !== 'fly' || p.side === b.side || b.evaded === p.id) continue;

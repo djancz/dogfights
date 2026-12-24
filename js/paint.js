@@ -58,7 +58,7 @@
     const streak = makeFbm(o.seed + 13, SP, 3);
     const WP = Math.max(4, Math.round(cw / 40)), wind = makeFbm(o.seed + 19, WP, 1); // křivolakost hřebenů (jedna oktáva stačí)
     // profily hřebenů
-    const Hs = [], Ss = [];
+    const Hs = [], Ss = [], Ls = [];
     for (let k = 0; k < K; k++) {
       const ridge = makeFbm(o.seed + k * 31, cells + k * 2, 5);
       const H = new Float32Array(cw);
@@ -74,6 +74,9 @@
       const S2 = new Float32Array(cw);
       for (let u = 0; u < cw; u++) S2[u] = (H[(u + 1) % cw] - H[(u - 1 + cw) % cw]) / 2;
       Hs.push(H); Ss.push(S2);
+      const L2 = new Float32Array(cw); // sklon pro osvětlení, trochu rozmazaný: předěl světla a stínu nemá schody
+      for (let u = 0; u < cw; u++) { let s = 0; for (let j = -3; j <= 3; j++) s += S2[(u + j + cw) % cw] * (4 - Math.abs(j)); L2[u] = s / 16; }
+      Ls.push(L2);
     }
     const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
     const g = cv.getContext('2d');
@@ -84,64 +87,71 @@
     const haze = rgb(o.haze);
     const sun = o.sun || -1; // -1 = světlo zleva
     const ridgeYs = new Float32Array(cw); // horní obrys (pro stromy)
+    // barva hřebene k v bodě (u, v)
+    const shade = (k, u, v) => {
+      const H = Hs[k];
+      const top = base - H[u];
+      const d = v - top; // hloubka pod hřebenem
+      // rozhraní světla a stínu pod štítem sbíhá po svahu křivolace, ne svislým řezem
+      const wob = (wind((u / cw) * WP, v / 40 + k * 3) - 0.5) * Math.min(d, 45) * 0.9 + Math.min(d, 70) * (k % 2 ? 0.3 : -0.3);
+      const su0 = (((u + wob) % cw) + cw) % cw, ui = Math.floor(su0), uf = su0 - ui;
+      const slope = Ls[k][ui] * (1 - uf) + Ls[k][(ui + 1) % cw] * uf;
+      const kk = K > 1 ? k / (K - 1) : 1;
+      const above = base - v;
+      const rel = clamp(above / Math.max(1, amp), -1, 1);
+      const tu = (u / cw) * TP, tv = v / 6 + k * 9;
+      const n = tex(tu, tv);
+      const su = (u / cw) * SP + d * 0.05 * (k % 2 ? 1 : -1), sv = v / 15 + k * 5;
+      const st = streak(su, sv);
+      const tl0 = (o.treeLine == null ? 0.35 : o.treeLine) + (n - 0.5) * 0.25;
+      // les: skvrnitá textura korun; skála: rýhy
+      const gx = rel < tl0 ? (tex(tu + 0.3, tv) - tex(tu - 0.3, tv)) * 1.1 : streak(su + 0.4, sv) - streak(su - 0.4, sv);
+      // u hrany rozhoduje sklon hřebene, hlouběji reliéf (rýhy, žebra), který se v dálce/hloubce ztrácí
+      const edge = Math.exp(-d / (6 + amp * 0.12));
+      const relief = 0.35 + 0.65 * Math.exp(-d / (amp * 0.7));
+      let light = 0.82 - slope * sun * 1.1 * edge - gx * sun * 1.1 * relief * (1 - edge * 0.6) + (n - 0.5) * 0.22 + edge * 0.08;
+      light = clamp(light, 0.32, 1.3);
+      // povrch podle výšky: les/tráva dole, skála výš, sníh na vrcholcích
+      let col;
+      const tl = tl0;
+      if (rel < tl) col = mixc(forest, grass, clamp((n - 0.35) * 2.2, 0, 1));
+      else col = mixc(grass, rock, clamp((rel - tl) * 4, 0, 1));
+      const sl = (o.snowLine == null ? 2 : o.snowLine) + (st - 0.5) * 0.3 + Math.abs(slope) * 0.5 - edge * 0.05;
+      let c = [col[0] * light, col[1] * light, col[2] * light];
+      // sníh: stinné svahy do modra; měkký přechod na sněhové čáře
+      const s0 = mixc(snowShade, snow, clamp((light - 0.5) / 0.6, 0, 1));
+      if (o.snowy) {
+        // zasněžená krajina: místy prosvítají skály a lesy
+        const bare = rel < sl ? clamp((st - 0.62) * 4 + Math.abs(gx) * 1.5, 0, 1) * relief : 0;
+        c = mixc(s0, c, bare * 0.75);
+      } else {
+        const snowAmt = clamp((rel - sl) * 9, 0, 1);
+        if (snowAmt > 0) c = mixc(c, s0, snowAmt);
+      }
+      // opar: zadní hřebeny víc, dole v údolí mlha
+      const hk = clamp(o.hazeK + (1 - kk) * (o.layerHaze == null ? 0.2 : o.layerHaze) + clamp(d / (amp * 1.4), 0, 1) * 0.25 * (o.valley == null ? 1 : o.valley), 0, 0.97);
+      c = mixc(c, haze, hk);
+      return c;
+    };
+    // podíl pixelu pod obrysem hřebene q; na strmém svahu se hrana rozloží do víc řádků, jinak je zubatá
+    const cover = (q, u, v) => clamp((v - (base - Hs[q][u]) + 0.5) / Math.max(1, Math.abs(Ss[q][u]) * 1.3), 0, 1);
     for (let u = 0; u < cw; u++) {
       let topAll = ch;
       for (let k = 0; k < K; k++) topAll = Math.min(topAll, base - Hs[k][u]);
       ridgeYs[u] = topAll;
       const y0 = Math.max(0, Math.floor(topAll));
       for (let v = y0; v < ch; v++) {
-        // viditelný hřeben = nejbližší (nejvyšší k), jehož obrys je nad pixelem
-        let k = -1, cover = 0;
-        for (let q = K - 1; q >= 0; q--) {
-          const c0 = v - (base - Hs[q][u]) + 0.5;
-          if (c0 > 0) { k = q; cover = clamp(c0, 0, 1); break; }
+        // viditelný hřeben = nejbližší (nejvyšší k), jehož obrys je nad pixelem; na jeho hraně prosvítá ten za ním
+        let c = null, a = 0;
+        for (let q = K - 1; q >= 0 && a < 0.996; q--) {
+          const w = cover(q, u, v) * (1 - a);
+          if (w <= 0) continue;
+          const s = shade(q, u, v);
+          c = c ? mixc(s, c, a / (a + w)) : s; a += w;
         }
-        if (k < 0) continue;
-        if (cover < 1) for (let q = k - 1; q >= 0; q--) if (v - (base - Hs[q][u]) >= 1) { cover = 1; break; } // hrana před zadním hřebenem
-        const H = Hs[k];
-        const top = base - H[u];
-        const d = v - top; // hloubka pod hřebenem
-        // rozhraní světla a stínu pod štítem sbíhá po svahu křivolace, ne svislým řezem
-        const wob = (wind((u / cw) * WP, v / 40 + k * 3) - 0.5) * Math.min(d, 45) * 0.9 + Math.min(d, 70) * (k % 2 ? 0.3 : -0.3);
-        const su0 = (((u + wob) % cw) + cw) % cw, ui = Math.floor(su0), uf = su0 - ui;
-        const slope = Ss[k][ui] * (1 - uf) + Ss[k][(ui + 1) % cw] * uf;
-        const kk = K > 1 ? k / (K - 1) : 1;
-        const above = base - v;
-        const rel = clamp(above / Math.max(1, amp), -1, 1);
-        const tu = (u / cw) * TP, tv = v / 6 + k * 9;
-        const n = tex(tu, tv);
-        const su = (u / cw) * SP + d * 0.05 * (k % 2 ? 1 : -1), sv = v / 15 + k * 5;
-        const st = streak(su, sv);
-        const tl0 = (o.treeLine == null ? 0.35 : o.treeLine) + (n - 0.5) * 0.25;
-        // les: skvrnitá textura korun; skála: rýhy
-        const gx = rel < tl0 ? (tex(tu + 0.3, tv) - tex(tu - 0.3, tv)) * 1.1 : streak(su + 0.4, sv) - streak(su - 0.4, sv);
-        // u hrany rozhoduje sklon hřebene, hlouběji reliéf (rýhy, žebra), který se v dálce/hloubce ztrácí
-        const edge = Math.exp(-d / (6 + amp * 0.12));
-        const relief = 0.35 + 0.65 * Math.exp(-d / (amp * 0.7));
-        let light = 0.82 - slope * sun * 1.1 * edge - gx * sun * 1.1 * relief * (1 - edge * 0.6) + (n - 0.5) * 0.22 + edge * 0.08;
-        light = clamp(light, 0.32, 1.3);
-        // povrch podle výšky: les/tráva dole, skála výš, sníh na vrcholcích
-        let col;
-        const tl = tl0;
-        if (rel < tl) col = mixc(forest, grass, clamp((n - 0.35) * 2.2, 0, 1));
-        else col = mixc(grass, rock, clamp((rel - tl) * 4, 0, 1));
-        const sl = (o.snowLine == null ? 2 : o.snowLine) + (st - 0.5) * 0.3 + Math.abs(slope) * 0.5 - edge * 0.05;
-        let c = [col[0] * light, col[1] * light, col[2] * light];
-        // sníh: stinné svahy do modra; měkký přechod na sněhové čáře
-        const s0 = mixc(snowShade, snow, clamp((light - 0.5) / 0.6, 0, 1));
-        if (o.snowy) {
-          // zasněžená krajina: místy prosvítají skály a lesy
-          const bare = rel < sl ? clamp((st - 0.62) * 4 + Math.abs(gx) * 1.5, 0, 1) * relief : 0;
-          c = mixc(s0, c, bare * 0.75);
-        } else {
-          const snowAmt = clamp((rel - sl) * 9, 0, 1);
-          if (snowAmt > 0) c = mixc(c, s0, snowAmt);
-        }
-        // opar: zadní hřebeny víc, dole v údolí mlha
-        const hk = clamp(o.hazeK + (1 - kk) * (o.layerHaze == null ? 0.2 : o.layerHaze) + clamp(d / (amp * 1.4), 0, 1) * 0.25 * (o.valley == null ? 1 : o.valley), 0, 0.97);
-        c = mixc(c, haze, hk);
+        if (!c) continue;
         const i = (v * cw + u) * 4;
-        D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255 * cover;
+        D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255 * a;
       }
     }
     g.putImageData(im, 0, 0);
