@@ -38,10 +38,16 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 **Menu** se dá ovládat i bez myši: šipky / d-pad / levá páčka přesouvají výběr, Enter, mezerník nebo A potvrdí, B vrací zpět, Start zvolí zvýrazněnou hlavní volbu.
 
 ## Herní prvky
+- **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, bomby, esa, v moderní éře rakety a světlice). Spouští se z výběru levelu.
+- **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru levelu, ukládá se nejlepší vlna i skóre.
+- **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing.
+- **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili a za dosažení 5., 10. a 15. vlny v Přežití. Body zvyšují hodnost
+  od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak a pozemní základny. Žlutá šipka **CÍL** ukazuje směr.
 - **Vlny a obtížnost:** nepřátelé přilétají ve vlnách a na hráče útočí naráz nejvýš dva (na lehkou jen jeden), ostatní krouží opodál.
-  Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů i počet letounů; rekordy se vedou pro každou zvlášť.
+  Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů, palbu děl i počet letounů; rekordy se vedou pro každou zvlášť.
+  Po odražené vlně spadne poškozenému hráči na lehkou a normální obtížnost bedna s opravou.
 - **Bonusové cíle:** průzkumník po chvíli prchá, bombardéry shazují pumy na naše letiště, vzducholoď letí k frontě. Kdo tomu
   zabrání, dostane za každý cíl 1000 bodů. Neúspěch stojí jen bonus, mise pokračuje.
 - **Wingman:** od 4. mise letí s vámi spojenec, který jde hlavně po tom, kdo útočí na vás. Za jeho sestřely máte polovinu bodů.
@@ -70,4 +76,4 @@ Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *D
 a kód jsou vlastní.
 
 ## Struktura
-`js/data.js` letadla, levely a mise · `i18n.js` texty (EN/CS) · `game.js` simulace · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+`js/data.js` letadla, levely a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `net.js` + `server.js` online · `main.js` menu a smyčka.

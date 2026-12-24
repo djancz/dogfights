@@ -7,7 +7,7 @@
   const R = (DF.Render = {});
   let canvas, ctx, VW = 1280, VH = 720;
   // ux = nezacyklená poloha pro paralaxu (jinak by hory na okraji světa poskočily), vx/vy = rychlost kamery
-  const cam = { x: 0, y: -400, zoom: 1, shake: 0, ux: 0, vx: 0, vy: 0 };
+  const cam = { x: 0, y: -400, zoom: 1, shake: 0, ux: 0, vx: 0, vy: 0, sx: 0, sy: 0 };
   let theme = DF.THEMES.day, era = 1, time = 0, themeName = 'day';
   let objects = [], clouds = [], grain = null, balloons = [];
   let sky = null; // bitmapy oblohy pro dané téma: { deco, cover, cirrus, rays }
@@ -179,6 +179,8 @@
   const wsx = (wx) => dx(cam.x, wx) * cam.zoom + VW / 2;
 
   function hash(i) { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+  // souřadnice pro hash: krajina se kreslí i za okrajem světa (x ± W) a musí tam vypadat stejně
+  const wk = (x) => Math.round(wrapX(x) * 8) / 8;
 
   function skyGradient() {
     const g = ctx.createLinearGradient(0, 0, 0, VH);
@@ -557,7 +559,7 @@
     if (era > 1 && z > 0.45) { // středová čára
       ctx.strokeStyle = 'rgba(240,236,215,0.6)'; ctx.lineWidth = Math.max(1, 1.2 * z);
       ctx.beginPath();
-      for (let x = Math.floor(x0 / 44) * 44; x < x1; x += 44) { ctx.moveTo(px(x, mid), py(x, mid)); ctx.lineTo(px(x + 17, mid), py(x + 17, mid)); }
+      for (let x = Math.floor(x0 / 48) * 48; x < x1; x += 48) { ctx.moveTo(px(x, mid), py(x, mid)); ctx.lineTo(px(x + 17, mid), py(x + 17, mid)); }
       ctx.stroke();
     }
     for (let i = 0; i < 11; i++) { // provoz: povozy, náklaďáky, auta
@@ -746,7 +748,7 @@
     const night = theme.night;
     for (let wx = 8; wx < w - 8; wx += 14) {
       for (let wy = 10; wy < h - 8; wy += 17) {
-        ctx.fillStyle = night && hash(x + wx + wy) > 0.65 ? '#f2c76a' : '#2d2b2a';
+        ctx.fillStyle = night && hash(wk(x) + wx + wy) > 0.65 ? '#f2c76a' : '#2d2b2a';
         ctx.fillRect(X + wx * z, Y - (wy + 9) * z, 6 * z, 9 * z);
       }
     }
@@ -764,7 +766,7 @@
       ctx.stroke();
       return;
     }
-    stamp((hash(x * 1.3) < 0.3 ? treeSpr.alt : treeSpr.main)[Math.floor(hash(x) * 97) % 3], X, Y + 2 * z, h * 1.12);
+    stamp((hash(wk(x) * 1.3) < 0.3 ? treeSpr.alt : treeSpr.main)[Math.floor(hash(wk(x)) * 97) % 3], X, Y + 2 * z, h * 1.12);
   }
 
   function poplar(x, h) {
@@ -815,14 +817,14 @@
       }
       case 'forest': // dvě řady stromů: zadní menší a tmavší kmeny schová přední
         for (let row = 0; row < 2; row++) for (let i = 0; i < o.n; i++) {
-          const v = hash(x + i * 3.7 + row * 50), wx = x + (i + v * 0.7 + row * 0.5) * o.step;
+          const v = hash(wk(x) + i * 3.7 + row * 50), wx = x + (i + v * 0.7 + row * 0.5) * o.step;
           if (Math.abs(wx - cam.x) > VW / 2 / z + 60) continue;
           stamp((v < 0.3 ? treeSpr.alt : treeSpr.main)[Math.floor(v * 97) % 3], sx(wx), sy(terrain(wx) + 2 + row * 5), (row ? 46 : 60) + v * 34);
         }
         break;
-      case 'poplar': for (let i = 0; i < o.n; i++) poplar(x + i * 34, 90 + hash(x + i) * 40); break;
-      case 'deadtree': for (let i = 0; i < o.n; i++) tree(x + i * 60, 60 + hash(x + i) * 30, '#333', true); break;
-      case 'tree': for (let i = 0; i < o.n; i++) tree(x + i * 46, 48 + hash(x + i) * 40, hash(x + i * 3) > 0.5 ? '#3f6228' : '#4d7030'); break;
+      case 'poplar': for (let i = 0; i < o.n; i++) poplar(x + i * 34, 90 + hash(wk(x) + i) * 40); break;
+      case 'deadtree': for (let i = 0; i < o.n; i++) tree(x + i * 60, 60 + hash(wk(x) + i) * 30, '#333', true); break;
+      case 'tree': for (let i = 0; i < o.n; i++) tree(x + i * 46, 48 + hash(wk(x) + i) * 40, hash(wk(x) + i * 3) > 0.5 ? '#3f6228' : '#4d7030'); break;
       case 'farm': house(x, 82, 34, '#cbbd9a', '#7b3b2a', false); house(x + 95, 56, 24, '#b9aa86', '#6a4a35', o.s > 0.6); break;
       case 'farm2': house(x, 70, 32, '#d6cdb0', '#8a4332', false); house(x + 80, 46, 22, '#c3b99a', '#5c4636', false); break;
       case 'church': {
@@ -849,14 +851,14 @@
       case 'wagon': { const X = sx(x), Y = sy(terrain(x)); ctx.fillStyle = '#6d5a3c'; ctx.fillRect(X, Y - 20 * z, 38 * z, 11 * z); ctx.fillStyle = '#d8cfae'; ctx.beginPath(); ctx.ellipse(X + 19 * z, Y - 22 * z, 19 * z, 9 * z, 0, Math.PI, TAU); ctx.fill(); ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.arc(X + 8 * z, Y - 6 * z, 7 * z, 0, TAU); ctx.arc(X + 30 * z, Y - 6 * z, 7 * z, 0, TAU); ctx.fill(); break; }
       case 'town': {
         for (let i = 0; i < o.n; i++) {
-          const w = 44 + hash(x + i) * 40, h = 40 + hash(x + i * 2) * 70;
+          const w = 44 + hash(wk(x) + i) * 40, h = 40 + hash(wk(x) + i * 2) * 70;
           const cols = ['#cdbfa3', '#b8a98c', '#a59a86', '#d7ccb2'];
-          house(x + i * 74, w, h, cols[(i + Math.floor(o.s * 4)) % 4], ['#7a3b2c', '#5b4636', '#4a4a4f'][i % 3], hash(x + i * 5) > 0.72);
+          house(x + i * 74, w, h, cols[(i + Math.floor(o.s * 4)) % 4], ['#7a3b2c', '#5b4636', '#4a4a4f'][i % 3], hash(wk(x) + i * 5) > 0.72);
         }
         if (o.s > 0.5) smokeStack(sx(x + 100), sy(terrain(x + 100) - 60), 0.8);
         break;
       }
-      case 'ruins': for (let i = 0; i < o.n; i++) { house(x + i * 62, 40 + hash(x + i) * 20, 28 + hash(x + i * 3) * 40, '#9c917c', '#333', true); } smokeStack(sx(x + 30), sy(terrain(x + 30) - 40), 1); smokeStack(sx(x + 90), sy(terrain(x + 90) - 30), 0.7); break;
+      case 'ruins': for (let i = 0; i < o.n; i++) { house(x + i * 62, 40 + hash(wk(x) + i) * 20, 28 + hash(wk(x) + i * 3) * 40, '#9c917c', '#333', true); } smokeStack(sx(x + 30), sy(terrain(x + 30) - 40), 1); smokeStack(sx(x + 90), sy(terrain(x + 90) - 30), 0.7); break;
       case 'factory': {
         const gy = terrain(x + 80), X = sx(x), Y = sy(gy);
         ctx.fillStyle = '#7c7771'; ctx.fillRect(X, Y - 60 * z, 120 * z, 60 * z);
@@ -884,7 +886,7 @@
       case 'radar': { const X = sx(x), Y = sy(terrain(x)); ctx.strokeStyle = '#444'; ctx.lineWidth = 2.5 * z; ctx.beginPath(); ctx.moveTo(X - 10 * z, Y); ctx.lineTo(X, Y - 70 * z); ctx.lineTo(X + 10 * z, Y); ctx.moveTo(X - 6 * z, Y - 30 * z); ctx.lineTo(X + 6 * z, Y - 30 * z); ctx.stroke(); ctx.save(); ctx.translate(X, Y - 74 * z); ctx.rotate(Math.sin(time) * 0.4); ctx.strokeStyle = '#666'; ctx.strokeRect(-14 * z, -6 * z, 28 * z, 12 * z); ctx.restore(); break; }
       case 'city': {
         for (let i = 0; i < o.n; i++) {
-          const wx = x + i * 70, w = 50 + hash(x + i) * 22, h = 70 + hash(x + i * 2) * 140;
+          const wx = x + i * 70, w = 50 + hash(wk(x) + i) * 22, h = 70 + hash(wk(x) + i * 2) * 140;
           const X = sx(wx), Y = sy(terrain(wx + w / 2));
           const cols = ['#9aa3a8', '#b3b8b4', '#7f8b93', '#c2c0b6'];
           ctx.fillStyle = cols[(i + Math.floor(o.s * 4)) % 4]; ctx.fillRect(X, Y - h * z, w * z, h * z + 2);
@@ -1158,14 +1160,16 @@
           break;
         }
         case 'bomb': A.bomb(e.foe ? v : 1); break;
-        case 'wave': if (DF.Hud) DF.Hud.banner(DF.t('msg.wave', { n: e.n }), '#ffb27a'); A.wave(); break;
+        case 'wave': if (DF.Hud) DF.Hud.banner(e.wave ? DF.t('sv.next', { wave: e.wave, n: e.n }) : DF.t('msg.wave', { n: e.n }), '#ffb27a'); A.wave(); break;
+        case 'waveClear': if (DF.Hud) DF.Hud.banner(DF.t('sv.clear', { wave: e.wave, pts: e.pts }), '#b8e08a'); A.goal(true); break;
+        case 'train': A.goal(true); break;
         case 'wingDown': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingDown'), '#f0a08a'); break;
         case 'goal': if (DF.Hud) DF.Hud.banner(DF.t(`goal.${e.ok ? 'won' : 'lost'}.${e.goal}`, { target: DF.targetName('airship', era), era }), e.ok ? '#b8e08a' : '#ff8a6a'); A.goal(!!e.ok); break;
         case 'down': {
           A.down(v);
           // odlétající kusy potahu a křídel v barvách letounu
           const p = g.planes && g.planes.find((q) => q.id === e.id);
-          const sp = p && PLANES[p.type];
+          const sp = p && DF.paintSpec(p.type, p.paint);
           if (sp) for (let i = 0; i < 5; i++) { const a = Math.random() * TAU, sv = 60 + Math.random() * 140; addPart({ k: 'debris', x: e.x, y: e.y, vx: Math.cos(a) * sv + (p.vx || 0) * 0.4, vy: Math.sin(a) * sv - 60, life: 1.8 + Math.random(), max: 2.6, size: 4 + Math.random() * 5, rot: Math.random() * 6, col: i % 2 ? sp.wing : sp.body, smoke: i < 2 }); }
           fx.flash(e.x, e.y, 40);
           break;
@@ -1187,7 +1191,7 @@
     const p = e.on && g.planes && g.planes.find((q) => q.id === e.on);
     if (p && PLANES[p.type] && Math.random() < 0.5) {
       const a = back + (Math.random() - 0.5) * 2;
-      addPart({ k: 'debris', x: e.x, y: e.y, vx: Math.cos(a) * 80 + (p.vx || 0) * 0.5, vy: Math.sin(a) * 80 + (p.vy || 0) * 0.5 - 40, life: 0.8, max: 0.8, size: 1.6 + Math.random() * 1.8, rot: Math.random() * 6, col: PLANES[p.type].body });
+      addPart({ k: 'debris', x: e.x, y: e.y, vx: Math.cos(a) * 80 + (p.vx || 0) * 0.5, vy: Math.sin(a) * 80 + (p.vy || 0) * 0.5 - 40, life: 0.8, max: 0.8, size: 1.6 + Math.random() * 1.8, rot: Math.random() * 6, col: DF.paintSpec(p.type, p.paint).body });
     }
   }
 
@@ -1234,13 +1238,14 @@
 
   // částečky ve vzduchu: pevně ve světě, při letu se protáhnou proti pohybu – i v prázdném nebi je vidět rychlost
   function drawAirStreaks() {
-    const sp = Math.hypot(cam.vx, cam.vy);
+    // přesun kamery k novému letounu přes půl světa nesmí proudnice roztáhnout přes celý obraz
+    const vx = clamp(cam.vx, -900, 900), vy = clamp(cam.vy, -900, 900), sp = Math.hypot(vx, vy);
     if (sp < 40) return;
     const C = 170, z = cam.zoom, k = clamp(sp / 520, 0, 1);
     for (let l = 0; l < 2; l++) {
       const q = l ? 1.5 : 1.05; // bližší vrstva ubíhá rychleji
       const U = cam.ux * q, V = cam.y * q, hw = VW / 2 / z + 40, hh = VH / 2 / z + 40;
-      const lx = cam.vx * q * 0.03 * z, ly = cam.vy * q * 0.03 * z;
+      const lx = vx * q * 0.03 * z, ly = vy * q * 0.03 * z;
       ctx.strokeStyle = `rgba(${theme.night ? '165,185,220' : '255,255,255'},${((l ? 0.2 : 0.13) * k * (theme.night ? 0.8 : 1)).toFixed(3)})`;
       ctx.lineWidth = l ? 1.6 : 1.1;
       ctx.beginPath();
@@ -1259,6 +1264,7 @@
 
   // mraky, ve kterých se dá schovat: pevně ve světě a před letadly; nad vlastním letounem zprůhlední
   function drawCoverClouds(g, viewSlots) {
+    const fade = 1 - Math.pow(0.88, fxDt * 60);
     for (const c of g.clouds || []) {
       const X = wsx(c.x), Y = sy(c.y), z = cam.zoom, w = c.rx * 2.8 * z, h = c.ry * 3.3 * z;
       let inside = false;
@@ -1266,7 +1272,7 @@
         const p = g.humanPlane(s);
         if (p && p.st === 'fly') { const ex = dx(c.x, p.x) / c.rx, ey = (p.y - c.y) / c.ry; if (ex * ex + ey * ey < 1.25) inside = true; }
       }
-      c.a = (c.a == null ? 1 : c.a) + ((inside ? 0.5 : 1) - (c.a == null ? 1 : c.a)) * 0.12;
+      c.a = (c.a == null ? 1 : c.a) + ((inside ? 0.5 : 1) - (c.a == null ? 1 : c.a)) * fade;
       if (X + w < 0 || X - w > VW || Y + h < 0 || Y - h > VH) continue;
       ctx.globalAlpha = c.a * 0.97;
       ctx.drawImage(sky.cover[c.spr], X - w / 2, Y - h * 0.55, w, h);
@@ -1308,22 +1314,24 @@
   }
 
   // svist střel těsně kolem vlastního letounu (počítá se z obrazu, funguje i pro online hosta)
+  let whizzT = 0; // online klient: střely ze snapshotu jsou pokaždé nové objekty, proto aspoň časový odstup
   function whizz(g, viewSlots) {
-    if (!g.humanPlane || !viewSlots) return;
+    if (!g.humanPlane || !viewSlots || time < whizzT) return;
     for (const s of viewSlots) {
       const p = g.humanPlane(s);
       if (!p || p.st !== 'fly') continue;
       for (const b of g.bullets) {
         if (b.side === p.side || b.wz) continue;
         const ex = dx(p.x, b.x), ey = b.y - p.y;
-        if (Math.abs(ex) < 85 && Math.abs(ey) < 85) { b.wz = true; DF.Audio.whizz(clamp(ex / 60, -0.8, 0.8)); }
+        if (Math.abs(ex) < 85 && Math.abs(ey) < 85) { b.wz = true; if (g.cfg.remote) whizzT = time + 0.3; DF.Audio.whizz(clamp(ex / 60, -0.8, 0.8)); }
       }
     }
   }
   R.whizz = whizz;
 
+  let fxDt = 1 / 60; // délka posledního snímku
   R.updateFx = function (g, dt) {
-    time += dt;
+    time += dt; fxDt = dt;
     updateTrails(g, dt);
     updateBeams(g, dt);
     for (const l of lights) l.life -= dt;
@@ -1709,8 +1717,8 @@
     for (let i = 0; i < n; i++) {
       const u = hash(i) * VW, v = hash(i + 91) * VH, d = 0.5 + hash(i + 7);
       const t = (time * 0.12 * d + hash(i + 3)) % 1;
-      const x = (u + Math.sin(time * 0.8 + i) * 18 - (cam.ux * 0.15 * d * cam.zoom) % VW - t * (theme.snowfall ? 260 : 60) + VW * 40) % VW;
-      const y = (v + t * VH * 1.2 - cam.y * 0.15 * d * cam.zoom + VH * 40) % VH;
+      const x = (u + Math.sin(time * 0.8 + i) * 18 - (cam.sx * 0.15 * d) % VW - t * (theme.snowfall ? 260 : 60) + VW * 40) % VW;
+      const y = (v + t * VH * 1.2 - (cam.sy * 0.15 * d) % VH + VH * 40) % VH;
       const r = d * (theme.snowfall ? 1.8 : 1.4);
       ctx.fillRect(x, y, r, r);
     }
@@ -1722,10 +1730,11 @@
     const mx = dx(cam.x, tx) * k, my = (ty - cam.y) * k;
     cam.x = wrapX(cam.x + mx); cam.ux += mx;
     cam.y += my;
+    cam.sx += mx * cam.zoom; cam.sy += my * cam.zoom; // posun obrazu v px (padající sníh): změna přiblížení ho neroztáhne
     cam.zoom += (zoom - cam.zoom) * (1 - Math.pow(0.02, dt));
-    if (dt > 0) { cam.vx += (mx / dt - cam.vx) * 0.25; cam.vy += (my / dt - cam.vy) * 0.25; }
+    if (dt > 0) { const q = 1 - Math.pow(0.75, dt * 60); cam.vx += (mx / dt - cam.vx) * q; cam.vy += (my / dt - cam.vy) * q; }
   };
-  R.snapCamera = function (tx, ty, zoom) { cam.x = cam.ux = tx; cam.y = ty; cam.zoom = zoom; cam.vx = cam.vy = 0; };
+  R.snapCamera = function (tx, ty, zoom) { cam.x = cam.ux = tx; cam.y = ty; cam.zoom = zoom; cam.vx = cam.vy = cam.sx = cam.sy = 0; };
   // letoun na (wx, wy) udržet na obrazovce mezi top a bottom (px) – kamera se jen dorovná
   R.keepInView = function (wy, top, bottom) {
     const Y = sy(wy);
@@ -1801,7 +1810,7 @@
       ctx.globalAlpha = p.inv > 0 && Math.floor(time * 10) % 2 === 0 ? 0.35 : 1; // nezranitelný po startu: poloprůhledné blikání
       let fs = p.fs;
       if (p.man && p.man.k === 4) fs = Math.cos(p.man.t * 14) * (p.f || 1); // výkrut: rychlé točení kolem osy
-      drawLitPlane({ type: p.type, x: 0, y: 0, a: p.a, fs, id: p.id, thr: p.st === 'fly' ? p.thr : 0, ab: p.st === 'fly' && p.ab, missiles: p.missiles, hitT: p.hitT,
+      drawLitPlane({ type: p.type, paint: p.paint, x: 0, y: 0, a: p.a, fs, id: p.id, thr: p.st === 'fly' ? p.thr : 0, ab: p.st === 'fly' && p.ab, missiles: p.missiles, hitT: p.hitT,
         frac: p.maxhp ? p.hp / p.maxhp : 1, glow: lights.length ? lightAt(p.x, p.y) : null, beam: beams.some((b) => b.on === p.id) }, sx(cam.x + dd), sy(p.y), cam.zoom);
     }
     ctx.globalAlpha = 1;

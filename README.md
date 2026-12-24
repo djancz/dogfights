@@ -38,10 +38,16 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 **Menus** work without a mouse: arrows / d-pad / left stick move between choices, Enter, Space or A confirms, B goes back, Start picks the highlighted main option.
 
 ## Features
+- **Training:** a few short tasks teach the controls (turning, throttle, guns, bombs, aces, plus missiles and flares in the modern era). Start it from the level select.
+- **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the level select; the best wave and score are saved.
+- **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits.
+- **Ranks and paint:** you get a point for every completed mission, every medal and for reaching waves 5, 10 and 15 in Survival. Points raise your rank
+  from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
 - **Missions with briefings:** every level has an objective and a tip. Besides planes you destroy observation balloons
   (radar aerostats in the modern era), an airship (AWACS), a supply train and ground bases. The yellow **TARGET** arrow shows the way.
 - **Waves and difficulty:** enemies arrive in waves and at most two attack the player at once (only one on easy); the others circle nearby.
-  Easy, normal and hard change the strength of enemies and hits and the number of planes; best scores are kept separately for each.
+  Easy, normal and hard change the strength of enemies, hits and gunfire and the number of planes; best scores are kept separately for each.
+  On easy and normal a damaged player gets a repair crate after beating a wave.
 - **Bonus objectives:** the scout runs away after a while, bombers drop bombs on our airfield, the airship heads for the front. Preventing
   each of these is worth 1000 points. Failing only costs the bonus; the mission goes on.
 - **Wingman:** from mission 4 an ally flies with you and mostly goes after whoever is attacking you. You get half the points for its kills.
@@ -70,4 +76,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes, levels and missions · `i18n.js` texts (EN/CS) · `game.js` simulation · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes, levels and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `net.js` + `server.js` online · `main.js` menus and the game loop.

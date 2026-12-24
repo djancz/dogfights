@@ -90,6 +90,26 @@
     3: { 0: ['f16', 'f35'], 1: ['mig29', 'su27'] },
   };
 
+  // zbarvení hráčova letounu; rank = hodnost, která ho odemkne, barvy přepisují barvy typu
+  DF.PAINTS = {
+    std: { rank: 0 },
+    winter: { rank: 1, col: { body: '#dfe6ea', wing: '#cbd5dc', under: '#f1f5f8', cam: '#a9b8c2' } },
+    desert: { rank: 2, col: { body: '#c4a26b', wing: '#b08f5c', accent: '#6a4a2a', under: '#e0cfa8', cam: '#8b7043' } },
+    sea: { rank: 3, col: { body: '#33557c', wing: '#416792', accent: '#f2f2f2', under: '#b3c4d2', cam: '#24405f' } },
+    night: { rank: 4, col: { body: '#2a2e38', wing: '#363b47', accent: '#a32626', under: '#1b1e25', cam: '#444b5a', spin: '#a32626' } },
+    red: { rank: 5, col: { body: '#a21a1a', wing: '#b8261f', accent: '#1b1b1b', under: '#cf5a49', cam: '#7f1414', spin: '#1b1b1b' } },
+    tiger: { rank: 6, stripes: '#1d1712', col: { body: '#d9862a', wing: '#cf7a22', accent: '#1d1712', under: '#f3dfb8', cam: '#e2983f', spin: '#1d1712' } },
+    gold: { rank: 7, col: { body: '#caa33d', wing: '#dab957', accent: '#3b2a10', under: '#f2dfa0', cam: '#a37f25', spin: '#3b2a10' } },
+  };
+  const paintCache = {};
+  // údaje typu letadla v daném zbarvení
+  DF.paintSpec = (type, paint) => {
+    const sp = DF.PLANES[type], q = DF.PAINTS[paint];
+    if (!q || !q.col) return sp;
+    const k = type + '|' + paint;
+    return paintCache[k] || (paintCache[k] = Object.assign({}, sp, q.col, { stripes: q.stripes }));
+  };
+
   // názvy er, stran, levelů, briefingy a tipy jsou v i18n.js (DF.eraName, DF.levelName, …)
 
   // témata oblohy (cover = počet mraků, ve kterých se dá schovat; cl = barvy mraků: stín, tělo, nasvícený okraj)
@@ -112,26 +132,43 @@
   // bases: pozemní základny, které je nutné zničit (hlavně bombami)
   // balloons / airship / train: cíle misí, které je nutné zničit
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
+  // spare: letouny navíc v dlouhých misích; par: čas na medaili v sekundách podle éry
   // wing: spojenecký wingman. Uniklý průzkumník, zničená základna nebo vzducholoď u fronty = ztráta bonusu.
   DF.LEVELS = [
-    { theme: 'day', waves: [[['light', 1, 0.12]]], aa: 0, scout: true },
-    { theme: 'winter', waves: [[['light', 2, 0.22]]], aa: 0 },
-    { theme: 'fog', waves: [[['light', 2, 0.32]], [['std', 1, 0.32]]], aa: 0, balloons: 2 },
-    { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: true },
-    { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, wing: true },
-    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 1, 0.55]]], aa: 2, sam: 1, bases: 2, wing: true },
-    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.85]]], aa: 3, sam: 1, train: 1, wing: true },
-    { theme: 'storm', waves: [[['bomber', 1, 0.6], ['std', 1, 0.65]], [['std', 2, 0.65]]], aa: 3, sam: 1, bases: 2, home: true, wing: true },
-    { theme: 'night', waves: [[['std', 2, 0.72]], [['bomber', 1, 0.7], ['light', 1, 0.72]], [['std', 1, 0.72]]], aa: 3, sam: 2, bases: 2, balloons: 2, train: 1, home: true, wing: true },
-    { theme: 'sunset', waves: [[['std', 2, 0.78]], [['bomber', 1, 0.8], ['ace', 1, 0.88]], [['std', 1, 0.78], ['ace', 1, 0.88]]], aa: 4, sam: 2, bases: 3, airship: 1, home: true, wing: true },
+    { theme: 'day', waves: [[['light', 1, 0.12]]], aa: 0, scout: true, par: [30, 30, 30] },
+    { theme: 'winter', waves: [[['light', 2, 0.22]]], aa: 0, par: [60, 60, 50] },
+    { theme: 'fog', waves: [[['light', 2, 0.32]], [['std', 1, 0.32]]], aa: 0, balloons: 2, par: [100, 100, 95] },
+    { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: true, par: [110, 95, 80] },
+    { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, wing: true, par: [130, 130, 80] },
+    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 1, 0.55]]], aa: 2, sam: 1, bases: 2, wing: true, par: [130, 95, 100] },
+    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.85]]], aa: 3, sam: 1, train: 1, wing: true, par: [90, 80, 95] },
+    { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, bases: 2, home: true, wing: true, spare: 1, par: [180, 165, 130] },
+    { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: true, spare: 2, par: [220, 210, 200] },
+    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['bomber', 1, 0.6], ['ace', 1, 0.68]], [['light', 1, 0.6], ['ace', 1, 0.76]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, wing: true, spare: 3, par: [270, 260, 220] },
   ];
 
-  // obtížnost: skill a výdrž nepřátel, kolik jich smí útočit naráz na jednoho, počet letounů a síla zásahů do hráče
+  // Přežití: nekonečné vlny, každá o kus silnější; po čtyřech vlnách bombardér, po pěti eso
+  DF.SURVIVAL = { waves: [], aa: 0 };
+  DF.survivalWave = (n) => {
+    const skill = Math.min(0.85, 0.12 + n * 0.04), wave = [];
+    const ace = n % 5 === 0, total = Math.min(5, 1 + Math.floor((n + 1) / 3)) - (ace ? 1 : 0);
+    const std = n < 4 ? 0 : Math.min(total, Math.floor(n / 3));
+    if (std) wave.push(['std', std, skill]);
+    if (total > std) wave.push(['light', total - std, skill]);
+    if (ace) wave.push(['ace', 1, Math.min(0.92, skill + 0.12)]);
+    if (n % 4 === 0) wave.push(['bomber', 1, skill]);
+    return wave;
+  };
+  // výcvik: bez nepřátel, cíle si přidávají jednotlivé kroky (training.js)
+  DF.TRAINING = { theme: 'day', waves: [], aa: 0 };
+
+  // obtížnost: skill a výdrž nepřátel, kolik jich smí útočit naráz na jednoho, počet letounů a síla zásahů do hráče,
+  // flak = prodleva mezi výstřely děl, crate = pod jakou výdrží spadne po odražené vlně bedna s opravou
   DF.DIFFS = ['easy', 'normal', 'hard'];
   DF.DIFF = {
-    easy: { skill: 0.7, hp: 0.85, attackers: 1, lives: 6, dmg: 0.7 },
-    normal: { skill: 1, hp: 1, attackers: 2, lives: 4, dmg: 1 },
-    hard: { skill: 1.15, hp: 1.15, attackers: 2, lives: 3, dmg: 1.25 },
+    easy: { skill: 0.7, hp: 0.85, attackers: 1, lives: 6, dmg: 0.7, flak: 1.8, crate: 0.9 },
+    normal: { skill: 1, hp: 1, attackers: 2, lives: 4, dmg: 1, flak: 1.3, crate: 0.75 },
+    hard: { skill: 1.15, hp: 1.15, attackers: 2, lives: 3, dmg: 1.25, flak: 1, crate: 0 },
   };
   // ---------- pomocné funkce světa ----------
   const W = DF.W;

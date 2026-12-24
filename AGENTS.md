@@ -3,7 +3,8 @@
 ## Project Structure & Module Organization
 
 - `index.html` loads the browser scripts, defines the page styles, and embeds the favicon.
-- `js/main.js` manages menus and the game loop. `js/data.js` defines aircraft and missions, `js/game.js` runs the simulation, and `js/ai.js` controls bots.
+- `js/main.js` manages menus and the game loop. `js/data.js` defines aircraft and missions, `js/game.js` runs the simulation, `js/training.js` holds the training steps, and `js/ai.js` controls bots.
+- `js/progress.js` stores medals, ranks, records, and unlocked paints in `localStorage`.
 - `js/render.js`, `js/paint.js`, and `js/planes_art.js` draw the procedural Canvas artwork. `js/hud.js`, `js/input.js`, and `js/audio.js` handle the HUD, keyboard and gamepad input, and sound.
 - `js/net.js` is the online client. `server.js` serves the game and relays WebSocket messages between two-player rooms.
 

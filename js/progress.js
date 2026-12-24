@@ -1,0 +1,70 @@
+/* Dogfights – postup hráče: splněné mise, rekordy, medaile, hodnosti a odemčená zbarvení (localStorage) */
+(function () {
+  const DF = window.DF;
+  const get = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const set = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* nic */ } };
+  const ERAS = [1, 2, 3];
+  // rekordy se vedou zvlášť pro každou obtížnost (normální pod původním klíčem)
+  const sfx = (diff) => (diff === 'normal' ? '' : '_' + diff);
+
+  const MEDALS = ['time', 'acc', 'safe']; // pořadí = bity uložené masky
+  const ACC = { 1: 0.35, 2: 0.35, 3: 0.25 }; // potřebná přesnost střelby podle éry
+  const WAVES = [5, 10, 15]; // vlny v Přežití, za které je bod k hodnosti
+  const RANKS = [0, 5, 12, 22, 35, 52, 75, 100]; // body potřebné k hodnosti
+
+  const done = (era) => DF.clamp(Math.floor(+get('df_prog_' + era)) || 0, 0, DF.LEVELS.length);
+  const medals = (era, lv) => (+get('df_medals_' + era)[lv] || 0) & 7;
+  const survival = (era, diff) => { const [w, s] = get('df_surv_' + era + sfx(diff)).split('|'); return { wave: +w || 0, score: +s || 0 }; };
+  const bits = (m) => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
+  const eraMedals = (era) => DF.LEVELS.reduce((n, l, i) => n + bits(medals(era, i)), 0);
+  const points = () => ERAS.reduce((sum, era) => {
+    const wave = Math.max(...DF.DIFFS.map((d) => survival(era, d).wave));
+    return sum + done(era) + eraMedals(era) + WAVES.filter((w) => wave >= w).length;
+  }, 0);
+  const rankOf = (pts) => { let i = 0; while (i + 1 < RANKS.length && pts >= RANKS[i + 1]) i++; return i; };
+
+  DF.Progress = {
+    MEDALS, WAVES,
+    done,
+    setDone(era, n) { if (n > done(era)) set('df_prog_' + era, n); },
+    best: (era, lv, diff) => +get(`df_best_${era}_${lv}${sfx(diff)}`) || 0,
+    setBest(era, lv, diff, v) { set(`df_best_${era}_${lv}${sfx(diff)}`, v); },
+    survival,
+    // uloží lepší vlnu a skóre, vrací předchozí rekord
+    setSurvival(era, diff, wave, score) {
+      const old = survival(era, diff);
+      set('df_surv_' + era + sfx(diff), Math.max(old.wave, wave) + '|' + Math.max(old.score, score));
+      return old;
+    },
+    medals, eraMedals,
+    needs: (era, lv) => ({ time: DF.LEVELS[lv].par[era - 1], acc: ACC[era] }),
+    // vyhodnocení vyhrané mise: [{ k, ok, v: hodnota, need }]
+    judge(g) {
+      const sl = g.slots[0], need = this.needs(g.era, g.cfg.level);
+      const acc = sl.shots ? sl.hits / sl.shots : 0;
+      return [
+        { k: 'time', v: g.over.t, need: need.time, ok: g.over.t <= need.time },
+        { k: 'acc', v: acc, need: need.acc, ok: acc >= need.acc },
+        { k: 'safe', v: sl.deaths || 0, need: 0, ok: !sl.deaths },
+      ];
+    },
+    // připíše medaile, vrací masku nově získaných
+    award(era, lv, mask) {
+      const old = medals(era, lv);
+      const all = DF.LEVELS.map((l, i) => medals(era, i) | (i === lv ? mask : 0));
+      set('df_medals_' + era, all.join(''));
+      return mask & ~old;
+    },
+    // { i: hodnost, pts, next: body do další (0 = nejvyšší), k: podíl cesty k další }
+    rank() {
+      const pts = points(), i = rankOf(pts), a = RANKS[i], b = RANKS[i + 1];
+      return { i, pts, next: b == null ? 0 : b - pts, k: b == null ? 1 : (pts - a) / (b - a) };
+    },
+    trained: () => get('df_trained') === '1',
+    setTrained() { set('df_trained', 1); },
+    // zbarvení: odemyká je hodnost
+    paintOpen(id) { return !!DF.PAINTS[id] && DF.PAINTS[id].rank <= this.rank().i; },
+    paint() { const id = get('df_paint'); return this.paintOpen(id) ? id : 'std'; },
+    setPaint(id) { set('df_paint', id); },
+  };
+})();

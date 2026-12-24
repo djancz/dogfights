@@ -38,6 +38,12 @@
   DF.botControl = function (g, p, dt) {
     const sp = PLANES[p.type];
     const inp = { pitch: 0, thr: 0, fire: false, flip: false, bomb: false, missile: false, flare: false, ab: false };
+    if (p.task === 'drone') { // cvičný cíl: neútočí, letí v mírných vlnách ve střední výšce
+      const right = Math.cos(p.a) >= 0, want = (right ? 0 : Math.PI) + (clamp((-800 - p.y) / 600, -0.3, 0.3) + Math.sin(g.t * 0.5) * 0.2) * (right ? 1 : -1);
+      inp.pitch = clamp(-p.f * wrapAngle(want - p.a) * 3, -1, 1);
+      inp.thr = clamp((0.3 - p.thr) * 8, -1, 1);
+      return inp;
+    }
     if (!p.ai) p.ai = { target: 0, retarget: 0, phase: Math.random() * 10, jink: 0, fireDelay: 0.3 + Math.random() * 0.5, hold: 0, mDelay: 2 + Math.random() * 3, flareCd: 0,
       style: p.role === 'ace' ? (p.id % 2 ? 'aggr' : 'energy') : STYLES[p.id % 3], engaged: p.slot >= 0, provoked: 0, flee: 0, seen: null };
     const ai = p.ai;

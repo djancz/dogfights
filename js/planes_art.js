@@ -393,8 +393,19 @@
     ctx.restore();
   }
 
+  // tygří pruhy přes hotovou kresbu (plátno obsahuje jen letoun)
+  function stripes(ctx, col) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = col; ctx.globalAlpha = 0.82;
+    for (let i = 0; i < 6; i++) {
+      const x = -28 + i * 7.4, w = 2.3 - i * 0.12;
+      ctx.beginPath(); ctx.moveTo(x, -16); ctx.quadraticCurveTo(x + 4, -5, x + 1.5, 3.4); ctx.quadraticCurveTo(x + 4 + w, -5, x + w * 1.7, -16); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   DF.drawPlane = function (ctx, p, time) {
-    const sp = DF.PLANES[p.type];
+    const sp = DF.paintSpec(p.type, p.paint);
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.a);
@@ -406,14 +417,15 @@
     else if (sp.art === 'jetbomber') { ctx.scale(60 / sp.len, 60 / sp.len); jetbomber(ctx, sp, time, p); }
     else if (sp.art === 'bomber1') { ctx.scale(60 / sp.len, 60 / sp.len); bomber1(ctx, sp, time, p.id); }
     else { ctx.scale(60 / sp.len, 60 / sp.len); bomber2(ctx, sp, time, p.id, p.type); }
+    if (sp.stripes) stripes(ctx, sp.stripes);
     ctx.restore();
   };
 
   // ikona pro HUD
-  DF.drawPlaneIcon = function (ctx, type, x, y, size) {
+  DF.drawPlaneIcon = function (ctx, type, x, y, size, paint) {
     const sp = DF.PLANES[type];
     ctx.save(); ctx.translate(x, y); ctx.scale(size / 60, size / 60);
-    DF.drawPlane(ctx, { type, x: 0, y: 0, a: 0, fs: 1, id: 1, thr: 0.3 }, 0);
+    DF.drawPlane(ctx, { type, paint, x: 0, y: 0, a: 0, fs: 1, id: 1, thr: 0.3 }, 0);
     ctx.restore();
   };
 })();

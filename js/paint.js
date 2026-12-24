@@ -11,25 +11,24 @@
     for (let i = 0; i < a.length; i++) a[i] = r();
     return a;
   }
-  const sstep = (t) => t * t * (3 - 2 * t);
-  // 2D value noise s periodou px v ose x (y se opakuje po 64)
-  function noise2(tab, px, x, y) {
-    const ix = Math.floor(x), iy = Math.floor(y), fx = sstep(x - ix), fy = sstep(y - iy);
-    const x0 = ((ix % px) + px) % px, x1 = (x0 + 1) % px;
-    const y0 = ((iy % 64) + 64) % 64, y1 = (y0 + 1) % 64;
-    const a = tab[y0 * px + x0], b = tab[y0 * px + x1], c = tab[y1 * px + x0], d = tab[y1 * px + x1];
-    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-  }
-  // fBm: oktávy s periodou px·2^o (aby se pás bezešvě opakoval)
+  // fBm: součet oktáv 2D value noise s periodou px·2^o v ose x (pás se bezešvě opakuje), v ose y po 64.
+  // Volá se milionkrát za scénu, proto je šum rozepsaný přímo ve smyčce.
   function makeFbm(seed, px, oct) {
     const tabs = [];
-    for (let o = 0; o < oct; o++) tabs.push(lattice(seed + o * 101, px << o, 64));
+    let norm = 0;
+    for (let o = 0; o < oct; o++) { tabs.push(lattice(seed + o * 101, px << o, 64)); norm += 0.5 / (1 << o); }
     return (x, y) => {
-      let s = 0, amp = 0.5, norm = 0;
+      let s = 0, amp = 0.5;
       for (let o = 0; o < oct; o++) {
-        const m = 1 << o;
-        s += noise2(tabs[o], px * m, x * m, y * m) * amp;
-        norm += amp; amp *= 0.5;
+        const m = 1 << o, p = px * m, X = x * m, Y = y * m, tab = tabs[o];
+        const ix = Math.floor(X), iy = Math.floor(Y);
+        let fx = X - ix, fy = Y - iy;
+        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        let x0 = ix % p; if (x0 < 0) x0 += p;
+        const x1 = x0 + 1 === p ? 0 : x0 + 1, r0 = (iy & 63) * p, r1 = ((iy + 1) & 63) * p;
+        const a = tab[r0 + x0], b = tab[r0 + x1], c = tab[r1 + x0], d = tab[r1 + x1];
+        s += (a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy) * amp;
+        amp *= 0.5;
       }
       return s / norm;
     };

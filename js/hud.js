@@ -42,16 +42,16 @@
   }
   // ikona letadla (životy) – vektorová kresba jednou, pak jen bitmapa
   const iconCache = new Map();
-  function planeIcon(ctx, type, x, y, size) {
+  function planeIcon(ctx, type, x, y, size, paint) {
     const dpr = R.dpr || 1;
-    const key = `${type}|${size}|${dpr}`;
+    const key = `${type}|${paint || ''}|${size}|${dpr}`;
     let c = iconCache.get(key);
     const W = size * 3, H = size * 1.6;
     if (!c) {
       c = document.createElement('canvas');
       c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
       const g = c.getContext('2d'); g.scale(dpr, dpr);
-      DF.drawPlaneIcon(g, type, W / 2, H / 2, size);
+      DF.drawPlaneIcon(g, type, W / 2, H / 2, size, paint);
       iconCache.set(key, c);
     }
     ctx.drawImage(c, x - W / 2, y - H / 2, W, H);
@@ -170,6 +170,35 @@
     return out;
   }
 
+  // zalomení textu na řádky do šířky max (podle právě nastaveného písma)
+  function wrap(ctx, s, max) {
+    const out = []; let line = '';
+    for (const word of s.split(' ')) { const next = line ? line + ' ' + word : word; if (line && ctx.measureText(next).width > max) { out.push(line); line = word; } else line = next; }
+    out.push(line);
+    return out;
+  }
+
+  // výcvik: štítek s právě plněným krokem a jeho postupem
+  const TRAIN_W = 640, TRAIN_H = 84;
+  // v úzkém okně by štítek zakryl rakety a světlice v panelu proudového letounu – tam leží až pod ním
+  const trainTop = (g, w) => (g.era === 3 && w / 2 - TRAIN_W / 2 < 250 ? 160 : 122);
+  function trainPanel(ctx, tr, w) {
+    const x = w / 2 - TRAIN_W / 2, y = trainTop(tr.g, w), step = tr.step;
+    plate(ctx, x, y, TRAIN_W, TRAIN_H, 0.86);
+    if (!step) { ctx.font = `24px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#b8e08a'; ctx.fillText(L('tr.good'), w / 2, y + 50); return; }
+    text(ctx, `${tr.i + 1} / ${tr.list.length}`, w / 2 - 142, y + TRAIN_H - 11, 13, '#c9a860', 'right');
+    ctx.font = `16px ${FONT}`;
+    const lines = wrap(ctx, L('tr.step.' + step, trainKeys()), TRAIN_W - 60);
+    lines.forEach((s, i) => text(ctx, s, w / 2, y + (lines.length > 1 ? 28 : 38) + i * 21, 16, '#f6ecd0', 'center'));
+    bar(ctx, w / 2 - 130, y + TRAIN_H - 19, 260, 8, tr.prog, '#b8e08a');
+  }
+  // názvy kláves (nebo tlačítek gamepadu) do textů výcviku
+  function trainKeys() {
+    const rot = DF.Input.ctrl === 'rot';
+    if (DF.Input.hasPad()) return { turn: L('tr.stick'), thrUp: 'RT', thrDown: 'LT', fire: 'A', bomb: 'X', ace: 'd-pad', missile: 'B', flare: 'Y' };
+    return { turn: rot ? '↑ / ↓' : 'W / S', thrUp: rot ? '→' : 'D', thrDown: rot ? '←' : 'A', fire: L('key.space'), bomb: L(rot ? 'tip.bombRot' : 'tip.bombPilot'), ace: '1–4', missile: 'R', flare: 'C' };
+  }
+
   // hlášky uprostřed pod ukazateli (další vlna, splněný či ztracený cíl)
   let banners = [];
   function drawBanners(ctx, w) {
@@ -179,7 +208,7 @@
       const k = now - b.t;
       ctx.globalAlpha = clamp(Math.min(k / 0.2, (3.2 - k) / 0.6), 0, 1);
       ctx.font = `22px ${DISPLAY}`; ctx.textAlign = 'center';
-      const y = TOP + 42 + i * 32 - 10 * (1 - clamp(k / 0.2, 0, 1));
+      const y = topPad + 42 + i * 32 - 10 * (1 - clamp(k / 0.2, 0, 1));
       ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(20,12,5,0.75)'; ctx.strokeText(b.s, w / 2, y);
       ctx.fillStyle = b.col; ctx.fillText(b.s, w / 2, y);
     });
@@ -187,6 +216,7 @@
   }
 
   const TOP = 150; // výška horních ukazatelů (skóre, radar, úkoly) v logických px
+  let topPad = TOP; // totéž pro právě kreslenou hru: ve výcviku i se štítkem úkolu
   // úzká / nízká okna: celý HUD se zmenší a rozvrhne na logickou šířku ≥ 1000 px, aby se panely nepřekrývaly
   const hudScale = () => { const sz = R.size(); return clamp(Math.min(sz.w / 1000, sz.h / 600), 0.45, 1); };
   const COL = {
@@ -198,13 +228,14 @@
     banner(s, col) { banners.push({ s, col, t: R.time() }); if (banners.length > 3) banners.shift(); },
     clear() { banners = []; },
     // výška pásu ukazatelů nahoře v px obrazovky – kamera pod ním nechává letoun
-    topHeight: () => TOP * hudScale(),
+    topHeight: () => topPad * hudScale(),
     draw(ctx, g, opts) {
       const sz = R.size();
       const hk = hudScale();
       const w = sz.w / hk, h = sz.h / hk;
       const wts = (x, y) => { const p = R.worldToScreen(x, y); p.x /= hk; p.y /= hk; return p; };
       const mode = g.mode;
+      topPad = g.training ? trainTop(g, w) + TRAIN_H : TOP;
       ctx.save();
       ctx.scale(hk, hk);
       const local = opts.local; // 2 hráči na jedné klávesnici
@@ -233,10 +264,10 @@
         text(ctx, sc, w / 2 - 24, 40, 26, '#f6dc96', 'center');
         ctx.font = `20px ${DISPLAY}`;
         text(ctx, '×' + (sl.mult || 1), w / 2 + 92, 40, 20, (sl.mult || 1) > 1 ? '#ffb85a' : '#b8a27a', 'center');
-        text(ctx, `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
+        text(ctx, g.training ? L('tr.name') : g.survival ? L('sv.hud', { n: g.survival.wave }) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
         // životy (ikony letadla)
-        const lives = Math.max(0, sl.lives);
-        for (let i = 0; i < Math.min(8, lives); i++) planeIcon(ctx, sl.type, 36 + i * 30, (PLANES[sl.type].missiles ? 172 : 136), 24);
+        const lives = g.training ? 0 : Math.max(0, sl.lives);
+        for (let i = 0; i < Math.min(8, lives); i++) planeIcon(ctx, sl.type, 36 + i * 30, (PLANES[sl.type].missiles ? 172 : 136), 24, sl.paint);
         // úkoly mise
         const parts = [];
         if (left) parts.push(L('hud.planes', { n: left }));
@@ -248,10 +279,11 @@
           const alive = all.filter((t) => !t.dead).length;
           parts.push(`${DF.targetName(kind, g.era)}${all.length > 1 ? ` ${alive}/${all.length}` : alive ? '' : ' ✔'}`);
         }
-        if (parts.length) text(ctx, parts.join('  ·  '), w / 2, 128, 13, '#f1e8cf', 'center');
+        if (g.training) trainPanel(ctx, g.training, w);
+        else if (parts.length) text(ctx, parts.join('  ·  '), w / 2, 128, 13, '#f1e8cf', 'center');
         const goals = goalTexts(g);
         if (goals.length) text(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, 146, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080', 'center');
-        else if (!left && (bl || g.targetsLeft())) text(ctx, L('hud.goal'), w / 2, 146, 13, '#f0c080', 'center');
+        else if (!left && !g.training && (bl || g.targetsLeft())) text(ctx, L('hud.goal'), w / 2, 146, 13, '#f0c080', 'center');
         // wingman: výdrž pod řadou zbývajících letounů
         const wing = wingOf(g);
         if (wing) {
@@ -266,7 +298,7 @@
       }
       // šipky k cílům mimo obrazovku: leží na okraji plochy pod ukazateli a navzájem se nepřekrývají
       const cam = R.cam;
-      const box = { l: 38, r: w - 38, t: TOP + 22, b: h - (local ? 92 : 40) };
+      const box = { l: 38, r: w - 38, t: topPad + 22, b: h - (local ? 92 : 40) };
       const arrows = [];
       const addArrow = (wx, wy, kind, col, label, labelCol) => {
         const sp = wts(wx, wy);
