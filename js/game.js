@@ -17,6 +17,7 @@
   const COOP_LIVES = 4; // letouny navíc do společné zásoby dvou hráčů
   // body za zničení
   const GOAL_BONUS = 1000; // bonus za splněný vedlejší cíl (viz goals)
+  const COMBO_TIME = 6, COMBO = 100; // sestřely do 6 s po sobě: bonus 100, 200, … bodů
   const PTS = { light: 100, std: 150, ace: 400, bomber: 250, turret: 50, base: 400, balloon: 150, airship: 600, train: 350 };
   DF.ACE_CD = ACE_CD;
   DF.GOAL_BONUS = GOAL_BONUS;
@@ -46,7 +47,7 @@
   // [pole, desetinná místa | null = beze změny]
   const PLANE_FIELDS = [['id'], ['type'], ['side'], ['slot'], ['x', 1], ['y', 1], ['a', 3], ['f'], ['fs', 2], ['v', 1], ['vx', 1], ['vy', 1],
     ['thr', 2], ['hp', 1], ['maxhp', 1], ['st'], ['inv', 2], ['hitT', 2], ['ammo', 0], ['bombs'], ['stalled'], ['missiles'], ['flares'],
-    ['fuel', 2], ['ab'], ['lock'], ['lockT', 2], ['warn'], ['warnD', 0], ['man'], ['evade', 2], ['aceCd']];
+    ['fuel', 2], ['ab'], ['lock'], ['lockT', 2], ['warn'], ['warnD', 0], ['man'], ['evade', 2], ['aceCd'], ['ace']];
   // Kooperace online: stav misí. Druhý prvek pole = desetinná místa, BOOL, nebo výčet povolených textů (posílá se index).
   const BOOL = 'bool';
   const TURRET_FIELDS = [['id', 0], ['x', 0], ['y', 0], ['side', 0], ['hp', 1], ['ang', 2], ['kind', ['mg', 'flak', 'aaa', 'sam']], ['follow', 0], ['air', BOOL]];
@@ -100,6 +101,8 @@
       this.enemyCount = 0;
       this.pickT = 14 + this.rand() * 8;
       this.diff = DF.DIFF[cfg.diff] || DF.DIFF.normal;
+      this.aceN = this.levelDef && this.levelDef.ace || 0; // pořadí esa, které přiletí příště
+      this.acesDown = []; // sestřelená esa
       this.waves = []; // vlny, které teprve přiletí
       this.waveT = 0;
       this.goals = []; // vedlejší cíle za bonus: { k: 'scout' | 'base' | 'front', st: 'open' | 'won' | 'lost' }
@@ -212,10 +215,19 @@
           const y = bomber ? -850 - this.rand() * 200 : -450 - this.rand() * 800;
           const p = this.spawn(t, eside, x, y, from > 0 ? Math.PI : 0, { skill, role });
           p.maxhp = p.hp = sp.hp * (role === 'ace' ? 1.15 : 0.75 + 0.5 * skill) * df.hp;
+          if (role === 'ace') this.makeAce(p);
           if (this.levelDef.scout && this.t === 0 && i === 0) { p.task = 'scout'; this.goals.push({ k: 'scout', st: 'open', id: p.id }); }
           i++;
         }
       }
+    }
+
+    // eso dostane jméno, zbarvení a povahu
+    makeAce(p) {
+      const list = DF.eraAces(this.era), id = list[this.aceN++ % list.length];
+      p.ace = p.paint = id; p.trait = DF.ACES[id].trait;
+      if (p.trait === 'tank') { p.hp = p.maxhp *= 1.25; p.turnMul *= 0.88; p.dmgMul = 1.25; }
+      this.event('aceIn', p.x, p.y, 1, { ace: id });
     }
 
     stepWaves(dt) {
@@ -681,7 +693,7 @@
           p.cd = sp.fire;
           p.ammo -= sp.jet ? 0.8 : 1;
           const ang = p.a + (this.rand() - 0.5) * 0.04;
-          this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, muzzle, p.vx, p.vy, 0.75, 1);
+          this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, muzzle, p.vx, p.vy, 0.75, p.dmgMul || 1);
           this.event('shot', p.x, p.y, 1, { id: p.id });
         }
         if (inp.bomb && p.bombs > 0 && p.bcd <= 0) {
@@ -712,7 +724,7 @@
       if (p.evade > 0) p.evade -= dt;
       const k = inp.ace | 0;
       if (k >= 1 && k <= 4 && !p.man && cds[k] <= 0 && PLANES[p.type].cls !== 'bomber') {
-        cds[k] = ACE_CD[k];
+        cds[k] = ACE_CD[k] * (p.trait === 'acro' ? 0.5 : 1);
         p.man = { k, t: 0, acc: 0, dir: p.f, puff: 0 };
         if (k === 4) p.evade = 0.9;
         if (k === 3) {
@@ -967,10 +979,11 @@
       for (const q of this.planes) {
         if (q.st !== 'fly' || q.side === p.side) continue;
         const d = Math.hypot(dx(p.x, q.x), q.y - p.y);
+        if (q.y - p.y > Math.abs(dx(p.x, q.x)) * 0.8) continue; // pod břichem je střelec slepý
         if (d < bd && !this.sightBlocked(p.x, p.y, q.x, q.y)) { bd = d; best = q; }
       }
       if (best && p.cd <= 0) {
-        p.cd = sp.fire * 1.6;
+        p.cd = sp.fire * 1.6 * (this.mode === 'bots' && p.side !== this.slots[0].side ? this.diff.flak : 1);
         const tx = dx(p.x, best.x) + best.vx * bd / muzzle, ty = best.y - p.y + best.vy * bd / muzzle;
         const ang = Math.atan2(ty, tx) + (this.rand() - 0.5) * (0.2 - p.skill * 0.12);
         this.shoot(p, p.x, p.y, ang, muzzle, p.vx * 0.5, p.vy * 0.5, 0.9, 0.8);
@@ -1203,6 +1216,19 @@
       if (pts) this.addScore(ownerId, pts, true, x, y);
     }
 
+    // rychlé sestřely po sobě
+    combo(slot, p) {
+      const sl = this.slots[slot];
+      sl.combo = this.t - (sl.killT == null ? -99 : sl.killT) < COMBO_TIME ? sl.combo + 1 : 1;
+      sl.killT = this.t;
+      sl.bestCombo = Math.max(sl.bestCombo || 1, sl.combo);
+      if (sl.combo < 2) return;
+      const pts = COMBO * (sl.combo - 1);
+      sl.score += pts;
+      this.event('combo', p.x, p.y, 1, { slot, n: sl.combo, pts });
+      this.extraLife(slot, p);
+    }
+
     // cíl zničil wingman: hráč dostane polovinu bodů, série se nemění
     wingScore(pts, x, y) {
       const sl = this.slots[0];
@@ -1223,7 +1249,9 @@
         this.slots[o.slot].kills++;
         const sp = PLANES[p.type];
         this.addScore(o.id, sp.cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, true, p.x, p.y);
+        if (this.mode === 'bots' && !this.training) this.combo(o.slot, p);
       }
+      if (p.ace && !this.over) { this.acesDown.push(p.ace); this.event('aceDown', p.x, p.y, 1, { ace: p.ace }); }
       if (o && o.wing && o.side !== p.side) this.wingScore(PLANES[p.type].cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, p.x, p.y);
       if (p.wing) this.event('wingDown', p.x, p.y);
       if (p.slot >= 0 && this.slots[p.slot]) this.slots[p.slot].mult = 1;
@@ -1303,6 +1331,7 @@
           if (k === 'aceCd') return p.aceCd ? p.aceCd.map((c) => roundTo(c, 1)) : 0;
           if (k === 'evade') return roundTo(p.evade || 0, 2);
           if (k === 'stalled' || k === 'ab' || k === 'warn') return p[k] ? 1 : 0;
+          if (k === 'ace') return p.ace || 0;
           return d != null ? roundTo(p[k], d) : p[k];
         })),
         // projektily a kouř: celé pixely stačí (klient je stejně jen extrapoluje mezi snapshoty)
@@ -1348,6 +1377,8 @@
         p.man = Array.isArray(p.man) ? { k: p.man[0], t: p.man[1] } : null;
         if (!p.aceCd) p.aceCd = null;
         if (p.slot >= 0 && this.cfg.players[p.slot]) p.paint = this.cfg.players[p.slot].paint;
+        p.ace = Object.prototype.hasOwnProperty.call(DF.ACES, p.ace) ? p.ace : null;
+        if (p.ace) p.paint = p.ace;
         p.stalled = !!p.stalled; p.ab = !!p.ab; p.warn = !!p.warn;
         // plynulé dorovnání: místo skoku na novou polohu se rozdíl rozpustí během ~0,1 s
         const o = old.get(p.id);
@@ -1384,6 +1415,7 @@
       }, { type: this.cfg.players[i].type, paint: this.cfg.players[i].paint, side: PLANES[this.cfg.players[i].type].side }));
       const o = s.over && typeof s.over === 'object' ? s.over : null;
       this.over = o && { win: !!o.win, draw: !!o.draw, winner: o.winner === 1 ? 1 : 0, t: n(o.t), bonus: n(o.bonus), wave: n(o.wave), lost: Array.isArray(o.lost) ? GOAL_FIELDS[0][1].filter((k) => o.lost.includes(k)) : [] };
+      for (const e of s.events || []) if (e.k === 'aceDown' && Object.prototype.hasOwnProperty.call(DF.ACES, e.ace)) this.acesDown.push(e.ace);
       for (const e of s.events || []) { e.s = clamp(fin(e.s) ? e.s : 1, 0, 4); this.events.push(e); }
       return true;
     }

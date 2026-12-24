@@ -405,6 +405,22 @@
     }
   }
 
+  // ukazatel výdrže nejbližšího nepřátelského esa: dole uprostřed
+  function drawAce(v, slots) {
+    const { ctx, g, w, h } = v;
+    let ace = null, bd = 3400;
+    for (const s of slots) {
+      const me = g.humanPlane(s);
+      if (me) for (const p of g.planes) if (p.ace && p.st === 'fly') { const d = Math.hypot(dx(me.x, p.x), p.y - me.y); if (d < bd) { bd = d; ace = p; } }
+    }
+    if (!ace || g.over) return;
+    const W = 340, x = w / 2 - W / 2, y = h - 74, hidden = g.inCloud(ace);
+    plate(ctx, x, y, W, 44, 0.86);
+    ctx.font = `17px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffc9a8';
+    ctx.fillText(L('foe.' + ace.ace) + (hidden ? ' · ' + L('hud.aceHidden') : ''), w / 2, y + 20);
+    bar(ctx, x + 18, y + 27, W - 36, 9, ace.hp / ace.maxhp, hidden ? '#8a8f95' : '#d8553c');
+  }
+
   // předěl rozdělené obrazovky
   function drawDivider(ctx, w, y) {
     ctx.fillStyle = '#17120c'; ctx.fillRect(0, y - 3, w, 6);
@@ -412,7 +428,8 @@
   }
 
   DF.Hud = {
-    banner(s, col) { banners.push({ s, col, t: R.time() }); if (banners.length > 3) banners.shift(); },
+    // key: nová hláška nahradí starší stejného druhu
+    banner(s, col, key) { if (key) banners = banners.filter((b) => b.key !== key); banners.push({ s, col, key, t: R.time() }); if (banners.length > 3) banners.shift(); },
     clear() { banners = []; },
     // výška pásu ukazatelů nahoře v px obrazovky – kamera pod ním nechává letoun; view = polovina rozdělené obrazovky
     topHeight: (view) => (view == null ? topPad : SPLIT_TOP[view]) * hudScale(),
@@ -433,6 +450,7 @@
       if (split) drawDivider(ctx, w, h / 2);
       drawCenter(v);
       drawRadar(v, slots, split ? h / 2 - 20 : 70);
+      if (g.mode === 'bots') drawAce(v, slots);
       drawBanners(ctx, w);
       ctx.restore();
     },

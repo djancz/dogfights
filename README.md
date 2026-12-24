@@ -43,7 +43,10 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 - **Training:** a few short tasks teach the controls (turning, throttle, guns, bombs, aces, plus missiles and flares in the modern era). Start it from the level select.
 - **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the level select; the best wave and score are saved.
 - **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits.
-- **Ranks and paint:** you get a point for every completed mission, every medal and for reaching waves 5, 10 and 15 in Survival. Points raise your rank
+- **Enemy aces:** every era has four named aces with their own paint and fighting style – one attacks head-on, another dodges with manoeuvres, one is tough
+  but clumsy and one hides in the clouds when damaged. They appear in missions 7 and 10 and in every fifth wave of Survival.
+- **Pilot's logbook:** (main menu) your totals and records and the gallery of enemy aces you have shot down.
+- **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook and for reaching waves 5, 10 and 15 in Survival. Points raise your rank
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
 - **Missions with briefings:** every level has an objective and a tip. Besides planes you destroy observation balloons
   (radar aerostats in the modern era), an airship (AWACS), a supply train and ground bases. The yellow **TARGET** arrow shows the way.
@@ -54,6 +57,8 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
   each of these is worth 1000 points. Failing only costs the bonus; the mission goes on.
 - **Wingman:** from mission 4 an ally flies with you and mostly goes after whoever is attacking you. You get half the points for its kills.
 - **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar. The same goes for the enemy.
+- **Bombers** defend themselves with a gunner who cannot see below the plane – attack from underneath.
+- **Quick kills:** another kill within 6 seconds earns bonus points.
 - **Bots** have different styles, aces use the same manoeuvres as you do, and a badly damaged bot breaks away.
 - **Aces (special manoeuvres):** 1 loop, 2 turnabout (Immelmann – half a loop and flying the other way), 3 smoke screen
   (enemies and guns cannot see through it; in the modern era also chaff against missiles), 4 roll (briefly dodge bullets). Each ace has a cooldown.

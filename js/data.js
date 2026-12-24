@@ -101,10 +101,29 @@
     tiger: { rank: 6, stripes: '#1d1712', col: { body: '#d9862a', wing: '#cf7a22', accent: '#1d1712', under: '#f3dfb8', cam: '#e2983f', spin: '#1d1712' } },
     gold: { rank: 7, col: { body: '#caa33d', wing: '#dab957', accent: '#3b2a10', under: '#f2dfa0', cam: '#a37f25', spin: '#3b2a10' } },
   };
+  // Nepřátelská esa: vlastní zbarvení a povaha (trait).
+  // duel = útočí čelně a přesně, acro = manévry es dvakrát častěji, tank = odolné a silně zasahuje, hůř zatáčí,
+  // ghost = zraněné se ukryje v mraku a tam se částečně opraví. Jména jsou v i18n.js (foe.<id>).
+  DF.ACES = {
+    fox: { era: 1, trait: 'duel', col: { body: '#b5461f', wing: '#c65a2a', accent: '#f4ead2', under: '#e2b08a' } },
+    wolf: { era: 1, trait: 'acro', col: { body: '#5b626b', wing: '#737c86', accent: '#d8d8d8', under: '#c2c8ce' } },
+    digger: { era: 1, trait: 'tank', stripes: '#e9e2cf', col: { body: '#23201f', wing: '#2f2b2a', accent: '#e9e2cf', under: '#5a5452' } },
+    owl: { era: 1, trait: 'ghost', col: { body: '#e8e6dc', wing: '#d6d3c6', accent: '#6b5a3c', under: '#f6f4ec' } },
+    panther: { era: 2, trait: 'duel', col: { body: '#1f2226', wing: '#2a2e33', accent: '#e0b62e', under: '#454b52', cam: '#14161a', spin: '#e0b62e' } },
+    bolt: { era: 2, trait: 'acro', stripes: '#22303a', col: { body: '#e3c233', wing: '#d2b12c', accent: '#22303a', under: '#efe0a0', cam: '#b8961f', spin: '#22303a' } },
+    duke: { era: 2, trait: 'tank', col: { body: '#5d4a3a', wing: '#6d5846', accent: '#b01515', under: '#a08d7a', cam: '#3f3228', spin: '#b01515' } },
+    wraith: { era: 2, trait: 'ghost', col: { body: '#9fb3bd', wing: '#8ea4af', accent: '#f4f8fa', under: '#d5e0e6', cam: '#b9c9d1', spin: '#f4f8fa' } },
+    viper: { era: 3, trait: 'duel', col: { body: '#3f6b3a', wing: '#345a30', accent: '#d9e04a', under: '#7fa070', cam: '#26451f' } },
+    warlock: { era: 3, trait: 'acro', col: { body: '#4a3568', wing: '#3e2c58', accent: '#d36ad0', under: '#7b6699', cam: '#2c1f42' } },
+    shark: { era: 3, trait: 'tank', stripes: '#dfe6ea', col: { body: '#33424e', wing: '#2b3843', accent: '#e04a3a', under: '#dfe6ea', cam: '#1f2932' } },
+    frost: { era: 3, trait: 'ghost', col: { body: '#e6eef3', wing: '#d2dee6', accent: '#3a7fb0', under: '#ffffff', cam: '#b6cddb' } },
+  };
+  DF.eraAces = (era) => Object.keys(DF.ACES).filter((id) => DF.ACES[id].era === era);
+
   const paintCache = {};
   // údaje typu letadla v daném zbarvení
   DF.paintSpec = (type, paint) => {
-    const sp = DF.PLANES[type], q = DF.PAINTS[paint];
+    const sp = DF.PLANES[type], q = DF.PAINTS[paint] || DF.ACES[paint];
     if (!q || !q.col) return sp;
     const k = type + '|' + paint;
     return paintCache[k] || (paintCache[k] = Object.assign({}, sp, q.col, { stripes: q.stripes }));
@@ -133,6 +152,7 @@
   // balloons / airship / train: cíle misí, které je nutné zničit
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
   // spare: letouny navíc v dlouhých misích; par: čas na medaili v sekundách podle éry
+  // ace: které eso éry přiletí jako první (viz DF.ACES)
   // wing: spojenecký wingman. Uniklý průzkumník, zničená základna nebo vzducholoď u fronty = ztráta bonusu.
   DF.LEVELS = [
     { theme: 'day', waves: [[['light', 1, 0.12]]], aa: 0, scout: true, par: [30, 30, 30] },
@@ -141,14 +161,14 @@
     { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: true, par: [110, 95, 80] },
     { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, wing: true, par: [130, 130, 80] },
     { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 1, 0.55]]], aa: 2, sam: 1, bases: 2, wing: true, par: [130, 95, 100] },
-    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.85]]], aa: 3, sam: 1, train: 1, wing: true, par: [90, 80, 95] },
+    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: true, spare: 1, par: [90, 80, 95] },
     { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, bases: 2, home: true, wing: true, spare: 1, par: [180, 165, 130] },
     { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: true, spare: 2, par: [220, 210, 200] },
-    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['bomber', 1, 0.6], ['ace', 1, 0.68]], [['light', 1, 0.6], ['ace', 1, 0.76]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, wing: true, spare: 3, par: [270, 260, 220] },
+    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: true, spare: 4, par: [270, 260, 220] },
   ];
 
   // Přežití: nekonečné vlny, každá o kus silnější; po čtyřech vlnách bombardér, po pěti eso
-  DF.SURVIVAL = { waves: [], aa: 0 };
+  DF.SURVIVAL = { waves: [], aa: 0, ace: 3 };
   DF.survivalWave = (n) => {
     const skill = Math.min(0.85, 0.12 + n * 0.04), wave = [];
     const ace = n % 5 === 0, total = Math.min(5, 1 + Math.floor((n + 1) / 3)) - (ace ? 1 : 0);

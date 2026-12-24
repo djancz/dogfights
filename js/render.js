@@ -1189,6 +1189,9 @@
         }
         case 'bomb': A.bomb(e.foe ? v : 1); break;
         case 'wave': if (DF.Hud) DF.Hud.banner(e.wave ? DF.t('sv.next', { wave: e.wave, n: e.n }) : DF.t('msg.wave', { n: e.n }), '#ffb27a'); A.wave(); break;
+        case 'aceIn': if (DF.Hud) DF.Hud.banner(DF.t('msg.aceIn', { name: DF.t('foe.' + e.ace) }), '#ff9a7a'); A.aceIn(); break;
+        case 'aceDown': if (DF.Hud) DF.Hud.banner(DF.t('msg.aceDown', { name: DF.t('foe.' + e.ace) }), '#ffd98a'); A.goal(true); break;
+        case 'combo': if (mine(e) && DF.Hud) DF.Hud.banner(DF.t('msg.combo', { n: e.n, pts: e.pts }), '#ffc65a', 'combo'); break;
         case 'waveClear': if (DF.Hud) DF.Hud.banner(DF.t('sv.clear', { wave: e.wave, pts: e.pts }), '#b8e08a'); A.goal(true); break;
         case 'train': A.goal(true); break;
         case 'wingDown': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingDown'), '#f0a08a'); break;

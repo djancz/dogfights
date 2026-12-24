@@ -158,6 +158,7 @@
         <button class="primary" data-act="pickEra" data-mode="bots">${t('menu.bots')}</button>
         <button data-act="pickEra" data-mode="local">${t('menu.local')}</button>
         <button data-act="pickEra" data-mode="online">${t('menu.online')}</button>
+        <button class="ghost" data-act="logbook">${t('menu.logbook')}</button>
         <button class="ghost" data-act="controls">${t('menu.controls')}</button>
       </div>
       ${langSeg('mainMenu')}`);
@@ -196,6 +197,21 @@
       <p class="sub">${t('ctl.notes')}</p>
       <div class="opts">${sndSeg('controls')}${langSeg('controls')}</div>
       <div class="btns"><button data-act="mainMenu">${t('btn.back')}</button></div>`, { cls: 'controls' });
+  }
+
+  // deník pilota: součty, rekordy a galerie nepřátelských es
+  function logbook() {
+    const o = Pr.log(), rk = Pr.rank(), hrs = Math.floor(o.time / 3600), min = Math.floor(o.time / 60) % 60;
+    const rows = [['flights', o.flights], ['time', t('log.hm', { h: hrs, m: min })], ['kills', o.kills], ['lost', o.lost], ['acc', o.shots ? Math.round(100 * o.hits / o.shots) + ' %' : '–'], ['combo', o.combo > 1 ? '×' + o.combo : '–'], ['score', o.score]];
+    const era = (e) => {
+      const got = Pr.aces(e), sv = Math.max(...DF.DIFFS.map((d) => Pr.survival(e, d).wave));
+      return `<div class="log-era"><h3>${DF.eraName(e)}</h3><p class="sub">${t('lv.done', { n: Pr.done(e) })} · ${t('lv.medals', { n: Pr.eraMedals(e), total: 3 * DF.LEVELS.length })}${sv ? ' · ' + t('log.wave', { n: sv }) : ''}</p>
+        <div class="aces">${DF.eraAces(e).map((id) => { const on = got.includes(id); return `<div class="ace${on ? ' on' : ''}"><canvas data-plane="${DF.ROSTER[e][1].ace}" data-paint="${id}"></canvas><b>${on ? t('foe.' + id) : '?'}</b><span>${on ? t('trait.' + DF.ACES[id].trait) : t('log.unknown')}</span></div>`; }).join('')}</div></div>`;
+    };
+    ui(`<h2>${t('menu.logbook')}</h2><p class="sub">${t('rank.' + rk.i)} · ${t('log.points', { n: rk.pts })}</p>
+      <div class="log-sum">${rows.map(([k, v]) => `<div><b>${v}</b><span>${t('log.' + k)}</span></div>`).join('')}</div>
+      ${[1, 2, 3].map(era).join('')}
+      <div class="btns"><button class="ghost" data-act="mainMenu">${t('btn.back')}</button></div>`, { cls: 'logbook' });
   }
 
   function pickEra(d) {
@@ -259,6 +275,9 @@
     // vedlejší cíle za bonus a wingman
     const goals = [lv.scout && 'scout', lv.home && 'base', lv.airship && 'front'].filter(Boolean);
     const extra = goals.map((k) => t('brief.bonus', { n: DF.GOAL_BONUS }) + t('brief.goal.' + k, { era: S.era }));
+    // která esa v misi přiletí
+    const aces = lv.waves.flat().filter(([role]) => role === 'ace').map((q, i) => DF.eraAces(S.era)[lv.ace + i]);
+    for (const id of aces) extra.push(t('brief.ace', { name: t('foe.' + id), trait: t('trait.' + DF.ACES[id].trait) }));
     if (coop) extra.push(t('brief.coop')); else if (lv.wing) extra.push(t('brief.wing'));
     ui(`<div class="brief">
         <div class="brief-lv">${t('brief.mission', { n: S.level + 1, total: DF.LEVELS.length, era: DF.eraName(S.era) })}</div>
@@ -311,6 +330,7 @@
   const acts = {
     mainMenu() { leaveOnlineQuiet(); hist.length = 0; mainMenu(); },
     controls() { controls(); },
+    logbook() { logbook(); },
     setCtrl(d) { DF.Input.setCtrl(d.m); controls(); },
     setSnd(d) {
       if (d.w === 'music') DF.Audio.toggleMusic(); else DF.Audio.toggleMute();
@@ -387,7 +407,9 @@
         if (!g.over) { g.over = { win: false, wave: g.survival.wave }; g.overT = 0; }
         S.overShown = true; showOver(g); return;
       }
-      leaveOnlineQuiet(); hist.length = 0; mainMenu(); },
+      if (g) logFlight(g);
+      leaveOnlineQuiet(); hist.length = 0; mainMenu();
+    },
     retry() { if (S.mode === 'online') { if (S.role === 'host') hostStart(); return; } startGame(S.game.cfg); },
     next() { S.level++; S.state = 'menu'; S.game = null; briefing(); },
     first() { S.level = 0; S.state = 'menu'; S.game = null; briefing(); },
@@ -437,6 +459,7 @@
   }
 
   function peerGone(msg) {
+    if (S.game) logFlight(S.game);
     if (S.state === 'play' || S.state === 'pause' || S.state === 'over') S.state = 'menu';
     leaveOnlineQuiet();
     ui(`<h2>${msg}</h2><div class="btns"><button data-act="mainMenu">${t('btn.mainMenu')}</button></div>`);
@@ -531,7 +554,7 @@
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
     if (cfg.mode === 'bots') { S.level = cfg.level || 0; S.diff = cfg.diff || S.diff; }
-    S.state = 'play'; S.overShown = false; S.camInit = false; S.slowT = null; S.fightT = 0;
+    S.state = 'play'; S.overShown = false; S.logged = null; S.camInit = false; S.slowT = null; S.fightT = 0;
     S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
     S.stalled = false;
     R.setViews(1);
@@ -786,6 +809,12 @@
     return `<p class="promo">${t('rank.up', { rank: t('rank.' + now) })}${paints.map((id) => `<br>${t('rank.paint', { paint: t('paint.' + id) })}`).join('')}</p>`;
   }
 
+  // zápis do deníku pilota, jednou za let; vrací poprvé sestřelená esa
+  function logFlight(g) {
+    if (g.mode !== 'bots' || g.training || !g.slots.length) return [];
+    if (S.logged) return S.logged;
+    return (S.logged = Pr.logFlight(g, S.viewSlots[0]));
+  }
   const teamScore = (g) => g.slots.reduce((n, sl) => n + (sl.score || 0), 0);
   function showOver(g) {
     S.state = 'over';
@@ -797,7 +826,7 @@
       html = `<div class="big win">${t('tr.done')}</div><p class="sub">${t('tr.doneSub')}</p>
         <div class="btns">${Pr.done(S.era) ? '' : `<button class="primary" data-act="first">${t('tr.first')}</button>`}<button data-act="levels">${t('over.levels')}</button><button data-act="retry">${t('tr.again')}</button><button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     } else if (g.mode === 'bots') {
-      const rank0 = Pr.rank().i, score = teamScore(g);
+      const rank0 = Pr.rank().i, fresh = logFlight(g), score = teamScore(g);
       const scoreLine = (prev) => `<p class="score-line">${t('over.score', { n: score })}${score > prev && prev ? t('over.newBest') : prev ? t('over.best', { n: prev }) : ''}</p>`;
       let head, sub, btns, body;
       if (g.survival) {
@@ -814,13 +843,13 @@
         if (g.over.win) {
           if (S.level <= Pr.done(S.era)) Pr.setDone(S.era, S.level + 1); // host online hry mohl letět misi, kterou ještě nemá odemčenou
           const lost = g.over.lost || [], had = Pr.medals(S.era, S.level), list = g.coop || lost.includes('scout') ? [] : Pr.judge(g); // jediný cíl unikl: bez medailí
-          const fresh = Pr.award(S.era, S.level, list.reduce((m, q, i) => m | (q.ok ? 1 << i : 0), 0));
+          const newMedals = Pr.award(S.era, S.level, list.reduce((m, q, i) => m | (q.ok ? 1 << i : 0), 0));
           // vedlejší cíle: získaný bonus a co se nepovedlo
           const vars = { target: DF.targetName('airship', S.era) };
           const bonusLine = (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + lost.map((k) => `<p class="sub">${t('goal.lost.' + k, vars)}</p>`).join('');
           head = `<div class="big win">${t(last ? 'over.victory' : 'over.done')}</div>`;
           sub = `<p class="sub">${t(last ? 'over.allDone' : lost.includes('scout') ? 'goal.lost.scout' : 'over.targets')}</p>${lost.includes('scout') ? '' : bonusLine}`;
-          body += medalRow(list, had, fresh);
+          body += medalRow(list, had, newMedals);
           btns = `${last ? '' : `<button class="primary" data-act="next">${t('over.next')}</button>`}<button data-act="retry">${t('over.again')}</button>`;
         } else {
           head = `<div class="big lose">${t('over.lost')}</div>`;
@@ -829,6 +858,7 @@
         }
       }
       if (g.coop) body += `<p class="sub">${g.slots.map((sl, i) => t('over.mate', { who: t('hud.p' + (i + 1)), n: sl.score || 0, k: sl.kills || 0 })).join('<br>')}</p>`;
+      if (fresh.length) body += `<p class="promo">${fresh.map((id) => t('over.ace', { name: t('foe.' + id) })).join('<br>')}</p>`;
       html = `${head}${sub}${body}${rankUp(rank0)}
         <div class="btns">${online && S.role === 'guest' ? `<p>${t('over.waitNext')}</p>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     } else {

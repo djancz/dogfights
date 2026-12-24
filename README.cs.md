@@ -43,7 +43,10 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, bomby, esa, v moderní éře rakety a světlice). Spouští se z výběru levelu.
 - **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru levelu, ukládá se nejlepší vlna i skóre.
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing.
-- **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili a za dosažení 5., 10. a 15. vlny v Přežití. Body zvyšují hodnost
+- **Nepřátelská esa:** každá éra má čtyři pojmenovaná esa s vlastním zbarvením a stylem boje – jedno útočí čelně, druhé uhýbá manévry, třetí je odolné,
+  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7 a 10 a v každé páté vlně Přežití.
+- **Deník pilota:** (hlavní menu) součty a rekordy vašich letů a galerie sestřelených nepřátelských es.
+- **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku a za dosažení 5., 10. a 15. vlny v Přežití. Body zvyšují hodnost
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak a pozemní základny. Žlutá šipka **CÍL** ukazuje směr.
@@ -54,6 +57,8 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
   zabrání, dostane za každý cíl 1000 bodů. Neúspěch stojí jen bonus, mise pokračuje.
 - **Wingman:** od 4. mise letí s vámi spojenec, který jde hlavně po tom, kdo útočí na vás. Za jeho sestřely máte polovinu bodů.
 - **Mraky:** v hustých mracích vás nevidí stíhači, děla ani zaměřovače raket a nejste na radaru. Pro nepřítele platí totéž.
+- **Bombardéry** brání střelec, který nevidí pod letoun – útočte zespodu.
+- **Rychlé sestřely:** další sestřel do 6 sekund přidá bonusové body.
 - **Boti** mají různé styly, esa používají stejné manévry jako vy a těžce poškozený bot se odpoutá.
 - **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
   (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.

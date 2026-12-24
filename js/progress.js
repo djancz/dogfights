@@ -18,14 +18,33 @@
   const survival = (era, diff, coop) => { const [w, s] = get(survKey(era, diff, coop)).split('|'); return { wave: +w || 0, score: +s || 0 }; };
   const bits = (m) => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
   const eraMedals = (era) => DF.LEVELS.reduce((n, l, i) => n + bits(medals(era, i)), 0);
+  const aces = (era) => { const got = get('df_aces').split(','); return DF.eraAces(era).filter((id) => got.includes(id)); }; // sestřelená esa
   const points = () => ERAS.reduce((sum, era) => {
     const wave = Math.max(...DF.DIFFS.map((d) => survival(era, d).wave));
-    return sum + done(era) + eraMedals(era) + WAVES.filter((w) => wave >= w).length;
+    return sum + done(era) + eraMedals(era) + aces(era).length + WAVES.filter((w) => wave >= w).length;
   }, 0);
   const rankOf = (pts) => { let i = 0; while (i + 1 < RANKS.length && pts >= RANKS[i + 1]) i++; return i; };
 
+  // deník pilota: součty za všechny lety proti botům
+  const LOG = ['flights', 'time', 'kills', 'shots', 'hits', 'lost', 'combo', 'score'];
+  const MAXED = ['combo', 'score']; // u těchto se pamatuje nejvyšší hodnota, ostatní se sčítají
+  function log() {
+    let o = {}; try { o = JSON.parse(get('df_log') || '{}') || {}; } catch (e) { /* poškozený záznam: začít znovu */ }
+    return Object.fromEntries(LOG.map((k) => [k, Math.max(0, +o[k] || 0)]));
+  }
+
   DF.Progress = {
     MEDALS, WAVES,
+    aces, log,
+    // zapíše dohraný let hráče na pozici slot; esa vrací jen ta, která v deníku ještě nebyla
+    logFlight(g, slot) {
+      const o = log(), sl = g.slots[slot], add = { flights: 1, time: Math.round(g.t), kills: sl.kills, shots: sl.shots || 0, hits: sl.hits || 0, lost: sl.deaths || 0, combo: sl.bestCombo || 0, score: sl.score || 0 };
+      for (const k of LOG) o[k] = MAXED.includes(k) ? Math.max(o[k], add[k]) : o[k] + add[k];
+      set('df_log', JSON.stringify(o));
+      const had = get('df_aces').split(',').filter(Boolean), fresh = [...new Set(g.acesDown)].filter((id) => !had.includes(id));
+      if (fresh.length) set('df_aces', had.concat(fresh).join(','));
+      return fresh;
+    },
     done,
     setDone(era, n) { if (n > done(era)) set('df_prog_' + era, n); },
     best: (era, lv, diff) => +get(`df_best_${era}_${lv}${sfx(diff)}`) || 0,

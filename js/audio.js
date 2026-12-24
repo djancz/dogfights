@@ -203,6 +203,7 @@
     hurt() { noise(0.13, 900, 180, 0.26, 'lowpass', 0); tone(150, 0.1, 0.12, 'square', 70, 0); }, // zásah do vlastního letounu
     score(k) { tone(587, 0.1, 0.07, 'triangle', 587, 0); setTimeout(() => tone(880 + 60 * (k || 0), 0.2, 0.07, 'triangle', 880 + 60 * (k || 0), 0), 80); },
     wave() { tone(294, 0.28, 0.06, 'sawtooth', 294, 0); setTimeout(() => tone(392, 0.4, 0.06, 'sawtooth', 392, 0), 200); }, // houkačka: další vlna
+    aceIn() { [196, 185, 131].forEach((q, i) => setTimeout(() => { tone(q, 0.42, 0.07, 'sawtooth', q * 0.99, 0); tone(q * 1.5, 0.42, 0.03, 'square', q * 1.5, 0); }, i * 240)); }, // hrozivý nástup esa
     goal(ok) { const f = ok ? [523, 659, 784] : [392, 330, 262]; f.forEach((q, i) => setTimeout(() => tone(q, 0.26, 0.07, 'triangle', q, 0), i * 130)); },
     // střela prosvištěla těsně kolem
     whizz(p) { if (!ctx || ctx.currentTime < whizzT) return; whizzT = ctx.currentTime + 0.07; noise(0.12, 5200, 1700, 0.13, 'bandpass', p); },

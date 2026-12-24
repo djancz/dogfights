@@ -31,8 +31,21 @@
     if (room > 260 && p.v > sp.vmin * 1.15 && p.y > DF.CEIL + 600) opts.push(1, 2);
     const ok = opts.filter((k) => cds[k] <= 0);
     if (!ok.length) return 0;
-    ai.aceT = (ace ? 2.5 : 6) + Math.random() * 3;
+    ai.aceT = (p.trait === 'acro' ? 1.2 : ace ? 2.5 : 6) + Math.random() * 3;
     return ok[Math.floor(Math.random() * ok.length)];
+  }
+
+  // „duch“: při dvou třetinách a při třetině výdrže se jednou ztratí v nejbližším mraku a trochu se v něm opraví
+  function hideInCloud(g, p, ai, dt) {
+    if (ai.hide > 0) {
+      ai.hide -= dt;
+      if (g.inCloud(p)) p.hp = Math.min(p.maxhp * 0.8, p.hp + p.maxhp * 0.035 * dt);
+      return;
+    }
+    if ((ai.hides || 0) >= 2 || p.hp > p.maxhp * (ai.hides ? 0.35 : 0.66)) return;
+    let best = null, bd = 2600;
+    for (const c of g.clouds) { const d = Math.hypot(dx(p.x, c.x), c.y - p.y); if (d < bd) { bd = d; best = c; } }
+    if (best) { ai.hides = (ai.hides || 0) + 1; ai.hide = 5 + bd / p.v; ai.cloud = best; }
   }
 
   DF.botControl = function (g, p, dt) {
@@ -45,7 +58,7 @@
       return inp;
     }
     if (!p.ai) p.ai = { target: 0, retarget: 0, phase: Math.random() * 10, jink: 0, fireDelay: 0.3 + Math.random() * 0.5, hold: 0, mDelay: 2 + Math.random() * 3, flareCd: 0,
-      style: p.role === 'ace' ? (p.id % 2 ? 'aggr' : 'energy') : STYLES[p.id % 3], engaged: p.slot >= 0, provoked: 0, flee: 0, seen: null };
+      style: p.trait === 'duel' || p.trait === 'tank' ? 'aggr' : p.role === 'ace' ? 'energy' : STYLES[p.id % 3], engaged: p.slot >= 0, provoked: 0, flee: 0, seen: null };
     const ai = p.ai;
     const skill = p.skill;
     const bomber = sp.cls === 'bomber';
@@ -123,7 +136,8 @@
     }
 
     // ---------- ústup: těžce poškozený bot se jednou odpoutá ----------
-    if (p.hp < p.maxhp * 0.35 && !ai.fled && !p.task) { ai.fled = true; ai.flee = 6 + Math.random() * 3; }
+    if (p.trait === 'ghost') hideInCloud(g, p, ai, dt);
+    else if (p.hp < p.maxhp * 0.35 && !ai.fled && !p.task) { ai.fled = true; ai.flee = 6 + Math.random() * 3; }
     if (ai.flee > 0) ai.flee -= dt;
     inp.ace = pickAce(g, p, ai, dt);
 
@@ -179,6 +193,8 @@
     } else {
       desired = p.a + Math.sin(g.t) * 0.3;
     }
+    // „duch“ je na cestě do mraku nebo v něm krouží
+    if (ai.hide > 0) { const c = ai.cloud, rx = dx(p.x, c.x), ry = c.y - p.y, near = Math.hypot(rx / c.rx, ry / c.ry) < 0.75; desired = Math.atan2(ry, rx) + (near ? 1.3 : 0); }
     // průzkumník prchá: pryč od hráče, mírně snížený plyn, aby ho každý typ letounu dohnal
     if (p.task === 'escape') desired = (p.escDir > 0 ? 0 : Math.PI) + clamp((-900 - p.y) / 700, -0.3, 0.3) * (p.escDir > 0 ? 1 : -1);
     // raketa na krku: ostrý úhyb kolmo k ní (zkušení boti)
@@ -218,8 +234,8 @@
 
     // střelba
     const aimErr = Math.abs(wrapAngle(bearing - p.a));
-    const cone = (0.06 + skill * 0.1) * (ai.style === 'aggr' ? 1.15 : 1);
-    const mayFire = tgt && !blind && !(ai.flee > 0) && p.task !== 'escape' && ai.engaged;
+    const cone = (0.06 + skill * 0.1) * (p.trait === 'duel' ? 1.2 : ai.style === 'aggr' ? 1.15 : 1);
+    const mayFire = tgt && !blind && !(ai.flee > 0) && !(ai.hide > 0) && p.task !== 'escape' && ai.engaged;
     ai.fireDelay -= dt;
     if (mayFire && dist < gunRange && dist > 40 && aimErr < cone && !emergency) {
       if (ai.fireDelay <= 0) inp.fire = true;
