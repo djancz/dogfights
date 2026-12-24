@@ -30,25 +30,21 @@
 
   try { const v = localStorage.getItem('df_diff'); if (DF.DIFFS.includes(v)) S.diff = v; } catch (e) { /* nic */ }
 
-  // ------------------------------------------------------------ menu pozadí (demo scéna)
-  const demo = { planes: [], turrets: [], bullets: [], bombs: [], slots: [], events: [], t: 0 };
-  function initDemo(era) {
-    demo.planes = [];
-    const types = Object.keys(PLANES).filter((k) => PLANES[k].era === era && PLANES[k].cls !== 'bomber');
-    for (let i = 0; i < 5; i++) {
-      const t = types[i % types.length];
-      demo.planes.push({ id: i + 1, type: t, x: 1500 + i * 260, y: -380 - (i % 3) * 120, a: 0, f: 1, fs: 1, hp: 1, maxhp: 1, st: 'fly', inv: 0, hitT: 0, vx: 150, vy: 0, v: 150, thr: 0.5, ammo: 1, bombs: 0 });
-    }
-    demo.t = 0;
+  // ------------------------------------------------------------ pozadí menu: souboj botů bez zvuku
+  let demo = { planes: [], turrets: [], bullets: [], bombs: [], slots: [], events: [] }; // než se připraví krajina
+  const DEMO_LOW = -430; // tak nízko kamera začíná, aby byla vidět krajina; za bojem vystoupá jen kousek
+  function initDemo(era, theme) {
+    const any = (a) => a[Math.floor(Math.random() * a.length)], ch = DF.PLAYER_CHOICES[era];
+    demo = new DF.Game({ mode: 'versus', era, theme, target: 1e9, wings: 2, seed: randSeed(), players: [{ type: any(ch[0]) }, { type: any(ch[1]) }] });
   }
   function updateDemo(dt) {
-    demo.t += dt;
-    for (const p of demo.planes) {
-      p.x = DF.wrapX(p.x + 150 * dt);
-      p.y += Math.sin(demo.t * 0.6 + p.id) * 8 * dt;
-      p.a = Math.sin(demo.t * 0.6 + p.id) * 0.08;
-    }
-    R.setCamera(DF.wrapX(1600 + demo.t * 150 + 300), -330, R.baseZoom() * 1.05, dt);
+    if (!demo.step) return;
+    demo.step(Math.min(dt, 1 / 30), demo.slots.map((sl, i) => { const p = demo.humanPlane(i); if (!p || p.st !== 'fly') return {}; p.skill = 0.6; return DF.botControl(demo, p, dt); }));
+    R.consumeEvents(demo, null, true);
+    // kamera pomalu sleduje střed boje a pouští ho střídavě vlevo a vpravo vedle panelu
+    let x = 0, y = 0, n = 0; const z = R.baseZoom() * 0.86, side = Math.sin(demo.t * 0.13) * 0.32 * R.size().w / z, c = DF.wrapX(R.cam.x + side);
+    for (const p of demo.planes) if (p.st === 'fly') { const d = DF.dx(c, p.x); if (Math.abs(d) < 2600) { x += d; y += p.y; n++; } }
+    R.setCamera(DF.wrapX(R.cam.x + (n ? x / n : 0) * Math.min(1, dt * 14)), n ? R.cam.y + (DF.clamp(y / n + 140, -640, DEMO_LOW) - R.cam.y) * Math.min(1, dt * 9) : DEMO_LOW, z, dt);
   }
   // Příprava krajiny trvá asi půl sekundy: nejdřív ukázat obrazovku menu, krajinu dopočítat hned po ní.
   let bgJob = 0;
@@ -60,10 +56,10 @@
   function setBackground(era, theme, mission) {
     bgJob++;
     R.setViews(1);
+    initDemo(era, theme); // nastaví i krajinu podle semínka souboje, proto první
     if (mission) DF.missionTerrain(mission.seed, 3000, mission.lv); else DF.setTerrain(0);
     R.setScene(era, theme);
-    initDemo(era);
-    R.snapCamera(1900, -330, R.baseZoom() * 1.05);
+    R.snapCamera(4100, DEMO_LOW, R.baseZoom() * 0.86);
   }
 
   // ------------------------------------------------------------ UI pomocníci

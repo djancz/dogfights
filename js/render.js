@@ -1280,11 +1280,14 @@
   // vibrace ovladače: online hráč má vždy první gamepad; klidný režim je vypíná spolu s otřesy obrazu
   const rumble = (viewSlots, slot, k, ms) => { if (!calm) DF.Input.rumble(viewSlots.length > 1 ? slot : 0, k, ms); };
 
-  R.consumeEvents = function (g, viewSlots) {
-    const A = DF.Audio;
+  // silent = jen obraz (souboj botů na pozadí menu)
+  const MUTE = new Proxy({}, { get: () => () => { /* ticho */ } });
+  R.consumeEvents = function (g, viewSlots, silent) {
+    const A = silent ? MUTE : DF.Audio;
     const evs = g.events; g.events = [];
     const mine = (e) => e.slot != null && e.slot >= 0 && viewSlots && viewSlots.includes(e.slot);
     for (const e of evs) {
+      if (silent && ['score', 'life', 'wave', 'respawn'].includes(e.k)) continue;
       const v = vol(e.x, e.y);
       A.setPan(mine(e) && e.k !== 'score' ? 0 : nearCam(e.x) / 900);
       switch (e.k) {
