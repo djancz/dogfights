@@ -3,6 +3,11 @@
   const DF = window.DF;
   let ctx = null, master = null, sfx = null, noiseBuf = null, eng = null;
   let muted = false, cockpitT = 0, jet = null, foe = null, whizzT = 0;
+  const MASTER = 0.75;
+  // hlasitost efektů a hudby po čtvrtinách (0–4)
+  const VOL = 4, vol = { sound: VOL, music: VOL };
+  try { (localStorage.getItem('df_vol') || '').split('|').forEach((v, i) => { if (/^[0-4]$/.test(v)) vol[i ? 'music' : 'sound'] = +v; }); } catch (e) { /* nic */ }
+  const gainOf = (k) => Math.pow(vol[k] / VOL, 1.6); // ucho vnímá hlasitost zhruba logaritmicky
   let pan = 0; // stereo poloha právě spouštěného zvuku (-1 vlevo … 1 vpravo)
 
   function init() {
@@ -15,9 +20,9 @@
     lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 10; lim.attack.value = 0.004; lim.release.value = 0.18;
     lim.connect(ctx.destination);
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.5;
+    master.gain.value = muted ? 0 : MASTER;
     master.connect(lim);
-    sfx = ctx.createGain(); sfx.connect(master);
+    sfx = ctx.createGain(); sfx.gain.value = gainOf('sound'); sfx.connect(master);
     const len = ctx.sampleRate * 2;
     noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -78,7 +83,7 @@
   };
   // rytmy motivu: šestnáctiny, na kterých zazní tón (na těžké době vždy tón akordu)
   const RHYTHMS = [[0, 6, 8, 12], [0, 4, 6, 8], [0, 3, 6, 8, 12], [0, 8, 10, 12], [0, 6, 12, 14]];
-  const MUSIC_VOL = 0.55;
+  const MUSIC_VOL = 0.62;
   const mus = { on: true, bus: null, timer: null, mood: null, era: 1, step: 0, t: 0, motif: [], songEra: 0 };
   try { if (localStorage.getItem('df_music') === '0') mus.on = false; } catch (e) { /* nic */ }
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -129,7 +134,7 @@
     const [off, minor] = song.prog[bar];
     const root = song.root + off, chord = [0, minor ? 3 : 4, 7];
     const fight = mood === 'fight', menu = mood === 'menu';
-    if (st === 0) for (let i = 0; i < 3; i++) note('sawtooth', root + chord[i] + (i ? 0 : 12), t, s16 * 16.4, menu ? 0.034 : 0.022, menu ? 620 : 520, 0.35);
+    if (st === 0) for (let i = 0; i < 3; i++) note('sawtooth', root + chord[i] + (i ? 0 : 12), t, s16 * 16.4, menu ? 0.046 : 0.022, menu ? 620 : 520, 0.35);
     // basa
     if (fight ? st % 2 === 0 : st % 8 === 0) note('triangle', root - 12 + (fight && st % 8 === 6 ? 7 : 0), t, s16 * (fight ? 1.8 : 6), fight ? 0.17 : 0.15, 420);
     // motiv: v boji zní každé druhé čtyřtaktí, jinak ho nese jen polovina hlasitosti
@@ -138,7 +143,7 @@
       const m = mus.motif[bar % 4], i = m.findIndex((q) => q[0] === st);
       if (i >= 0) {
         const deg = m[i][1], end = i + 1 < m.length ? m[i + 1][0] : 16;
-        note(menu ? 'triangle' : song.lead, root + 12 + chord[deg % 3] + 12 * Math.floor(deg / 3), t, s16 * (end - st) * 0.92, menu ? 0.075 : fight ? 0.05 : 0.036, song.cut, 0.03);
+        note(menu ? 'triangle' : song.lead, root + 12 + chord[deg % 3] + 12 * Math.floor(deg / 3), t, s16 * (end - st) * 0.92, menu ? 0.1 : fight ? 0.05 : 0.036, song.cut, 0.03);
       }
     }
     // bicí
@@ -153,6 +158,8 @@
       if (st % 4 === 2 || (fight && st % 2 === 0)) drum('hat', t, 0.045);
     }
   }
+
+  const musicGain = () => (mus.on ? MUSIC_VOL * gainOf('music') : 0);
 
   function tick() {
     if (!ctx || ctx.state !== 'running' || !mus.mood) return;
@@ -172,25 +179,37 @@
     resume() { init(); if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume(); },
     toggleMute() {
       muted = !muted;
-      if (master) master.gain.value = muted ? 0 : 0.5;
+      if (master) master.gain.value = muted ? 0 : MASTER;
       for (const e of [eng, jet, foe]) if (e) for (const k of ['g', 'og']) if (e[k]) e[k].gain.value = 0;
       return muted;
     },
-    isMuted() { return muted; },
     // hudba: vlastní vypínač, volba se pamatuje
-    musicOn() { return mus.on; },
     toggleMusic() {
       mus.on = !mus.on;
       try { localStorage.setItem('df_music', mus.on ? '1' : '0'); } catch (e) { /* nic */ }
-      if (mus.bus) mus.bus.gain.setTargetAtTime(mus.on ? MUSIC_VOL : 0, ctx.currentTime, 0.08);
+      if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.08);
       return mus.on;
+    },
+    // hlasitost 'sound' | 'music' v procentech; vypnutý zvuk nebo hudba = 0
+    volume(k) { return (k === 'music' ? !mus.on : muted) ? 0 : vol[k] * 100 / VOL; },
+    // o stupeň tišeji, z nuly zpět na maximum
+    cycleVolume(k) {
+      const off = k === 'music' ? !mus.on : muted;
+      if (off) { if (k === 'music') this.toggleMusic(); else this.toggleMute(); if (!vol[k]) vol[k] = VOL; } else vol[k] = vol[k] ? vol[k] - 1 : VOL;
+      try { localStorage.setItem('df_vol', vol.sound + '|' + vol.music); } catch (e) { /* nic */ }
+      if (sfx) sfx.gain.setTargetAtTime(gainOf('sound'), ctx.currentTime, 0.02);
+      if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.02);
+    },
+    thunder(near) { // hrom přijde po blesku: čím dál, tím později a tišeji
+      const v = 0.25 + 0.75 * near;
+      setTimeout(() => { if (near > 0.6) noise(0.3, 3800, 300, 0.3 * v, 'lowpass', 0); noise(2.8, 420, 45, 0.55 * v, 'lowpass', 0); tone(52, 1.6, 0.16 * v, 'sine', 30, 0); }, 150 + 1300 * (1 - near));
     },
     // volá se každý snímek; mood: 'menu' | 'calm' | 'fight' | null (ticho)
     music(mood, era) {
       if (!ctx) return;
       mus.mood = mood; mus.era = era;
       if (!mus.bus) {
-        mus.bus = ctx.createGain(); mus.bus.gain.value = mus.on ? MUSIC_VOL : 0; mus.bus.connect(master);
+        mus.bus = ctx.createGain(); mus.bus.gain.value = musicGain(); mus.bus.connect(master);
         mus.cur = mood; mus.timer = setInterval(tick, 90);
       }
     },

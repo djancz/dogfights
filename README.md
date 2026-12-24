@@ -24,12 +24,12 @@ In the *Controls* menu you can switch to the classic **pilot** scheme (W raises 
 | Throttle + / − | → / ← or D / A | D / A | → / ← |
 | Fire | Space / F | F | Enter |
 | Bomb | Shift / Ctrl / E | E | / |
-| Aces 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 |
+| Aces 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 / 7 8 9 0 |
 | Missile (modern) | R | R | ' |
 | Flares (modern) | C | C | ; |
 | Afterburner (hold) | Z | Z | Num 0 / AltGr |
 
-Esc = pause, M = sound, N = music (the switches are also in the pause and *Controls* menus). The language (English / Czech) can be switched in the main menu or in the *Controls* menu.
+Esc = pause, M = sound, N = music. The volume of both and the screen shake can be set in the pause and *Controls* menus. The language (English / Czech) can be switched in the main menu or in the *Controls* menu.
 
 **Gamepad:** left stick up/down turns (up = anticlockwise; in pilot mode it pitches, LB flips) · RT/LT throttle · A fire · X bomb ·
 B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
@@ -75,7 +75,7 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 ## Graphics
 Everything is drawn procedurally, with no images: painted mountain ranges (noise, slope lighting, snow, forests, haze) are generated
 when a level starts (`js/paint.js`), planes are shaded with light from above, and winter levels have snow and snowfall.
-Every mission has its own terrain with fields, forests, a road and rivers, some have a stretch of sea with waves and glitter. Clouds take their colour from the time of day, searchlights look
+Every mission has its own terrain with fields, forests, a road and rivers, some have a stretch of sea with waves and glitter. Storms bring rain, lightning and thunder. Clouds take their colour from the time of day, searchlights look
 for planes at night, explosions light up their surroundings, and fights leave craters and columns of smoke behind. Planes show their damage.
 Music and sounds are synthesised on the fly (`js/audio.js`); the music picks up when an enemy is near.
 

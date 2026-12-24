@@ -141,10 +141,12 @@
   const langSeg = (then) => `<div class="row seg lang">${['en', 'cs'].map((l) =>
     `<button class="${DF.lang === l ? 'primary' : ''}" data-act="setLang" data-l="${l}" data-then="${then}">${t('lang.' + l)}</button>`).join('')}</div>`;
 
-  // vypínače zvuku a hudby; data-then = obrazovka k překreslení
+  // hlasitost zvuku a hudby, otřesy obrazu; data-then = obrazovka k překreslení
+  const volText = (k) => { const v = DF.Audio.volume(k); return v ? v + ' %' : t('snd.off'); };
   const sndSeg = (then) => `<div class="row seg snd">
-    <button data-act="setSnd" data-w="sound" data-then="${then}">${t('snd.sound')}: ${t(DF.Audio.isMuted() ? 'snd.off' : 'snd.on')}</button>
-    <button data-act="setSnd" data-w="music" data-then="${then}">${t('snd.music')}: ${t(DF.Audio.musicOn() ? 'snd.on' : 'snd.off')}</button></div>`;
+    <button data-act="setSnd" data-w="sound" data-then="${then}">${t('snd.sound')}: ${volText('sound')}</button>
+    <button data-act="setSnd" data-w="music" data-then="${then}">${t('snd.music')}: ${volText('music')}</button>
+    <button data-act="setSnd" data-w="shake" data-then="${then}">${t('snd.shake')}: ${t(R.calm() ? 'snd.off' : 'snd.on')}</button></div>`;
 
   // ------------------------------------------------------------ obrazovky
   function mainMenu() {
@@ -187,7 +189,7 @@
       <table class="keys">
         <tr><th></th><th>${t('ctl.colSingle')}</th><th>${t('ctl.colP1')}</th><th>${t('ctl.colP2')}</th></tr>
         ${rows}
-        <tr><td>${t('ctl.aces')}</td><td>${k('1', '2', '3', '4')}</td><td>${k('1', '2', '3', '4')}</td><td>Num ${k('1', '2', '3', '4')}</td></tr>
+        <tr><td>${t('ctl.aces')}</td><td>${k('1', '2', '3', '4')}</td><td>${k('1', '2', '3', '4')}</td><td>${k('Num 1–4')} / ${k('7–0')}</td></tr>
         <tr><td>${t('ctl.missile')}</td><td>${k('R')}</td><td>${k('R')}</td><td>${k("'")}</td></tr>
         <tr><td>${t('ctl.flare')}</td><td>${k('C')}</td><td>${k('C')}</td><td>${k(';')}</td></tr>
         <tr><td>${t('ctl.ab')}</td><td>${k('Z')} ${t('ctl.hold')}</td><td>${k('Z')}</td><td>${k('Num 0')} / ${k('AltGr')}</td></tr>
@@ -333,7 +335,7 @@
     logbook() { logbook(); },
     setCtrl(d) { DF.Input.setCtrl(d.m); controls(); },
     setSnd(d) {
-      if (d.w === 'music') DF.Audio.toggleMusic(); else DF.Audio.toggleMute();
+      if (d.w === 'shake') R.setCalm(!R.calm()); else DF.Audio.cycleVolume(d.w);
       if (d.then === 'pause') pauseMenu(); else controls();
       const b = $ui.querySelector(`[data-w="${d.w}"]`); if (b) b.focus({ preventScroll: true });
     },

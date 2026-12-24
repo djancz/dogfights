@@ -23,7 +23,12 @@
   const hurt = [0, 0]; // červený okraj obrazu po zásahu vlastního letounu, podle hráče
   let ranges = [], groundPat = null, groundTile = null, groundKind = '';
   const pbuf = document.createElement('canvas'); const pg = pbuf.getContext('2d'); // buffer pro stínování letadel
-  let flash = 0, nextFlash = 5;
+  let flash = 0, nextFlash = 5, bolt = null;
+  // klidnější obraz: bez otřesů a prudkých záblesků (výchozí podle nastavení systému)
+  let calm = false;
+  try { const v = localStorage.getItem('df_calm'); calm = v ? v === '1' : !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* nic */ }
+  R.calm = () => calm;
+  R.setCalm = (v) => { calm = v; try { localStorage.setItem('df_calm', v ? '1' : '0'); } catch (e) { /* nic */ } };
   const rnd = DF.rng(99);
 
   R.cam = cam;
@@ -197,7 +202,7 @@
     balloons = [];
     buildRanges();
     groundPat = ctx.createPattern(groundTiles[groundKind], 'repeat');
-    flash = 0; nextFlash = 4;
+    flash = 0; nextFlash = 4; bolt = null;
   };
 
   // ------------------------------------------------------------ pomocné
@@ -1515,10 +1520,37 @@
     // blesky
     if (themeName === 'storm') {
       nextFlash -= dt;
-      if (nextFlash <= 0) { flash = 1; nextFlash = 3 + Math.random() * 6; }
+      if (nextFlash <= 0) { flash = 1; nextFlash = 3.5 + Math.random() * 7; bolt = makeBolt(); DF.Audio.thunder(bolt.near); }
       flash = Math.max(0, flash - dt * 2.5);
+      if (bolt && (bolt.t += dt) > 0.55) bolt = null;
     }
   };
+
+  // blesk: lomená čára s odbočkami; near = jak je blízko (0–1), x = podíl šířky obrazu
+  function makeBolt() {
+    const near = Math.random(), paths = [];
+    const grow = (x, y, end, w, bend) => {
+      const pts = [[x, y]];
+      while (y < end) {
+        x += (Math.random() - 0.5) * 0.05 + bend; y += 0.03 + Math.random() * 0.04; pts.push([x, y]);
+        if (w > 0.9 && Math.random() < 0.22) grow(x, y, Math.min(0.97, y + 0.12 + Math.random() * 0.2), w * 0.4, (Math.random() - 0.5) * 0.045);
+      }
+      paths.push({ pts, w });
+    };
+    grow(0, -0.05, 0.97, 1, (Math.random() - 0.5) * 0.012);
+    return { t: 0, near, x: 0.08 + Math.random() * 0.84, paths };
+  }
+  function drawBolt() { // za kopci: od mraků k obzoru
+    if (!bolt || (calm && bolt.t < 0.05)) return;
+    const k = Math.max(0, 1 - bolt.t / 0.55) * (bolt.t > 0.09 && bolt.t < 0.15 ? 0.25 : 1), size = 0.6 + 0.4 * bolt.near;
+    const Y1 = Math.min(VH * 1.05, layerY(0.86, 30)), Y0 = Y1 - VH * 1.05 * size, H = Y1 - Y0, X0 = bolt.x * VW;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const [w, c] of [[26, 'rgba(120,150,255,0.10)'], [10, 'rgba(170,195,255,0.28)'], [3.2, 'rgba(245,248,255,0.95)']]) {
+      ctx.strokeStyle = c; ctx.globalAlpha = k;
+      for (const p of bolt.paths) { ctx.lineWidth = Math.max(0.7, w * p.w * size); ctx.beginPath(); p.pts.forEach(([x, y], i) => { if (i) ctx.lineTo(X0 + x * H, Y0 + y * H); else ctx.moveTo(X0 + x * H, Y0 + y * H); }); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
 
   function drawSmokeParts() {
     for (const p of parts) {
@@ -1915,16 +1947,29 @@
 
   R.baseZoom = (h) => clamp((h || VH) / 560, 0.6, 1.8);
 
+  // déšť ve dvou vrstvách: při letu se kapky sklánějí proti pohybu; na zemi a na hladině drobné kroužky
   function drawRain() {
-    ctx.strokeStyle = 'rgba(190,205,220,0.35)'; ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < 160; i++) {
-      const u = hash(i) * VW, v = hash(i + 91) * VH;
-      const t = (time * 1.8 + hash(i + 3)) % 1;
-      const x = (u - t * 90 + VW * 2) % VW, y = (v + t * VH * 1.3) % VH;
-      ctx.moveTo(x, y); ctx.lineTo(x - 7, y + 20);
+    const vx = clamp(cam.vx, -800, 800), z = cam.zoom;
+    for (let l = 0; l < 2; l++) {
+      const q = l ? 1 : 0.6, n = l ? 90 : 130, sx1 = -(7 + vx * 0.028) * q * 1.5, sy1 = 24 * q * 1.4;
+      ctx.strokeStyle = `rgba(190,206,222,${l ? 0.38 : 0.2})`; ctx.lineWidth = l ? 1.3 : 0.9;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const k = i + l * 500, t = (time * (1.5 + 0.5 * q + hash(k + 7) * 0.3) + hash(k + 3)) % 1;
+        const x = mod(hash(k) * VW - cam.sx * q * 0.5 + t * sx1 * 12, VW + 80) - 40, y = mod(hash(k + 91) * VH + t * VH * 1.3 - cam.sy * q * 0.5, VH + 60) - 40;
+        ctx.moveTo(x, y); ctx.lineTo(x + sx1, y + sy1);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
+    if (sy(terrain(cam.x)) > VH + 40) return;
+    ctx.strokeStyle = 'rgba(215,228,238,0.5)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 34; i++) {
+      const ph = time * 2.6 + hash(i) * 9, n = Math.floor(ph), f = ph - n, d = Math.pow(hash(i * 7 + n * 1.3), 1.4) * 300 + 3;
+      const x = cam.x + (hash(i * 3 + n * 5.7) - 0.5) * VW / z, X = px(x, d), Y = py(x, d);
+      if (Y > VH || X < 0 || X > VW) continue;
+      ctx.globalAlpha = (1 - f) * 0.7; ctx.beginPath(); ctx.ellipse(X, Y, (1 + f * 6) * z * persp(d), (0.4 + f * 1.8) * z * persp(d), 0, 0, TAU); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   let grainPat = null, vig = null, vigKey = '';
@@ -1932,7 +1977,7 @@
   R.draw = function (g, viewPlanes) {
     const dpr = R.dpr || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, VT * dpr);
-    const sk = shake;
+    const sk = calm ? 0 : shake;
     ctx.save();
     if (views > 1) { ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip(); }
     ctx.save();
@@ -1944,6 +1989,7 @@
       for (let i = 0; i < 3; i++) ctx.drawImage(sky.cirrus[i], VW / 2 + (ox + i * 760) * cam.zoom, VH * (0.02 + 0.13 * hash(i + 2)) - cam.y * 0.02, 900 * cam.zoom, 200 * cam.zoom);
     });
     drawClouds(false);
+    drawBolt();
     drawFarLayers();
     // opar u horizontu
     const hy = layerY(0.9, 0);
@@ -2007,7 +2053,7 @@
     drawPopups(viewPlanes);
     if (theme.rain) drawRain();
     if (theme.snow) drawSnow();
-    if (flash > 0) { ctx.fillStyle = `rgba(220,230,255,${flash * 0.55})`; ctx.fillRect(0, 0, VW, VH); }
+    if (flash > 0) { ctx.fillStyle = `rgba(220,230,255,${flash * (calm ? 0.1 : 0.42)})`; ctx.fillRect(0, 0, VW, VH); }
 
     ctx.restore();
 

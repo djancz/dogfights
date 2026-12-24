@@ -24,12 +24,12 @@ V menu *Ovládání* lze přepnout na klasické **pilotní** (W zvedá nos z poh
 | Plyn + / − | → / ← nebo D / A | D / A | → / ← |
 | Střelba | Mezerník / F | F | Enter |
 | Bomba | Shift / Ctrl / E | E | / |
-| Esa 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 |
+| Esa 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 / 7 8 9 0 |
 | Raketa (moderní) | R | R | ' |
 | Světlice (moderní) | C | C | ; |
 | Přídavné spalování (držet) | Z | Z | Num 0 / AltGr |
 
-Esc = pauza, M = zvuk, N = hudba (vypínače jsou i v pauze a v menu *Ovládání*). Jazyk (angličtina / čeština) se přepíná v hlavním menu nebo v menu *Ovládání*.
+Esc = pauza, M = zvuk, N = hudba. Hlasitost obojího a otřesy obrazu se nastavují v pauze a v menu *Ovládání*. Jazyk (angličtina / čeština) se přepíná v hlavním menu nebo v menu *Ovládání*.
 
 **Gamepad:** levá páčka nahoru/dolů otáčí (nahoru = proti směru hodinek; v pilotním režimu náklon, LB převrátit) · RT/LT plyn · A střelba · X bomba ·
 B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza.
@@ -75,7 +75,7 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 ## Grafika
 Vše je kreslené procedurálně, bez obrázků: malované pásy hor (šum, osvětlení svahů, sníh, lesy, opar) se generují
 při startu levelu (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní levely mají sníh a sněžení.
-Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami a třpytem. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
+Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami a třpytem. V bouři prší, blýská se a hřmí. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
 výbuchy osvětlují okolí a po bojích zůstávají krátery a sloupy kouře. Na letadlech je vidět poškození.
 Hudba i zvuky se skládají za běhu (`js/audio.js`), hudba přitvrdí, když je nepřítel blízko.
 

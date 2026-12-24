@@ -17,7 +17,7 @@
   const FLIP = [['KeyQ', 'ShiftLeft', 'KeyX'], ['ShiftRight', 'Period']];
   const MISSILE = [['KeyR'], ['Quote']];
   const FLARE = [['KeyC'], ['Semicolon']];
-  const ACE = [['Digit1', 'Digit2', 'Digit3', 'Digit4'], ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4']];
+  const ACE = [['Digit1', 'Digit2', 'Digit3', 'Digit4'], ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4', 'Digit7', 'Digit8', 'Digit9', 'Digit0']]; // hráč 2 i bez numerické klávesnice
   const SINGLE_FLIP = ['KeyQ', 'ShiftLeft', 'ShiftRight', 'KeyX', 'Period'];
   const SINGLE_MISSILE = ['KeyR', 'Quote'];
   const SINGLE_FLARE = ['KeyC', 'Semicolon'];
@@ -40,7 +40,7 @@
         if (MISSILE[s].includes(e.code)) edge.missile[s] = true;
         if (FLARE[s].includes(e.code)) edge.flare[s] = true;
         const ai = ACE[s].indexOf(e.code);
-        if (ai >= 0) { edge.ace[s] = ai + 1; edge.as = ai + 1; }
+        if (ai >= 0) edge.ace[s] = edge.as = ai % 4 + 1;
       }
       if (e.code === 'Escape' || e.code === 'KeyP') edge.pause = true;
       edge.any = true;
