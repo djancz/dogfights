@@ -32,7 +32,7 @@
 
   // ------------------------------------------------------------ pozadí menu: souboj botů bez zvuku
   let demo = { planes: [], turrets: [], bullets: [], bombs: [], slots: [], events: [] }; // než se připraví krajina
-  const DEMO_LOW = -430; // tak nízko kamera začíná, aby byla vidět krajina; za bojem vystoupá jen kousek
+  const DEMO_LOW = -430; // tak nízko kamera začíná, aby byla vidět krajina; za bojem vystoupá jen kousek, dokud je aspoň někdo v obraze
   function initDemo(era, theme) {
     const any = (a) => a[Math.floor(Math.random() * a.length)], ch = DF.PLAYER_CHOICES[era];
     demo = new DF.Game({ mode: 'versus', era, theme, target: 1e9, wings: 2, seed: randSeed(), players: [{ type: any(ch[0]) }, { type: any(ch[1]) }] });
@@ -42,9 +42,9 @@
     demo.step(Math.min(dt, 1 / 30), demo.slots.map((sl, i) => { const p = demo.humanPlane(i); if (!p || p.st !== 'fly') return {}; p.skill = 0.6; return DF.botControl(demo, p, dt); }));
     R.consumeEvents(demo, null, true);
     // kamera pomalu sleduje střed boje a pouští ho střídavě vlevo a vpravo vedle panelu
-    let x = 0, y = 0, n = 0; const z = R.baseZoom() * 0.86, side = Math.sin(demo.t * 0.13) * 0.32 * R.size().w / z, c = DF.wrapX(R.cam.x + side);
-    for (const p of demo.planes) if (p.st === 'fly') { const d = DF.dx(c, p.x); if (Math.abs(d) < 2600) { x += d; y += p.y; n++; } }
-    R.setCamera(DF.wrapX(R.cam.x + (n ? x / n : 0) * Math.min(1, dt * 14)), n ? R.cam.y + (DF.clamp(y / n + 140, -640, DEMO_LOW) - R.cam.y) * Math.min(1, dt * 9) : DEMO_LOW, z, dt);
+    let x = 0, y = 0, n = 0, seen = false; const z = R.baseZoom() * 0.86, high = -640, top = high - R.size().h / 2 / z + 40, side = Math.sin(demo.t * 0.13) * 0.32 * R.size().w / z, c = DF.wrapX(R.cam.x + side);
+    for (const p of demo.planes) if (p.st === 'fly') { const d = DF.dx(c, p.x); if (Math.abs(d) < 2600) { x += d; y += p.y; n++; if (p.y > top) seen = true; } }
+    R.setCamera(DF.wrapX(R.cam.x + (n ? x / n : 0) * Math.min(1, dt * 14)), n ? R.cam.y + (DF.clamp(y / n + 140, seen ? high : -2400, DEMO_LOW) - R.cam.y) * Math.min(1, dt * 9) : DEMO_LOW, z, dt);
   }
   // Příprava krajiny trvá asi půl sekundy: nejdřív ukázat obrazovku menu, krajinu dopočítat hned po ní.
   let bgJob = 0;
@@ -605,7 +605,10 @@
       for (const k of ['flip', 'missile', 'flare']) if (d.i[k]) S.remoteEdge[k] = true;
       if (d.i.ace) S.remoteEdge.ace = d.i.ace;
     } else if ((d.k === 'snap' || d.k === 'end') && S.role === 'guest') {
-      if (S.game && S.game.cfg.remote && S.game.applySnapshot(d.s)) S.lastSnap = performance.now();
+      if (S.game && S.game.cfg.remote && S.game.applySnapshot(d.s)) {
+        S.lastSnap = performance.now();
+        if (document.hidden || S.game.events.length > 400) S.game.events = []; // skrytá karta nekreslí: po návratu nepřehrávat staré efekty
+      }
     }
   }
 
@@ -637,7 +640,7 @@
     R.setScene(cfg.era, S.game.themeName);
     S.remoteInT = S.lastSnap = performance.now(); // až po přípravě scény, jinak by hra začala hláškou o výpadku
     R.clearFx(); DF.Hud.clear();
-    DF.Input.clearEdges();
+    DF.Input.clearEdges(true); // tlačítko držené při volbě v menu nesmí hned vystřelit
     clearUi();
     setHint(cfg);
   }
@@ -780,7 +783,7 @@
     DF.Audio.cockpit(ck);
 
     // konec hry
-    if (g.over && !S.overShown && (g.overT > 2.2 || g.cfg.remote)) { S.overShown = true; showOver(g); if (!g.cfg.remote) DF.Net.connected() && DF.Net.relay({ k: 'end', s: g.snapshot() }); } // výsledek server nezahodí ani pomalému spojení
+    if (g.over && !S.overShown && (g.overT > 2.2 || g.cfg.remote)) { S.overShown = true; showOver(g); }
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
 
@@ -954,6 +957,7 @@
   // note: proč hra skončila (odešel druhý hráč)
   function showOver(g, note) {
     S.state = 'over';
+    if (g.cfg.online && S.role === 'host' && DF.Net.connected()) DF.Net.relay({ k: 'end', s: g.snapshot() }); // výsledek server nezahodí ani pomalému spojení
     const online = !!g.cfg.online, alone = online && !S.role, diff = g.cfg.diff; // obtížnost hry: host má vlastní nastavení
     const me = S.viewSlots[0];
     let html;
@@ -993,8 +997,8 @@
           // vedlejší cíle: získaný bonus a co se nepovedlo
           const vars = { target: DF.targetName('airship', S.era) };
           const bonusLine = (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + lost.map((k) => `<p class="sub">${t('goal.lost.' + k, vars)}</p>`).join('');
-          if (last) S.party = 14; // ohňostroj
           const all = last && Pr.done(S.era) >= DF.LEVELS.length; // host online hry mohl letět rovnou poslední misi
+          if (all) S.party = 14; // ohňostroj
           head = `<div class="big win">${t(last ? 'over.victory' : 'over.done')}</div>`;
           sub = `<p class="sub">${t(all ? 'over.allDone' : lost.includes('scout') ? 'goal.lost.scout' : g.levelDef.recon ? 'over.recon' : 'over.targets', { n: DF.LEVELS.length })}</p>${lost.includes('scout') ? (g.coop ? '' : `<p class="sub">${t('over.noMedals')}</p>`) : bonusLine}`;
           body += medalRow(list, had, newMedals);

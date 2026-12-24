@@ -63,6 +63,7 @@
     dayDone: () => days().list.includes(DF.today()),
     dayBest: (era, diff, day) => dayScores(era, day)[DF.DIFFS.indexOf(diff)],
     setDayBest(era, diff, day, score) {
+      if (+get('df_day_' + era).split('|')[0] > day) return; // včerejší rozkaz dohraný po dnešním nesmí přepsat dnešní rekordy
       const s = dayScores(era, day), i = DF.DIFFS.indexOf(diff);
       s[i] = Math.max(s[i], score); set('df_day_' + era, [day, ...s].join('|'));
     },

@@ -306,7 +306,6 @@
       // další vlna: krátce po sestřelení předchozí, jinak po čase, aby se nedalo čekat donekonečna
       this.clearT = foes ? 0 : (this.clearT || 0) + dt;
       const me = this.leader();
-      if (this.survival) this.survivalClears(me || this.humanPlane(0) || { x: this.slots[0].spawnX, y: -600 });
       if (!me) return; // během návratu do hry nic nepřidávat
       if (foes) this.cleared = false; else if (!this.cleared) { this.cleared = true; this.waveCleared(); }
       if (!this.waves.length || (this.clearT < 3 && this.waveT < (foes > 1 ? 70 : 40)) || (this.survival && foes > 5)) return;
@@ -331,7 +330,8 @@
       }
     }
     // Přežití: body za vlnu, ze které už nikdo neletí, i když mezitím přiletěla další
-    survivalClears(me) {
+    survivalClears() {
+      const me = this.leader() || this.humanPlane(0) || { x: this.slots[0].spawnX, y: -600 };
       this.openWaves = this.openWaves.filter((wave) => {
         if (this.planes.some((p) => p.wn === wave && p.st === 'fly')) return true;
         this.event('waveClear', me.x, me.y, 1, { wave, pts: 100 * wave });
@@ -584,7 +584,10 @@
       const low = -1050 + (1 - f) * 380;
       t.by = n ? Math.min(low, t.by + 30 * dt) : t.by + 17 * dt;
       t.y = t.by + Math.sin(this.t * 0.4) * 12;
-      if (t.y > terrain(t.x) - 70) { this.damageTarget(t, 1e9, t.downBy || 0); return; }
+      if (t.y > terrain(t.x) - 70) {
+        if (t.downWing && !this.planeById(t.downBy)) this.wingScore(PTS.giant, t.x, t.y); // wingman už neletí, jeho podíl hráči zůstává
+        this.damageTarget(t, 1e9, t.downBy || 0); return;
+      }
       const h = this.home;
       t.bcd -= dt;
       if (!h || h.dead) return;
@@ -686,6 +689,7 @@
       };
       if (p.slot >= 0) { p.paint = this.cfg.players[p.slot].paint; this.flown.set(p.id, p.slot); }
       this.planes.push(p);
+      for (const m of [this.flown, this.leads]) if (m.size > 40) for (const id of m.keys()) { if (m.size <= 40) break; if (!this.planeById(id)) m.delete(id); } // dávno zničené letouny už nikoho nezasáhnou
       return p;
     }
 
@@ -736,6 +740,7 @@
       for (const b of this.bases) if (b.hitT > 0) b.hitT -= dt;
       this.collidePlanes(dt);
       this.stepGoals(dt);
+      if (this.survival && !this.over) this.survivalClears(); // ještě před prohrou: bonus může přinést letoun navíc
       this.stepSlots(dt);
       // úklid
       if (this.planes.some((p) => p.st === 'gone')) this.planes = this.planes.filter((p) => p.st !== 'gone' || p.slot >= 0 && this.slots[p.slot].pid === p.id);
@@ -1139,7 +1144,7 @@
     // zničené dělo nebo motor obra
     gunDown(t, owner, size) {
       const engine = t.kind === 'engine', giant = engine && this.targets.find((q) => q.id === t.follow);
-      if (giant && owner) giant.downBy = owner; // komu se připíše pád obra bez motorů
+      if (giant && owner) { const o = this.planeById(owner); giant.downBy = owner; giant.downWing = !!(o && o.wing); } // komu se připíše pád obra bez motorů
       this.event('boom', t.x, t.y, engine ? 1.7 : size);
       this.creditKill(owner, engine ? PTS.engine : PTS.turret, t.x, t.y);
     }

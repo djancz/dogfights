@@ -257,7 +257,7 @@
     clearEdges(weapons) {
       if (weapons) {
         for (const c of WEAPONS) down.delete(c);
-        pads().forEach((gp, i) => { if (gp) gp.buttons.forEach((q, k) => { padMute[i][k] = q.pressed || q.value > 0.5; }); });
+        pads().forEach((gp, i) => { if (gp) gp.buttons.forEach((q, k) => { padMute[i][k] = padPrev[i][k] = q.pressed || q.value > 0.5; }); }); // ani jednorázová akce z právě stisknutého tlačítka
       }
       edge.flip[0] = edge.flip[1] = edge.fs = false;
       edge.missile[0] = edge.missile[1] = edge.ms = false;
