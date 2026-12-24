@@ -30,6 +30,7 @@
 
   const t = DF.t;
   const Pr = DF.Progress;
+  const ERAS = [1, 2, 3];
 
   try { const v = localStorage.getItem('df_diff'); if (DF.DIFFS.includes(v)) S.diff = v; } catch (e) { /* nic */ }
 
@@ -270,16 +271,17 @@
 
   function levelSelect() {
     const coop = coopOn(), done = Pr.done(S.era), sv = Pr.survival(S.era, S.diff, coop);
+    const fresh = !coop && !Pr.trained() && !ERAS.some((e) => Pr.done(e)); // úplný nováček: nabídnout nejdřív výcvik
     const buttons = DF.LEVELS.map((l, i) => {
       const locked = i > done;
-      return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" ${i === Math.min(done, DF.LEVELS.length - 1) ? 'data-main' : ''} data-act="level" data-level="${i}"><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${i < done && !coop ? medalDots(Pr.medals(S.era, i)) : '★'.repeat(Math.ceil((i + 1) / 2))}</small></button>`;
+      return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" ${i === Math.min(done, DF.LEVELS.length - 1) && !fresh ? 'data-main' : ''} data-act="level" data-level="${i}"><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${i < done && !coop ? medalDots(Pr.medals(S.era, i)) : '★'.repeat(Math.ceil((i + 1) / 2))}</small></button>`;
     }).join('');
     ui(`<h2>${t('lv.title')}</h2><p class="sub">${DF.eraName(S.era)} · ${PLANES[S.types[0]].name}${coop && S.mode === 'local' ? ' + ' + PLANES[S.types[1]].name : ''} · ${t('lv.done', { n: done, total: DF.LEVELS.length })} · ${coop ? t('lv.coop') : t('lv.medals', { n: Pr.eraMedals(S.era), total: 3 * DF.LEVELS.length })}</p>
       <div class="row seg">${DF.DIFFS.map((d) => `<button class="${S.diff === d ? 'primary' : ''}" data-act="setDiff" data-d="${d}">${t('diff.' + d)}</button>`).join('')}</div>
       <p class="sub diff">${t('diff.desc.' + S.diff, { n: DF.DIFF[S.diff].lives + (coop ? DF.COOP_LIVES : 0) })}</p>
       <div class="lv">${buttons}</div>
       <div class="lv-extra">
-        ${coop ? '' : `<button data-act="training"><b>${t('tr.name')}</b><small>${t(Pr.trained() || done ? 'tr.desc' : 'tr.start')}</small></button>`}
+        ${coop ? '' : `<button data-act="training" ${fresh ? 'class="primary" data-main' : ''}><b>${t('tr.name')}</b><small>${t(fresh ? 'tr.start' : 'tr.desc')}</small></button>`}
         <button data-act="orders"><b>${t('ord.name')}</b><small>${t(Pr.dayDone() ? 'ord.done' : 'ord.desc')}</small></button>
         <button data-act="survival"><b>${t('sv.name')}</b><small>${sv.wave ? t('sv.best', { n: sv.wave, s: sv.score }) : t('sv.desc')}</small></button>
       </div>
@@ -661,7 +663,7 @@
   function setHint(cfg) {
     const jet = PLANES[cfg.players[0].type].jet, m = CTRL[DF.Input.ctrl];
     showHint(S.local
-      ? t('hint.p1' + m) + (jet ? t('hint.p1Jet') : '') + '        ' + t(m === 'Pilot' ? 'hint.p2Pilot' : 'hint.p2Rot') + (jet ? t('hint.p2Jet') : '')
+      ? t('hint.p1' + m) + (jet ? t('hint.p1Jet') : '') + '\n' + t(m === 'Pilot' ? 'hint.p2Pilot' : 'hint.p2Rot') + (jet ? t('hint.p2Jet') : '')
       : DF.Touch.on ? t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause'));
   }
 

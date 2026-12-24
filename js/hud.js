@@ -3,7 +3,7 @@
   const DF = window.DF;
   const { PLANES, dx, clamp } = DF;
   const R = DF.Render;
-  const FONT = '"Special Elite","Courier New",monospace';
+  const FONT = 'Arrows,"Special Elite","Courier New",monospace';
   const DISPLAY = 'Rye,"Special Elite",Georgia,serif';
   const L = DF.t; // překlad
 
@@ -196,10 +196,20 @@
     return out;
   }
 
+  // Název klávesy v textu výcviku: uzavřený do ‹ ›, mezery uvnitř nezalomitelné; kreslí se zvýrazněný a bez závorek.
+  const KEY = /‹([^›]*)›/g;
+  const markKeys = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, `‹${v.replace(/ /g, '\u00a0')}›`]));
+  function keyText(ctx, s, x, y, size) {
+    ctx.font = `${size}px ${FONT}`;
+    const parts = s.split(/(‹[^›]*›)/).filter(Boolean).map((q) => { const t = q.replace(KEY, '$1'); return { t, key: t !== q, w: ctx.measureText(t).width }; });
+    let cx = x - parts.reduce((n, q) => n + q.w, 0) / 2;
+    for (const q of parts) { text(ctx, q.t, cx, y, size, q.key ? '#ffd36a' : '#f6ecd0'); cx += q.w; }
+  }
+
   // zalomení textu na řádky do šířky max (podle právě nastaveného písma)
   function wrap(ctx, s, max) {
     const out = []; let line = '';
-    for (const word of s.split(' ')) { const next = line ? line + ' ' + word : word; if (line && ctx.measureText(next).width > max) { out.push(line); line = word; } else line = next; }
+    for (const word of s.split(' ')) { const next = line ? line + ' ' + word : word; if (line && ctx.measureText(next.replace(KEY, '$1')).width > max) { out.push(line); line = word; } else line = next; }
     out.push(line);
     return out;
   }
@@ -214,8 +224,8 @@
     if (!step) { ctx.font = `24px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#b8e08a'; ctx.fillText(L('tr.good'), w / 2, y + 50); return; }
     text(ctx, `${tr.i + 1} / ${tr.list.length}`, w / 2 - 142, y + TRAIN_H - 11, 13, '#c9a860', 'right');
     ctx.font = `16px ${FONT}`;
-    const lines = wrap(ctx, L('tr.step.' + step, trainKeys()), TRAIN_W - 60);
-    lines.forEach((s, i) => text(ctx, s, w / 2, y + (lines.length > 1 ? 28 : 38) + i * 21, 16, '#f6ecd0', 'center'));
+    const lines = wrap(ctx, L('tr.step.' + step, markKeys(trainKeys())), TRAIN_W - 60);
+    lines.forEach((s, i) => keyText(ctx, s, w / 2, y + (lines.length > 1 ? 28 : 38) + i * 21, 16));
     bar(ctx, w / 2 - 130, y + TRAIN_H - 19, 260, 8, tr.prog, '#b8e08a');
   }
   // názvy kláves (nebo tlačítek gamepadu) do textů výcviku
@@ -243,14 +253,14 @@
     ctx.globalAlpha = 1;
   }
 
-  // titulek na začátku letu: název mise nebo režimu
+  // titulek na začátku letu: název mise nebo režimu; pod letounem, ať ho nezakrývá (při dotyku je dole nápověda)
   const TITLE_T = 3;
   function drawTitle(v) {
     const { ctx, g, w, h } = v, k = clamp(Math.min(g.t / 0.35, (TITLE_T - g.t) / 0.7), 0, 1);
     if (g.t > TITLE_T || g.training || !k) return;
     const bots = g.mode === 'bots', name = !bots ? L('era.duel') : g.survival ? L('sv.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : DF.levelName(g.cfg.level);
     const sub = !bots ? L('hud.toKills', { n: g.target || g.cfg.target }) : g.survival ? L('sv.desc') : g.cfg.orders ? `${L('ord.name')} · ${DF.eraName(g.era)}` : L('brief.mission', { n: g.cfg.level + 1, total: DF.LEVELS.length, era: DF.eraName(g.era) });
-    ctx.save(); ctx.globalAlpha = k; ctx.translate(w / 2, h * 0.36); const s = 0.94 + 0.06 * Math.min(1, g.t / 0.5); ctx.scale(s, s);
+    ctx.save(); ctx.globalAlpha = k; ctx.translate(w / 2, h * (DF.Touch.on ? 0.36 : 0.68)); const s = 0.94 + 0.06 * Math.min(1, g.t / 0.5); ctx.scale(s, s);
     ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.font = `50px ${DISPLAY}`;
     ctx.strokeStyle = 'rgba(20,12,5,0.8)'; ctx.lineWidth = 8; ctx.strokeText(name, 0, 0); ctx.fillStyle = '#f6dc96'; ctx.fillText(name, 0, 0);
     const W = ctx.measureText(name).width / 2 + 46; ctx.fillStyle = 'rgba(214,170,90,0.9)'; ctx.fillRect(-W, 18, W * 2, 2);
