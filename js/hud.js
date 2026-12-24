@@ -7,10 +7,13 @@
   const DISPLAY = 'Rye,"Special Elite",Georgia,serif';
   const L = DF.t; // překlad
 
+  // hustota bitmap: na velkém okně se HUD zvětšuje, předkreslené štítky a ikony musí zůstat ostré
+  const density = () => Math.round((R.dpr || 1) * Math.max(1, hudScale()) * 100) / 100;
+
   // kovový štítek s nýty (dobový styl) – předkreslený do bitmapy podle rozměru (5 gradientů za štítek a snímek ušetřeno)
   const plateCache = new Map();
   function plate(ctx, x, y, w, h, alpha) {
-    const dpr = R.dpr || 1;
+    const dpr = density();
     const key = `${w}|${h}|${alpha}|${dpr}`;
     let c = plateCache.get(key);
     if (!c) {
@@ -43,7 +46,7 @@
   // ikona letadla (životy) – vektorová kresba jednou, pak jen bitmapa
   const iconCache = new Map();
   function planeIcon(ctx, type, x, y, size, paint) {
-    const dpr = R.dpr || 1;
+    const dpr = density();
     const key = `${type}|${paint || ''}|${size}|${dpr}`;
     let c = iconCache.get(key);
     const W = size * 3, H = size * 1.6;
@@ -258,8 +261,9 @@
   const TOP = 150; // výška horních ukazatelů (skóre, radar, úkoly) v logických px
   const SPLIT_TOP = [100, 40]; // totéž při rozdělené obrazovce: radar leží na předělu obou polovin
   let topPad = TOP; // totéž pro právě kreslenou hru: ve výcviku i se štítkem úkolu
-  // úzká / nízká okna: celý HUD se zmenší a rozvrhne na logickou šířku ≥ 1000 px, aby se panely nepřekrývaly
-  const hudScale = () => { const sz = R.size(); return clamp(Math.min(sz.w / 1000, sz.h / 600), 0.45, 1); };
+  // Úzká / nízká okna: celý HUD se zmenší a rozvrhne na logickou šířku ≥ 1000 px, aby se panely nepřekrývaly.
+  // Na velkých oknech naopak roste s obrazem, jinak by na velkém monitoru nešel přečíst.
+  const hudScale = () => { const sz = R.size(), k = Math.min(sz.w / 1000, sz.h / 600); return k < 1 ? Math.max(0.45, k) : clamp(Math.min(sz.w / 1440, sz.h / 810), 1, 2.6); };
   const COL = {
     ally: { arrow: 'rgba(110,190,120,0.85)', text: '#9fd6a4', dot: '#8fd69a' },
     foe: { arrow: 'rgba(220,80,60,0.9)', text: '#f0a08a', dot: '#e5634c' },
@@ -311,7 +315,8 @@
     for (const side of ['l', 'r', 't', 'b']) { // rozestupy podél okraje
       const vert = side === 'l' || side === 'r', ax = vert ? 'y' : 'x', gap = vert ? 40 : 62;
       const aces = vert && local && slots.includes(side === 'l' ? 0 : 1); // v rohu dole leží ikony es
-      const lo = side === 'l' ? topL : side === 'r' ? topR : split && !lower && side === 't' ? 262 : box.l;
+      const under = side === 't' && g.mode === 'bots' && !local ? (jet ? 306 : wingOf(g) ? 206 : 0) : 0; // řada zbývajících letounů a wingman vlevo
+      const lo = side === 'l' ? topL : side === 'r' ? topR : split && !lower && side === 't' ? 262 : Math.max(box.l, under);
       const hi = vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : split && lower && side === 't' ? w - 262 : box.r;
       const list = arrows.filter((q) => q.side === side).sort((p, q) => p[ax] - q[ax]);
       if (list.length) list[0][ax] = Math.max(lo, list[0][ax]);
@@ -505,6 +510,7 @@
     // výška pásu ukazatelů nahoře v px obrazovky – kamera pod ním nechává letoun; view = polovina rozdělené obrazovky
     topHeight: (view) => (view == null ? topPad : SPLIT_TOP[view]) * hudScale(),
     fullTop: () => TOP * hudScale(),
+    scale: () => hudScale(),
     // opts: { local: dva hráči u jedné obrazovky, viewSlots: čí letouny se sledují }
     draw(ctx, g, opts) {
       const sz = R.size(), hk = hudScale(), w = sz.w / hk, h = sz.h / hk;

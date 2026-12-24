@@ -6,7 +6,10 @@
   const $hint = document.getElementById('hint');
   const canvas = document.getElementById('c');
   R.init(canvas);
-  window.addEventListener('resize', () => R.resize());
+  // menu a řádek s nápovědou rostou na velkých oknech stejně jako HUD
+  const fitUi = () => document.documentElement.style.setProperty('--ui', Math.max(1, DF.Hud.scale()).toFixed(3));
+  window.addEventListener('resize', () => { R.resize(); fitUi(); });
+  fitUi();
 
   const S = {
     state: 'menu', // menu | play | pause | over
@@ -192,11 +195,11 @@
       ? `<tr><td>${t('ctl.turn')}</td><td>${k('↑', '↓')} ${or} ${k('W', 'S')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
          <tr><td>${t('ctl.throttle')}</td><td>${k('→', '←')} ${or} ${k('D', 'A')}</td><td>${k('D', 'A')}</td><td>${k('→', '←')}</td></tr>
          <tr><td>${t('ctl.fire')}</td><td>${k(sp)} / ${k('F')}</td><td>${k('F')} / ${k(sp)}</td><td>${k('Enter')}</td></tr>
-         <tr><td>${t('ctl.bomb')}</td><td>${k('Shift')} / ${k('Ctrl')} / ${k('E')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>`
+         <tr><td>${t('ctl.bomb')}</td><td>${k('Shift')} / ${k('E')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>`
       : `<tr><td>${t('ctl.pitch')}</td><td>${k('W', 'S')} ${or} ${k('↑', '↓')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
          <tr><td>${t('ctl.throttle')}</td><td>${k('D', 'A')} ${or} ${k('→', '←')}</td><td>${k('D', 'A')}</td><td>${k('→', '←')}</td></tr>
          <tr><td>${t('ctl.fire')}</td><td>${k(sp)} / ${k('F')}</td><td>${k('F')} / ${k(sp)}</td><td>${k('Enter')}</td></tr>
-         <tr><td>${t('ctl.bomb')}</td><td>${k('E')} / ${k('Ctrl')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>
+         <tr><td>${t('ctl.bomb')}</td><td>${k('E')} / ${k('B')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>
          <tr><td>${t('ctl.flip')}</td><td>${k('Q')} / ${k('Shift')}</td><td>${k('Q')}</td><td>${t('ctl.rshift', { k: k('Shift') })}</td></tr>`;
     ui(`<h2>${t('ctl.title')}</h2>
       ${ctrlSeg('controls')}
@@ -658,6 +661,16 @@
       ? t('hint.p1' + m) + (jet ? t('hint.p1Jet') : '') + '        ' + t(m === 'Pilot' ? 'hint.p2Pilot' : 'hint.p2Rot') + (jet ? t('hint.p2Jet') : '')
       : DF.Touch.on ? t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause'));
   }
+
+  // Hráč přepnul do jiného okna nebo karty: hra počká, jinak by letoun bez řízení spadl. Online běží dál.
+  function away() {
+    const g = S.game;
+    if (S.state === 'play' && g && !g.cfg.online && !g.over) { S.state = 'pause'; pauseMenu(); }
+  }
+  window.addEventListener('blur', away);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+  // Ctrl (puma) spolu s W (otáčení) zavírá kartu a stránka to nesmí zakázat: aspoň se zeptat
+  window.addEventListener('beforeunload', (e) => { if (S.state === 'play' && DF.Input.ctrlHeld()) { e.preventDefault(); e.returnValue = ''; } });
 
   function unpause() { S.state = 'play'; clearUi(); DF.Input.clearEdges(true); } // co se zmáčklo v pauze, se nesmí provést
 

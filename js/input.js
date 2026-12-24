@@ -27,6 +27,8 @@
   const SINGLE_FLARE = ['KeyC', 'Semicolon'];
   const WEAPONS = ['Space', 'KeyF', 'Enter', 'NumpadEnter', 'ControlLeft', 'ControlRight', 'KeyE', 'KeyB', 'Slash', 'ShiftLeft', 'ShiftRight'];
 
+  const GAME_KEYS = /^(Key[A-Z]|Digit\d|Numpad\d|Arrow\w+|Space|Enter|Slash|Quote|Semicolon|Period)$/;
+
   let ctrl = 'rot';
   const MODES = ['rot', 'pilot', 'mouse'];
   try { const v = localStorage.getItem('df_ctrl'); if (MODES.includes(v)) ctrl = v; } catch (e) { /* nic */ }
@@ -35,7 +37,9 @@
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
     // mezerník / Enter na tlačítku v menu musí tlačítko aktivovat – jinak výchozí akce prohlížeče pryč (posun stránky)
     const onControl = e.target && e.target.closest && e.target.closest('#ui [data-act], #ui button');
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote'].includes(e.code) || (e.code === 'Space' && !onControl)) e.preventDefault();
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'AltRight'].includes(e.code) || (e.code === 'Space' && !onControl)) e.preventDefault();
+    // klávesy hry spolu s Ctrl nebo Alt nesmí za letu uložit stránku, načíst ji znovu ani otevřít nabídku prohlížeče
+    if ((e.ctrlKey || e.altKey) && !e.metaKey && GAME_KEYS.test(e.code) && !document.getElementById('ui').firstChild) e.preventDefault();
     if (!e.repeat) {
       down.add(e.code);
       if (SINGLE_FLIP.includes(e.code)) edge.fs = true;
@@ -245,6 +249,7 @@
     pausePressed() { const v = DF.Touch.pausePressed() || edge.pause; edge.pause = false; return v; },
     anyPressed() { const v = edge.any; edge.any = false; return v; },
     held(code) { return down.has(code); },
+    ctrlHeld() { return any('ControlLeft', 'ControlRight'); },
     // zavibruje gamepad hráče (slot 0/1), na telefonu telefon; k = síla 0–1
     rumble(slot, k, ms) {
       const gp = pads()[slot] || (slot ? null : pads()[1]), act = gp && gp.vibrationActuator;

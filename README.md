@@ -23,7 +23,7 @@ In the *Controls* menu you can switch to the classic **pilot** scheme (W raises 
 | Turn ⟲ / ⟳ | ↑ / ↓ or W / S | W / S | ↑ / ↓ |
 | Throttle + / − | → / ← or D / A | D / A | → / ← |
 | Fire | Space / F | F | Enter |
-| Bomb | Shift / Ctrl / E | E | / |
+| Bomb | Shift / E | E | / |
 | Aces 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 / 7 8 9 0 |
 | Missile (modern) | R | R | ' |
 | Flares (modern) | C | C | ; |

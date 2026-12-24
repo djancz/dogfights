@@ -2173,7 +2173,7 @@
     if (Y < top) cam.y -= (top - Y) / cam.zoom; else if (Y > bottom) cam.y += (Y - bottom) / cam.zoom;
   };
 
-  R.baseZoom = (h) => clamp((h || VH) / 560, 0.6, 1.8);
+  R.baseZoom = (h) => clamp((h || VH) / 560, 0.6, 2.6);
 
   // déšť ve dvou vrstvách: při letu se kapky sklánějí proti pohybu; na zemi a na hladině drobné kroužky
   function drawRain() {
