@@ -525,6 +525,12 @@
       if (!g.over) { g.over = { win: false, wave: g.survival.wave }; g.overT = 0; }
       leaveOnlineQuiet(); S.overShown = true; showOver(g, msg); return;
     }
+    if (S.state === 'over' && g && $ui.firstChild) { // výsledek už je na obrazovce: zůstane, jen bez další hry
+      leaveOnlineQuiet();
+      $ui.querySelectorAll('.btns > :not([data-act="quit"])').forEach((el) => el.remove());
+      $ui.firstChild.insertAdjacentHTML('afterbegin', `<p class="sub">${msg}</p>`);
+      return;
+    }
     if ((S.state === 'play' || S.state === 'pause') && g && g.mode === 'versus' && g.over) { leaveOnlineQuiet(); S.overShown = true; showOver(g, msg); return; } // rozhodnutý souboj: výsledek má přednost
     if (g) logFlight(g);
     if (S.state === 'play' || S.state === 'pause' || S.state === 'over') S.state = 'menu';
@@ -652,7 +658,7 @@
       : DF.Touch.on ? t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause'));
   }
 
-  function unpause() { S.state = 'play'; clearUi(); DF.Input.clearEdges(); } // co se zmáčklo v pauze, se nesmí provést
+  function unpause() { S.state = 'play'; clearUi(); DF.Input.clearEdges(true); } // co se zmáčklo v pauze, se nesmí provést
 
   // ------------------------------------------------------------ herní smyčka
   let last = performance.now(), netSendT = 0, snapT = 0;
@@ -689,7 +695,7 @@
 
     if (DF.Input.pausePressed()) {
       if (S.state === 'play') {
-        S.state = 'pause';
+        S.state = 'pause'; S.pending = {}; // host online: co ještě neodešlo, už se neprovede
         pauseMenu();
       } else if (S.state === 'pause') unpause();
     }
@@ -855,7 +861,7 @@
     const pair = fit(l, r, t, d);
     if (g.coop) { // přibrat i nejbližší nepřátele, dokud kvůli nim obraz není menší než po rozdělení
       const mx = DF.wrapX(a.x + ex / 2), my = (a.y + b.y) / 2, min = Math.min(pair, R.baseZoom(h / 2));
-      const foes = g.planes.filter((q) => q.st === 'fly' && q.side !== a.side && !g.inCloud(q)).map((q) => ({ x: DF.dx(mx, q.x), y: q.y - my }));
+      const foes = g.planes.filter((q) => q.st === 'fly' && q.side !== a.side && !g.inCloud(q)).concat(g.targets.filter(airTarget)).map((q) => ({ x: DF.dx(mx, q.x), y: q.y - my }));
       foes.sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y));
       for (const q of foes) {
         const near = DF.clamp((1500 - Math.hypot(q.x, q.y)) / 500, 0, 1), x = ex / 2 + q.x * near, y = my + q.y * near;
@@ -887,11 +893,14 @@
     else followCam(g, out >= 0 ? 1 - out : on(a) || !on(b) ? 0 : 1, camStates[0], top(), dt);
   }
 
+  // létající cíl mise, na který má kamera přihlížet; i pád obra stojí za to vidět
+  const airTarget = (q) => (q.kind === 'giant' ? !q.gone : !q.dead && (q.kind === 'balloon' || q.kind === 'airship'));
+
   // kam má kamera přihlížet: nejbližší nepřítel nebo létající cíl mise (balón, vzducholoď, obr), od obra jeho nejbližší část
   function camFoe(g, me, max) {
     let best = nearestFoe(g, me, max);
     for (const q of g.targets) {
-      if (q.kind === 'giant' ? q.gone : q.dead || !['balloon', 'airship'].includes(q.kind)) continue; // pád obra stojí za to vidět
+      if (!airTarget(q)) continue;
       const half = (q.w || 0) * 0.35, ex = DF.dx(me.x, q.x), x = ex - DF.clamp(ex, -half, half), y = q.y - me.y, d = Math.hypot(x, y);
       if (d < max && (!best || d * 1.2 < best.d)) best = { d, dx: x, dy: y, r: q.kind === 'giant' ? 92 : (q.h || 90) / 2 + 12 };
     }

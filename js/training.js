@@ -8,14 +8,20 @@
   const { PLANES, dx, wrapX, wrapAngle, clamp } = DF;
 
   const ahead = (me, d) => wrapX(me.x + (Math.cos(me.a) >= 0 ? 1 : -1) * d);
-  const gone = (g, st) => { const p = g.planeById(st.id); return !p || p.st !== 'fly'; };
+  // je cvičný letoun sestřelený? když spadl sám, přiletí nový
+  const shotDown = (g, me, st) => {
+    const p = g.planeById(st.id);
+    if (p && p.st === 'fly') return false;
+    if (!st.p.shot) drone(g, me, st, st.p.only);
+    return st.p.shot;
+  };
   // cvičný letoun protivníka: neozbrojený, letí stejným směrem jako hráč
   function drone(g, me, st, only) {
     const side = 1 - me.side, right = Math.cos(me.a) >= 0;
     const p = g.spawn(DF.rosterType(g.era, side, 'light'), side, ahead(me, g.era === 3 ? 1100 : 750), clamp(me.y, -1200, -500), right ? 0 : Math.PI, { skill: 0.2, role: 'light' });
     p.task = 'drone'; p.hp = p.maxhp = PLANES[p.type].hp * 0.6;
-    p.only = only; // 'missile' = střely z kanónu mu neublíží
-    st.id = p.id;
+    p.only = only; // 'missile' = jiná zbraň mu neublíží
+    st.id = p.id; st.p = p;
   }
 
   const STEPS = {
@@ -23,7 +29,7 @@
       start(g, me, st) { st.sum = 0; st.a = me.a; },
       prog(g, me, inp, dt, st) {
         const d = wrapAngle(me.a - st.a); st.a = me.a;
-        if (Math.abs(inp.turn || 0) + Math.abs(inp.pitch || 0) > 0.1 && Math.abs(d) < 0.5) st.sum += d; // jen dokola jedním směrem
+        if (!me.man && Math.abs(inp.turn || 0) + Math.abs(inp.pitch || 0) > 0.1 && Math.abs(d) < 0.5) st.sum += d; // jen vlastním řízením, dokola jedním směrem
         return Math.abs(st.sum) / (Math.PI * 2);
       },
     },
@@ -51,21 +57,22 @@
     },
     duel: {
       start(g, me, st) { drone(g, me, st); },
-      prog(g, me, inp, dt, st) { const p = g.planeById(st.id); return gone(g, st) ? 1 : 0.9 * (1 - p.hp / p.maxhp); },
+      prog(g, me, inp, dt, st) { return shotDown(g, me, st) ? 1 : 0.9 * (1 - st.p.hp / st.p.maxhp); },
     },
     missile: {
       start(g, me, st) { drone(g, me, st, 'missile'); },
       prog(g, me, inp, dt, st) {
         if (me.missiles < 1 && !g.missiles.length) me.missiles = PLANES[me.type].missiles;
-        return gone(g, st) ? 1 : 0.6 * Math.min(1, me.lock === st.id ? me.lockT / DF.LOCK_TIME : 0);
+        return shotDown(g, me, st) ? 1 : 0.6 * Math.min(1, me.lock === st.id ? me.lockT / DF.LOCK_TIME : 0);
       },
     },
     flare: { // zezadu přiletí cvičná raketa; splněno, když proti ní hráč vypustí světlice
-      start(g, me, st) { st.next = 0.5; },
+      start(g, me, st) { st.next = 0.5; st.old = new Set(); },
       prog(g, me, inp, dt, st) {
-        const live = g.missiles.some((m) => m.drill);
-        if (!live) st.old = new Set(g.flares.map((f) => f.id)); // světlice vypuštěné předčasně se nepočítají
-        else if (g.flares.some((f) => !st.old.has(f.id))) return 1;
+        const live = g.missiles.some((m) => m.drill), aimed = g.missiles.some((m) => m.drill && m.tgt === me.id);
+        // počítají se jen světlice vypuštěné, když raketa míří na hráče (ta ale mohla na světlici zareagovat hned)
+        if ((aimed || st.aimed) && g.flares.some((f) => !st.old.has(f.id))) return 1;
+        st.aimed = aimed; st.old = new Set(g.flares.map((f) => f.id));
         if (!live) st.next -= dt;
         if (st.next <= 0) {
           st.next = 4;

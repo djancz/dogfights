@@ -52,6 +52,7 @@
       c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
       const g = c.getContext('2d'); g.scale(dpr, dpr);
       DF.drawPlaneIcon(g, type, W / 2, H / 2, size, paint);
+      if (iconCache.size > 60) iconCache.clear(); // při změně velikosti okna vznikají další
       iconCache.set(key, c);
     }
     ctx.drawImage(c, x - W / 2, y - H / 2, W, H);
@@ -329,7 +330,7 @@
     if (local) for (const s of slots) acePanel(ctx, g.humanPlane(s), s ? w - 24 - 194 : 24, y1 - (split && !lower ? 94 : 64), s ? ['N1', 'N2', 'N3', 'N4'] : ['1', '2', '3', '4']);
     else if (DF.Touch.on) { // pod prsty: dole uprostřed, stejně velké jako dotykové plochy (viz #touch .t-aces)
       const s = DF.Touch.aceSize / 50 / v.hk;
-      ctx.save(); ctx.translate(w / 2 - 97 * s, h - DF.Touch.aceBottom / v.hk - 50 * s); ctx.scale(s, s); acePanel(ctx, g.humanPlane(slots[0]), 0, 0, ['', '', '', '']); ctx.restore();
+      ctx.save(); ctx.translate(DF.Touch.aceX / v.hk - 97 * s, h - DF.Touch.aceBottom / v.hk - 50 * s); ctx.scale(s, s); acePanel(ctx, g.humanPlane(slots[0]), 0, 0, ['', '', '', '']); ctx.restore();
     } else acePanel(ctx, g.humanPlane(slots[0]), w - 24 - 194, 14, ['1', '2', '3', '4']);
     // vlastní letoun v mraku: nepřítel ho nevidí
     for (const s of slots) {

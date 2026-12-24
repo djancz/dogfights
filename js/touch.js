@@ -50,6 +50,8 @@
     // výška ikon es nad spodním okrajem: v úzkém okně až nad tlačítky zbraní (HUD je kreslí na stejné místo)
     get aceBottom() { return narrow() && window.innerHeight > window.innerWidth ? 200 : 6; },
     get aceSize() { return narrow() ? 48 : 58; }, // strana jedné ikony v px
+    // vodorovný střed řady es: uprostřed, na malé obrazovce na šířku posunutý doleva od tlačítek zbraní
+    get aceX() { const w = window.innerWidth; return this.aceBottom > 100 ? w / 2 : Math.min(w / 2, w - 192 - 2 * this.aceSize); },
     // volá se každý snímek: ukázat ovládání jen během letu; jet = letoun s raketami a přídavným spalováním;
     // two = dva hráči u jedné klávesnice, dotykem jde jen pauza
     show(playing, jet, two) {
@@ -59,7 +61,7 @@
       if (!root) return;
       if (!vis && root.classList.contains('on')) release();
       root.classList.toggle('on', vis); root.classList.toggle('jet', !!jet); root.classList.toggle('two', !!two);
-      if (vis) { root.lastChild.style.bottom = this.aceBottom + 'px'; root.lastChild.style.setProperty('--s', this.aceSize + 'px'); }
+      if (vis) { root.lastChild.style.bottom = this.aceBottom + 'px'; root.lastChild.style.left = this.aceX + 'px'; root.lastChild.style.setProperty('--s', this.aceSize + 'px'); }
     },
     // { aim: směr letu | null, power: plyn 0–1, fire, bomb, ab, missile, flare, ace }; jednorázové akce se čtením spotřebují
     read() {

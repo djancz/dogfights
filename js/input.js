@@ -25,6 +25,7 @@
   const SINGLE_FLIP = ['KeyQ', 'ShiftLeft', 'ShiftRight', 'KeyX', 'Period'];
   const SINGLE_MISSILE = ['KeyR', 'Quote'];
   const SINGLE_FLARE = ['KeyC', 'Semicolon'];
+  const WEAPONS = ['Space', 'KeyF', 'Enter', 'NumpadEnter', 'ControlLeft', 'ControlRight', 'KeyE', 'KeyB', 'Slash', 'ShiftLeft', 'ShiftRight'];
 
   let ctrl = 'rot';
   const MODES = ['rot', 'pilot', 'mouse'];
@@ -57,9 +58,9 @@
 
   // ------------------------------------------------------------ myš
   const NOTCH = 130; // ms přidávání nebo ubírání plynu na jeden krok kolečka
-  const mouse = { x: 0, y: 0, btn: [false, false, false], missile: false, thr: 0, until: 0, used: false };
+  const mouse = { x: 0, y: 0, btn: [false, false, false], missile: false, thr: 0, until: 0, used: false, moved: false };
   const flying = (e) => ctrl === 'mouse' && e.target && e.target.id === 'c'; // v menu patří myš tlačítkům
-  window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  window.addEventListener('mousemove', (e) => { if (DF.Touch.on) return; mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; });
   window.addEventListener('mousedown', (e) => {
     if (DF.Touch.on || !e.target || e.target.id !== 'c') return;
     mouse.used = true;
@@ -79,11 +80,11 @@
   }, { passive: true });
   // doplní do vstupu hráče u myši tlačítka, kolečko a polohu kurzoru
   function addMouse(o) {
-    if (ctrl !== 'mouse') return o;
+    if (ctrl !== 'mouse' || DF.Touch.on) return o;
     if (performance.now() < mouse.until) o.thr = c1(o.thr + mouse.thr);
     o.fire = o.fire || mouse.btn[0]; o.bomb = o.bomb || mouse.btn[2]; o.missile = o.missile || mouse.missile;
     mouse.missile = false;
-    o.ptr = { x: mouse.x, y: mouse.y };
+    if (mouse.moved) o.ptr = { x: mouse.x, y: mouse.y }; // dokud se myš nepohnula, letí se rovně
     return o;
   }
 
@@ -116,7 +117,7 @@
   function pollPads(fresh) {
     const ps = pads();
     ps.forEach((gp, i) => {
-      if (!gp) return;
+      if (!gp) { padPrev[i].length = 0; padEdge[i] = {}; return; } // odpojený: nový začíná s čistým stavem
       const prev = padPrev[i];
       gp.buttons.forEach((b, k) => {
         const on = b.pressed || b.value > 0.5;
@@ -250,7 +251,9 @@
     },
     // klikl hráč do obrazu, i když myší nelétá? (jednou, kvůli nápovědě)
     mouseTried() { const v = mouse.used && ctrl !== 'mouse'; mouse.used = false; return v; },
-    clearEdges() {
+    // weapons: pustit i držené klávesy zbraní, aby se po pauze samy nespustily
+    clearEdges(weapons) {
+      if (weapons) for (const c of WEAPONS) down.delete(c);
       edge.flip[0] = edge.flip[1] = edge.fs = false;
       edge.missile[0] = edge.missile[1] = edge.ms = false;
       edge.flare[0] = edge.flare[1] = edge.fls = false;
