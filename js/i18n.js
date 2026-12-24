@@ -173,6 +173,7 @@
       'log.hm': '{h} h {m} min', 'log.wave': 'Survival: wave {n}', 'log.unknown': 'not shot down yet',
       'log.points': (v) => `${v.n} point${v.n === 1 ? '' : 's'} towards your rank`,
       'over.bonus': 'Bonus <b>+{n}</b>',
+      'pick.repair': 'Repair', 'pick.ammo': 'Ammo and bombs', 'pick.missile': '+2 missiles', 'pick.power': 'Incendiary rounds ×2', 'pick.armor': 'Armour',
       'hud.home': 'BASE', 'hud.wing': 'WINGMAN', 'hud.hidden': 'hidden in the cloud',
 
       // výcvik, Přežití, medaile, hodnosti, zbarvení
@@ -480,6 +481,7 @@
       'log.hm': '{h} h {m} min', 'log.wave': 'Přežití: vlna {n}', 'log.unknown': 'ještě nesestřelené',
       'log.points': (v) => `${v.n} ${csPl(v.n, 'bod', 'body', 'bodů')} k hodnosti`,
       'over.bonus': 'Bonus <b>+{n}</b>',
+      'pick.repair': 'Oprava', 'pick.ammo': 'Munice a bomby', 'pick.missile': '+2 rakety', 'pick.power': 'Zápalná munice ×2', 'pick.armor': 'Pancíř',
       'hud.home': 'ZÁKLADNA', 'hud.wing': 'WINGMAN', 'hud.hidden': 'skrytý v mraku',
 
       'tr.name': 'Výcvik', 'tr.desc': 'ovládání v pár krátkých úkolech', 'tr.start': 'hrajete poprvé? začněte tady',

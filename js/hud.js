@@ -153,6 +153,17 @@
     } else if (sl) {
       text(ctx, sl.waiting ? L('hud.down') : '', px, y + 36, 14, '#e8a070');
     }
+    if (plane && plane.st === 'fly') { // dočasná vylepšení z beden: znak a ubývající čas vedle štítku
+      let by = y + 8;
+      for (const k of ['power', 'armor']) {
+        if (!(plane[k] > 0)) continue;
+        const bx = right ? px - 32 : px + w + 32, u = plane[k] / DF.BOOSTS[k];
+        ctx.fillStyle = 'rgba(20,14,8,0.6)'; ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = k === 'power' ? '#ff9a3a' : '#9fd0f2'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * u); ctx.stroke();
+        ctx.save(); ctx.translate(bx, by); ctx.scale(0.82, 0.82); DF.boostIcon(ctx, k); ctx.restore();
+        by += 38;
+      }
+    }
     if (g.coop && sl) { // ve dvou má každý svoje body a sérii
       text(ctx, String(sl.score || 0), px, y + ph + 12, 14, '#f6dc96');
       text(ctx, '×' + (sl.mult || 1), px + w, y + ph + 12, 14, (sl.mult || 1) > 1 ? '#ffb85a' : '#b8a27a', 'right');

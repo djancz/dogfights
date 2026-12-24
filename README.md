@@ -80,7 +80,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   Without a lock it flies straight. The supply slowly refills.
 - **Flares:** when a missile is coming at you (⚠ MISSILE! + beeping), release flares and turn hard.
 - **Ground bases** are protected by anti-aircraft guns, in the modern era also by missile launchers (SAM). Bombs slowly refill.
-- **Parachute crates:** repair, ammo + bombs + flares, missiles. Just fly through them.
+- **Parachute crates:** repair, ammo + bombs + flares, missiles, incendiary rounds (double damage for 12 seconds) and armour (hits do only a third of the damage for 10 seconds). Just fly through them.
 - **Radar** at the top shows the whole (wrapping) world: enemies, mission targets, bases, guns, crates and missiles.
 
 ## Graphics

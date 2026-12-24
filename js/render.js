@@ -1185,6 +1185,18 @@
     }
   }
 
+  // znak dočasného vylepšení (bedna i HUD): plamen = zápalná munice, štít = pancíř
+  DF.boostIcon = function (ctx, kind) {
+    ctx.beginPath();
+    if (kind === 'power') {
+      ctx.fillStyle = '#ff8a2a'; ctx.moveTo(0, -11); ctx.bezierCurveTo(9, -4, 9, 3, 6, 7); ctx.bezierCurveTo(3, 11, -3, 11, -6, 7); ctx.bezierCurveTo(-9, 2, -5, -1, -4, -5); ctx.bezierCurveTo(-1, -4, 0, -7, 0, -11); ctx.fill();
+      ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(1, -2); ctx.bezierCurveTo(5, 3, 3, 8, 0, 8); ctx.bezierCurveTo(-4, 8, -4, 3, 1, -2); ctx.fill();
+    } else {
+      ctx.fillStyle = '#8fc4ea'; ctx.moveTo(0, -10); ctx.lineTo(9, -7); ctx.quadraticCurveTo(9, 6, 0, 11); ctx.quadraticCurveTo(-9, 6, -9, -7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(20,50,80,0.45)'; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(9, -7); ctx.quadraticCurveTo(9, 6, 0, 11); ctx.closePath(); ctx.fill();
+    }
+  };
+
   function drawPickups(g) {
     for (const k of g.pickups || []) {
       const dd = dx(cam.x, k.x);
@@ -1207,6 +1219,7 @@
       ctx.fillStyle = k.kind === 'repair' ? '#d33' : k.kind === 'missile' ? '#e8e8e2' : '#f0c040';
       if (k.kind === 'repair') { ctx.fillRect(X - 1.6 * z, Y - 5 * z, 3.2 * z, 10 * z); ctx.fillRect(X - 5 * z, Y - 1.6 * z, 10 * z, 3.2 * z); }
       else if (k.kind === 'missile') { ctx.fillRect(X - 6 * z, Y - 1 * z, 11 * z, 2 * z); ctx.beginPath(); ctx.moveTo(X + 5 * z, Y - 1 * z); ctx.lineTo(X + 7.5 * z, Y); ctx.lineTo(X + 5 * z, Y + 1 * z); ctx.fill(); }
+      else if (k.kind === 'power' || k.kind === 'armor') { ctx.save(); ctx.translate(X, Y); ctx.scale(z * 0.62, z * 0.62); DF.boostIcon(ctx, k.kind); ctx.restore(); }
       else { for (let i = -1; i <= 1; i++) ctx.fillRect(X + (i * 4 - 1) * z, Y - 4 * z, 2.2 * z, 8 * z); }
       if (landed && Math.floor(time * 3) % 2) { ctx.strokeStyle = 'rgba(255,240,180,0.8)'; ctx.strokeRect(X - 11 * z, Y - 9 * z, 22 * z, 18 * z); }
     }
@@ -1275,7 +1288,7 @@
         case 'missile': fx.flash(e.x, e.y, 14); if (v > 0.02) A.missile(mine(e) ? 1 : v); break;
         case 'flare': if (v > 0.02) A.flare(mine(e) ? 1 : v); break;
         case 'flip': if (mine(e)) A.flip(); break;
-        case 'pickup': fx.ring(e.x, e.y, 50); if (mine(e)) A.pickup(); break;
+        case 'pickup': fx.ring(e.x, e.y, 50); if (mine(e)) { A.pickup(); popups.push({ x: e.x, y: e.y - 10, text: DF.t('pick.' + e.kind), t: 0, wing: true, slot: e.slot }); } break;
         case 'baseDown': if (terrain(e.x) - e.y < 60) addColumn(e.x, 1.35, 120); explosion(e.x, e.y - 20, 1.6); A.baseDown(Math.max(0.3, v)); break;
         case 'shot': fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); if (v > 0.55 && e.id && Math.random() < 0.6) casing(e, g); if (v > 0.02) A.shot(v); break;
         case 'flak': fx.smoke(e.x, e.y, 0, -20, 5, 0.6, 0.6); if (v > 0.02) A.flak(v); break;
@@ -1690,6 +1703,7 @@
       const x1 = X - b.vx * len * cam.zoom, y1 = Y - b.vy * len * cam.zoom;
       const grd = ctx.createLinearGradient(x1, y1, X, Y);
       if (b.flak) { grd.addColorStop(0, 'rgba(255,120,40,0)'); grd.addColorStop(1, 'rgba(255,170,70,1)'); ctx.lineWidth = Math.max(2.4, 3.2 * cam.zoom); }
+      else if (b.hot) { grd.addColorStop(0, 'rgba(255,80,20,0)'); grd.addColorStop(1, 'rgba(255,190,90,1)'); ctx.lineWidth = Math.max(2.2, 3 * cam.zoom); }
       else { grd.addColorStop(0, 'rgba(255,230,120,0)'); grd.addColorStop(1, 'rgba(255,255,190,1)'); ctx.lineWidth = Math.max(1.6, 2.2 * cam.zoom); }
       ctx.strokeStyle = grd; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(X, Y); ctx.stroke();
     }
@@ -2224,6 +2238,12 @@
       if (p.man && p.man.k === 4) fs = Math.cos(p.man.t * 14) * (p.f || 1); // výkrut: rychlé točení kolem osy
       drawLitPlane({ type: p.type, paint: p.paint, x: 0, y: 0, a: p.a, fs, id: p.id, thr: p.st === 'fly' ? p.thr : 0, ab: p.st === 'fly' && p.ab, missiles: p.missiles, hitT: p.hitT,
         frac: p.maxhp ? p.hp / p.maxhp : 1, glow: lights.length ? lightAt(p.x, p.y) : null, beam: beams.some((b) => b.on === p.id) }, sx(cam.x + dd), sy(p.y), cam.zoom);
+      if (p.armor > 0 && p.st === 'fly' && (p.armor > 2 || Math.floor(time * 6) % 2)) { // pancíř: bublina kolem letounu, před koncem bliká
+        const len = PLANES[p.type].len * cam.zoom;
+        ctx.save(); ctx.translate(sx(cam.x + dd), sy(p.y)); ctx.rotate(p.a);
+        ctx.strokeStyle = `rgba(160,215,255,${0.5 + 0.2 * Math.sin(time * 6)})`; ctx.fillStyle = 'rgba(140,200,250,0.12)'; ctx.lineWidth = Math.max(1.4, 2.2 * cam.zoom);
+        ctx.beginPath(); ctx.ellipse(0, 0, len * 0.72, len * 0.44, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
     }
     ctx.globalAlpha = 1;
 

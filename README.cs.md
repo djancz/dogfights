@@ -80,7 +80,7 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
   Bez zámku letí rovně. Zásoba se pomalu doplňuje.
 - **Světlice:** když na vás míří raketa (⚠ RAKETA! + pípání), vypusťte světlice a prudce zatočte.
 - **Pozemní základny** chrání protiletadlová děla, v moderní éře i raketové odpalovače (SAM). Bomby se pomalu doplňují.
-- **Bedny na padáku:** oprava, munice + bomby + světlice, rakety. Stačí jimi proletět.
+- **Bedny na padáku:** oprava, munice + bomby + světlice, rakety, zápalná munice (12 sekund dvojnásobné zásahy) a pancíř (10 sekund jen třetinové poškození). Stačí jimi proletět.
 - **Radar** nahoře ukazuje celý (zacyklený) svět: nepřátele, cíle mise, základny, děla, bedny a rakety.
 
 ## Grafika

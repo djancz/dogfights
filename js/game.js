@@ -44,7 +44,10 @@
   // druhy základen podle éry
   const BASE_KINDS = { 1: ['hangar', 'depot', 'hq'], 2: ['hangar', 'depot', 'bunker'], 3: ['hangar', 'depot', 'radar'] };
   const GUN_KIND = { 1: 'mg', 2: 'flak', 3: 'aaa' };
-  const PICKUP_KINDS = { 1: ['repair', 'ammo'], 2: ['repair', 'ammo'], 3: ['repair', 'ammo', 'missile'] };
+  // bedny na padáku; oprava padá častěji
+  const PICKUP_KINDS = { 1: ['repair', 'repair', 'ammo', 'power', 'armor'], 2: ['repair', 'repair', 'ammo', 'power', 'armor'], 3: ['repair', 'repair', 'ammo', 'missile', 'power', 'armor'] };
+  const POWER_T = 12, ARMOR_T = 10; // s: zápalná munice (dvojnásobné zásahy) a pancíř (jen 30 % poškození)
+  DF.BOOSTS = { power: POWER_T, armor: ARMOR_T };
 
   // průběžná (swept) kolize: pohybuje-li se bod vůči středu kruhu o (mx, my) za krok a skončil v relativní
   // poloze (ex, ey), protnul během kroku kruh o poloměru r? Rychlá střela tak nepřeskočí cíl mezi dvěma kroky.
@@ -63,7 +66,7 @@
   // [pole, desetinná místa | null = beze změny]
   const PLANE_FIELDS = [['id', 0], ['type'], ['side', 0], ['slot', 0], ['x', 1], ['y', 1], ['a', 3], ['f', 0], ['fs', 2], ['v', 1], ['vx', 1], ['vy', 1],
     ['thr', 2], ['hp', 1], ['maxhp', 1], ['st'], ['inv', 2], ['hitT', 2], ['ammo', 0], ['bombs', 0], ['stalled'], ['missiles', 0], ['flares', 0],
-    ['fuel', 2], ['ab'], ['lock', 0], ['lockT', 2], ['warn'], ['warnD', 0], ['man'], ['evade', 2], ['aceCd'], ['ace']];
+    ['fuel', 2], ['ab'], ['lock', 0], ['lockT', 2], ['warn'], ['warnD', 0], ['man'], ['evade', 2], ['aceCd'], ['ace'], ['power', 1], ['armor', 1]];
   // Kooperace online: stav misí. Druhý prvek pole = desetinná místa, BOOL, nebo výčet povolených textů (posílá se index).
   const BOOL = 'bool';
   const TURRET_FIELDS = [['id', 0], ['x', 0], ['y', 0], ['side', 0], ['hp', 1], ['maxhp', 0], ['ang', 2], ['kind', ['mg', 'flak', 'aaa', 'sam', 'engine']], ['follow', 0], ['air', BOOL]];
@@ -633,7 +636,7 @@
         turnMul: o.skill != null && o.slot == null ? 0.62 + 0.45 * o.skill : 1,
         ai: null, tw: 0, lastHitBy: 0,
         missiles: sp.missiles || 0, mcd: 0, mreg: 0, flares: sp.flares || 0, fcd: 0, freg: 0, breg: 0,
-        lock: 0, lockT: 0, warn: false, warnD: 1e9, fuel: 1, ab: false,
+        lock: 0, lockT: 0, warn: false, warnD: 1e9, fuel: 1, ab: false, power: 0, armor: 0,
       };
       if (p.slot >= 0) { p.paint = this.cfg.players[p.slot].paint; this.flown.set(p.id, p.slot); }
       this.planes.push(p);
@@ -697,6 +700,7 @@
       const sp = PLANES[p.type];
       if (p.hitT > 0) p.hitT -= dt;
       if (p.inv > 0) p.inv -= dt;
+      p.power = Math.max(0, p.power - dt); p.armor = Math.max(0, p.armor - dt);
       if (p.st === 'wreck') {
         p.ab = false;
         p.vy += 340 * dt;
@@ -824,7 +828,7 @@
           p.cd = sp.fire;
           p.ammo -= sp.jet ? 0.8 : 1;
           const ang = p.a + (this.rand() - 0.5) * 0.04;
-          this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, muzzle, p.vx, p.vy, 0.75, p.dmgMul || 1);
+          this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, muzzle, p.vx, p.vy, 0.75, (p.dmgMul || 1) * (p.power > 0 ? 2 : 1));
           this.event('shot', p.x, p.y, 1, { id: p.id });
         }
         if (inp.bomb && p.bombs > 0 && p.bcd <= 0) {
@@ -1106,7 +1110,7 @@
       if (p.slot >= 0 && !this.over) this.slots[p.slot].shots++; // po skončení hry už se do medailí nepočítá
       this.bullets.push({
         x, y, vx: Math.cos(ang) * speed + vx, vy: Math.sin(ang) * speed + vy,
-        life, side: p.side, owner: p.id, dmg,
+        life, side: p.side, owner: p.id, dmg, hot: p.power > 0,
       });
     }
 
@@ -1300,6 +1304,8 @@
       if (k.kind === 'repair') p.hp = Math.min(p.maxhp, p.hp + p.maxhp * 0.4);
       else if (k.kind === 'ammo') { p.ammo = MAX_AMMO; p.bombs = sp.bombs; p.flares = sp.flares || 0; }
       else if (k.kind === 'missile') p.missiles = Math.min((sp.missiles || 0) + 2, p.missiles + 2);
+      else if (k.kind === 'power') p.power = POWER_T;
+      else if (k.kind === 'armor') p.armor = ARMOR_T;
       this.event('pickup', k.x, k.y, 1, { kind: k.kind, slot: p.slot });
     }
 
@@ -1342,6 +1348,7 @@
     damage(p, amt, owner) {
       if (p.st !== 'fly' || p.inv > 0 || (this.training && p.slot >= 0)) return; // ve výcviku hráče nic nezraní, jen náraz do země
       if (this.mode === 'bots' && p.slot >= 0) amt *= this.diff.dmg;
+      if (p.armor > 0) amt *= 0.3;
       p.hp -= amt;
       p.hitT = 0.25;
       if (p.slot >= 0 && this.slots[p.slot] && this.slots[p.slot].mult) this.slots[p.slot].mult = 1; // zásah = konec série
@@ -1483,7 +1490,7 @@
         })),
         // projektily a kouř: celé pixely stačí (klient je stejně jen extrapoluje mezi snapshoty)
         smokes: this.smokes.map((s) => [Math.round(s.x), Math.round(s.y), Math.round(s.r), r1(s.life), s.id]),
-        bullets: this.bullets.map((b) => [Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy), b.side, b.flak ? 1 : 0]),
+        bullets: this.bullets.map((b) => [Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy), b.side, b.flak ? 1 : b.hot ? 2 : 0]),
         bombs: this.bombs.map((b) => [Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy)]),
         missiles: this.missiles.map((m) => [r1(m.x), r1(m.y), roundTo(m.a, 3), r1(m.v), m.side, m.tgt, m.id]),
         flares: this.flares.map((f) => [r1(f.x), r1(f.y), r1(f.vx), r1(f.vy), r1(f.life), f.id]),
@@ -1539,7 +1546,7 @@
         }
         return p;
       });
-      this.bullets = (s.bullets || []).map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], side: b[4], flak: b[5] }));
+      this.bullets = (s.bullets || []).map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], side: b[4], flak: b[5] === 1, hot: b[5] === 2 }));
       this.bombs = (s.bombs || []).map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3] }));
       this.missiles = (s.missiles || []).map((m) => ({ x: m[0], y: m[1], a: m[2], v: m[3], side: m[4], tgt: m[5], id: m[6] }));
       this.flares = (s.flares || []).map((f) => ({ x: f[0], y: f[1], vx: f[2], vy: f[3], life: f[4], id: f[5] }));
