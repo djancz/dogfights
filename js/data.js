@@ -21,6 +21,12 @@
     albatros: { era: 1, side: 1, name: 'Albatros D.V', nation: 'DE', cls: 'std', art: 'biplane',
       hp: 19, vmin: 130, vmax: 322, stall: 100, turn: 2.4, fire: 0.085, bombs: 2, r: 20, len: 58,
       body: '#4a5560', wing: '#667380', accent: '#d8d2b8', under: '#aeb6bd' },
+    nieuport: { era: 1, side: 0, name: 'Nieuport 17', nation: 'FR', cls: 'light', art: 'biplane',
+      hp: 14, vmin: 112, vmax: 300, stall: 86, turn: 3.05, fire: 0.1, bombs: 2, r: 19, len: 52,
+      body: '#a9adae', wing: '#b7bbbb', accent: '#2f4a8a', under: '#d2d5d4' },
+    dvii: { era: 1, side: 1, name: 'Fokker D.VII', nation: 'DE', cls: 'std', art: 'biplane',
+      hp: 21, vmin: 122, vmax: 310, stall: 92, turn: 2.6, fire: 0.09, bombs: 2, r: 20, len: 57,
+      body: '#4d5a48', wing: '#6f6a86', accent: '#e4dcc0', under: '#9aa398' },
     handley: { era: 1, side: 0, name: 'Handley Page', nation: 'GB', cls: 'bomber', art: 'bomber1',
       hp: 40, vmin: 95, vmax: 185, stall: 60, turn: 0.9, fire: 0.18, bombs: 0, r: 40, len: 120,
       body: '#6f7348', wing: '#8a8d5d', accent: '#caa24a', under: '#b9b17a' },
@@ -40,6 +46,12 @@
     zero: { era: 2, side: 1, name: 'Mitsubishi A6M Zero', nation: 'JP', cls: 'light', art: 'mono',
       hp: 15, vmin: 130, vmax: 372, stall: 100, turn: 3.0, fire: 0.075, bombs: 2, r: 19, len: 60,
       body: '#c5cbc0', wing: '#b8bfb3', accent: '#b01515', under: '#dfe3d8', cam: '#c5cbc0', spin: '#1b1b1b' },
+    hurricane: { era: 2, side: 0, name: 'Hawker Hurricane', nation: 'GB', cls: 'std', art: 'mono',
+      hp: 27, vmin: 140, vmax: 368, stall: 105, turn: 2.6, fire: 0.075, bombs: 2, r: 21, len: 62,
+      body: '#5d5a3a', wing: '#4c5236', accent: '#d8d2b8', under: '#a9b7b8', cam: '#4a5633', spin: '#2a2a2a' },
+    fw190: { era: 2, side: 1, name: 'Focke-Wulf Fw 190', nation: 'DE', cls: 'std', art: 'mono',
+      hp: 26, vmin: 158, vmax: 422, stall: 124, turn: 2.1, fire: 0.07, bombs: 4, r: 20, len: 60,
+      body: '#78838a', wing: '#5a666d', accent: '#c8402a', under: '#b3c0c8', cam: '#48555c', spin: '#1c1f22' },
     lanc: { era: 2, side: 0, name: 'Lancaster', nation: 'GB', cls: 'bomber', art: 'bomber2',
       hp: 55, vmin: 130, vmax: 235, stall: 80, turn: 0.8, fire: 0.14, bombs: 0, r: 46, len: 140,
       body: '#3f4a36', wing: '#4a5640', accent: '#2f3d5e', under: '#1f2430' },
@@ -60,6 +72,12 @@
     su27: { era: 3, side: 1, name: 'Su-27 Flanker', nation: 'RU', cls: 'ace', art: 'jet', jet: true, model: 'su27',
       hp: 30, vmin: 215, vmax: 630, stall: 160, turn: 2.4, fire: 0.055, bombs: 2, missiles: 6, flares: 8, ab: 1, muzzle: 1000, kmh: 2.2, r: 23, len: 78,
       body: '#a3bccb', wing: '#8fabbd', accent: '#2f4f6a', under: '#cfdde6', cam: '#6f93ab' },
+    typhoon: { era: 3, side: 0, name: 'Eurofighter Typhoon', nation: 'GB', cls: 'light', art: 'jet', jet: true, model: 'typhoon',
+      hp: 25, vmin: 212, vmax: 625, stall: 158, turn: 2.7, fire: 0.055, bombs: 2, missiles: 4, flares: 8, ab: 1, muzzle: 1000, kmh: 2.2, r: 21, len: 68,
+      body: '#8d989f', wing: '#7e8a92', accent: '#3f4a54', under: '#b4bec5', cam: '#9aa6ae' },
+    mig21: { era: 3, side: 1, name: 'MiG-21 Fishbed', nation: 'RU', cls: 'light', art: 'jet', jet: true, model: 'mig21',
+      hp: 21, vmin: 220, vmax: 650, stall: 170, turn: 2.5, fire: 0.05, bombs: 4, missiles: 3, flares: 8, ab: 1, muzzle: 1000, kmh: 2.2, r: 20, len: 66,
+      body: '#b9bdbb', wing: '#a7acab', accent: '#b01515', under: '#d3d6d4', cam: '#8f9a8a' },
     b52: { era: 3, side: 0, name: 'B-52 Stratofortress', nation: 'US', cls: 'bomber', art: 'jetbomber', jet: true, model: 'b52',
       hp: 72, vmin: 200, vmax: 340, stall: 140, turn: 0.75, fire: 0.1, bombs: 0, flares: 12, muzzle: 1000, kmh: 2.2, r: 52, len: 160,
       body: '#7d8478', wing: '#6c7368', accent: '#3a3f38', under: '#a4aaa0' },
@@ -68,26 +86,29 @@
       body: '#e4e6e4', wing: '#d3d6d4', accent: '#b01515', under: '#f2f3f2' },
   };
 
-  // které letadlo hrají boti v dané éře za danou stranu podle role
+  // které letadlo hrají boti v dané éře za danou stranu podle role; pole = jeden z typů náhodně
   DF.ROSTER = {
     1: {
-      1: { light: 'dri', std: 'albatros', ace: 'dri', bomber: 'gotha' },
-      0: { light: 'camel', std: 'se5', ace: 'se5', bomber: 'handley' },
+      1: { light: 'dri', std: ['albatros', 'dvii'], ace: 'dri', bomber: 'gotha' },
+      0: { light: ['camel', 'nieuport'], std: 'se5', ace: 'se5', bomber: 'handley' },
     },
     2: {
-      1: { light: 'zero', std: 'bf109', ace: 'bf109', bomber: 'he111' },
-      0: { light: 'spit', std: 'spit', ace: 'mustang', bomber: 'lanc' },
+      1: { light: 'zero', std: ['bf109', 'fw190'], ace: 'bf109', bomber: 'he111' },
+      0: { light: 'spit', std: ['spit', 'hurricane'], ace: 'mustang', bomber: 'lanc' },
     },
     3: {
-      1: { light: 'mig29', std: 'mig29', ace: 'su27', bomber: 'tu160' },
-      0: { light: 'f16', std: 'f16', ace: 'f35', bomber: 'b52' },
+      1: { light: ['mig21', 'mig29'], std: 'mig29', ace: 'su27', bomber: 'tu160' },
+      0: { light: ['f16', 'typhoon'], std: 'f16', ace: 'f35', bomber: 'b52' },
     },
   };
 
+  // typ letadla pro roli; bez generátoru r vždy první z nabídky
+  DF.rosterType = (era, side, role, r) => { const t = [].concat(DF.ROSTER[era][side][role]); return t[r && t.length > 1 ? Math.floor(r() * t.length) : 0]; };
+
   DF.PLAYER_CHOICES = {
-    1: { 0: ['camel', 'se5'], 1: ['dri', 'albatros'] },
-    2: { 0: ['spit', 'mustang'], 1: ['bf109', 'zero'] },
-    3: { 0: ['f16', 'f35'], 1: ['mig29', 'su27'] },
+    1: { 0: ['camel', 'se5', 'nieuport'], 1: ['dri', 'albatros', 'dvii'] },
+    2: { 0: ['spit', 'mustang', 'hurricane'], 1: ['bf109', 'zero', 'fw190'] },
+    3: { 0: ['f16', 'f35', 'typhoon'], 1: ['mig29', 'su27', 'mig21'] },
   };
 
   // zbarvení hráčova letounu; rank = hodnost, která ho odemkne, barvy přepisují barvy typu
@@ -166,7 +187,7 @@
     { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: true, spare: 1, par: [90, 80, 95] },
     { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: true, spare: 1, par: [180, 165, 130] },
     { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: true, spare: 2, par: [220, 210, 200] },
-    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: true, spare: 4, par: [270, 260, 220] },
+    { theme: 'sunset', waves: [[['std', 2, 0.5]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: true, spare: 4, par: [270, 260, 220] },
   ];
 
   // Přežití: nekonečné vlny, každá o kus silnější; po čtyřech vlnách bombardér, po pěti eso

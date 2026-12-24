@@ -4,7 +4,7 @@
 
 2D aerial combat in the browser (Canvas, procedural graphics with no image files) across three eras:
 World War I (biplanes), World War II (fighters with bombs) and the modern era
-(F-16, F-35, MiG-29, Su-27 – cannon, guided missiles, flares, afterburner).
+(F-16, F-35, Typhoon, MiG-21, MiG-29, Su-27 – cannon, guided missiles, flares, afterburner).
 
 ## Running
     npm install
@@ -62,6 +62,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar. The same goes for the enemy.
 - **Bombers** defend themselves with a gunner who cannot see below the plane – attack from underneath.
 - **Quick kills:** another kill within 6 seconds earns bonus points.
+- **Planes:** six per era, three on each side, with their own speed, agility, armour and weapons. Enemy waves mix the types.
 - **Bots** have different styles, aces use the same manoeuvres as you do, and a badly damaged bot breaks away.
 - **Aces (special manoeuvres):** 1 loop, 2 turnabout (Immelmann – half a loop and flying the other way), 3 smoke screen
   (enemies and guns cannot see through it; in the modern era also chaff against missiles), 4 roll (briefly dodge bullets). Each ace has a cooldown.

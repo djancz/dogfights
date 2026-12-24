@@ -79,7 +79,7 @@
       'plane.pickMate': 'Player 2 – choose a plane (same side)',
       'plane.pick': 'Choose your plane',
       'stat.speed': 'speed', 'stat.agility': 'agility', 'stat.armor': 'armour', 'stat.bombs': 'bombs', 'stat.missiles': 'missiles',
-      'nation.GB': 'Britain', 'nation.DE': 'Germany', 'nation.US': 'USA', 'nation.JP': 'Japan', 'nation.RU': 'Russia',
+      'nation.GB': 'Britain', 'nation.FR': 'France', 'nation.DE': 'Germany', 'nation.US': 'USA', 'nation.JP': 'Japan', 'nation.RU': 'Russia',
 
       // levely a briefing
       'lv.title': 'Choose a level',
@@ -369,7 +369,7 @@
       'plane.pickMate': 'Hráč 2 – vyberte letoun (stejná strana)',
       'plane.pick': 'Vyberte svůj letoun',
       'stat.speed': 'rychlost', 'stat.agility': 'obratnost', 'stat.armor': 'pancíř', 'stat.bombs': 'bomby', 'stat.missiles': 'rakety',
-      'nation.GB': 'Británie', 'nation.DE': 'Německo', 'nation.US': 'USA', 'nation.JP': 'Japonsko', 'nation.RU': 'Rusko',
+      'nation.GB': 'Británie', 'nation.FR': 'Francie', 'nation.DE': 'Německo', 'nation.US': 'USA', 'nation.JP': 'Japonsko', 'nation.RU': 'Rusko',
 
       'lv.title': 'Vyberte level',
       'lv.done': 'splněno {n}/10',

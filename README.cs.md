@@ -4,7 +4,7 @@
 
 2D letecké souboje v prohlížeči (Canvas, procedurální grafika bez obrázků) ve třech érách:
 1. světová válka (dvouplošníky), 2. světová válka (stíhačky s bombami) a moderní doba
-(F-16, F-35, MiG-29, Su-27 – kanón, naváděné rakety, světlice, přídavné spalování).
+(F-16, F-35, Typhoon, MiG-21, MiG-29, Su-27 – kanón, naváděné rakety, světlice, přídavné spalování).
 
 ## Spuštění
     npm install
@@ -62,6 +62,7 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 - **Mraky:** v hustých mracích vás nevidí stíhači, děla ani zaměřovače raket a nejste na radaru. Pro nepřítele platí totéž.
 - **Bombardéry** brání střelec, který nevidí pod letoun – útočte zespodu.
 - **Rychlé sestřely:** další sestřel do 6 sekund přidá bonusové body.
+- **Letadla:** šest v každé éře, tři na každé straně, s vlastní rychlostí, obratností, pancířem a výzbrojí. Nepřátelské vlny typy střídají.
 - **Boti** mají různé styly, esa používají stejné manévry jako vy a těžce poškozený bot se odpoutá.
 - **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
   (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.

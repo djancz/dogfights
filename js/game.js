@@ -143,12 +143,12 @@
           this.goals.push({ k: 'base', st: 'open' });
         }
         if (lv.wing && !this.coop) { // ve dvou je wingmanem druhý hráč
-          const wt = DF.ROSTER[this.era][side].std;
+          const wt = DF.rosterType(this.era, side, 'std');
           const w = this.spawn(wt, side, wrapX(hx - 170), -600, 0, { skill: 0.6, role: 'wing', inv: 2 });
           w.wing = true; w.maxhp = w.hp = PLANES[wt].hp * 1.8; // vydrží víc než běžný bot, ať hráči chvíli pomáhá
         }
         if (lv.escort) { // náš bombardér míří na nepřátelské základny
-          const b = this.spawn(DF.ROSTER[this.era][side].bomber, side, wrapX(hx - 420), -820, 0, { skill: 0.5, role: 'bomber', inv: 3 });
+          const b = this.spawn(DF.rosterType(this.era, side, 'bomber'), side, wrapX(hx - 420), -820, 0, { skill: 0.5, role: 'bomber', inv: 3 });
           b.escort = true; b.maxhp = b.hp = PLANES[b.type].hp * (this.era === 3 ? 2.4 : 1); // proti raketám musí vydržet víc
           this.goals.push({ k: 'escort', st: 'open', id: b.id });
         }
@@ -210,11 +210,11 @@
 
     // vlna přiletí celá z jedné strany (dir) z místa mimo obraz; bombardér startuje dál a letí k naší základně
     spawnWave(list, hx, dir) {
-      const eside = 1 - this.slots[0].side, roster = DF.ROSTER[this.era][eside], df = this.diff;
+      const eside = 1 - this.slots[0].side, df = this.diff;
       let i = 0;
       for (const [role, n, skill0] of list) {
         for (let k = 0; k < n; k++) {
-          const t = roster[role], sp = PLANES[t], bomber = role === 'bomber';
+          const type = DF.rosterType(this.era, eside, role, this.rand), sp = PLANES[type], bomber = role === 'bomber';
           const skill = clamp(skill0 * df.skill, 0.05, 0.97);
           let dist = (2100 + i * 340 + this.rand() * 250) * (this.era === 3 ? 1.4 : 1);
           if (bomber && this.home) dist = clamp((sp.vmin + (sp.vmax - sp.vmin) * 0.75) * 36, 2600, W * 0.42);
@@ -227,7 +227,7 @@
             }
           }
           const y = bomber ? -850 - this.rand() * 200 : -450 - this.rand() * 800;
-          const p = this.spawn(t, eside, x, y, from > 0 ? Math.PI : 0, { skill, role });
+          const p = this.spawn(type, eside, x, y, from > 0 ? Math.PI : 0, { skill, role });
           p.maxhp = p.hp = sp.hp * (role === 'ace' ? 1.15 : 0.75 + 0.5 * skill) * df.hp;
           if (role === 'ace') this.makeAce(p);
           if (this.levelDef.scout && this.t === 0 && i === 0) { p.task = 'scout'; this.goals.push({ k: 'scout', st: 'open', id: p.id }); }

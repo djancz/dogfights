@@ -10,6 +10,8 @@
       ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
       ctx.fillStyle = cols[1]; ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, 7); ctx.fill();
       ctx.fillStyle = cols[2]; ctx.beginPath(); ctx.arc(0, 0, r * 0.36, 0, 7); ctx.fill();
+    } else if (nation === 'FR') {
+      ['#c8202a', '#f2f2f2', '#1d3a8a'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, r * [1, 0.68, 0.36][i], 0, 7); ctx.fill(); });
     } else if (nation === 'US') {
       ctx.fillStyle = '#1d3a8a'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
       ctx.fillStyle = '#f2f2f2'; ctx.beginPath();
@@ -59,7 +61,8 @@
     return g;
   }
 
-  function biplane(ctx, sp, time, tri, id) {
+  function biplane(ctx, sp, time, tri, id, type) {
+    const nieu = type === 'nieuport', d7 = type === 'dvii';
     // ocas
     ctx.fillStyle = sp.wing;
     ctx.beginPath(); ctx.moveTo(-29, -1); ctx.lineTo(-31, -11); ctx.lineTo(-25, -10); ctx.lineTo(-22, -1); ctx.fill();
@@ -87,6 +90,11 @@
     ctx.beginPath(); ctx.ellipse(27.5, -1, 3.4, 6, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#34383c';
     ctx.beginPath(); ctx.ellipse(28.5, -1, 1.6, 4.4, 0, 0, 7); ctx.fill();
+    if (d7) { // řadový motor: hranatý chladič a výfuk
+      ctx.fillStyle = sp.body; ctx.fillRect(20, -8, 9.5, 13.4); ctx.fillStyle = '#8b8f8a'; ctx.fillRect(28.4, -7.4, 1.9, 11.6);
+      ctx.strokeStyle = 'rgba(20,20,20,0.6)'; ctx.lineWidth = 0.4; ctx.beginPath(); for (let y = -6.4; y < 4; y += 1.5) { ctx.moveTo(28.4, y); ctx.lineTo(30.3, y); } ctx.stroke();
+      ctx.strokeStyle = '#3b3029'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(26, -5.4); ctx.lineTo(15, -5.8); ctx.lineTo(11, -3.6); ctx.stroke();
+    }
     ctx.fillStyle = sp.accent; ctx.fillRect(-8, -3.2, 18, 1.4);
     insignia(ctx, sp.nation, -15, -1.2, 2.9, 1);
     // pilot
@@ -103,23 +111,24 @@
     // křídla
     const wings = tri ? [-13, -7, 1] : [-12, 4];
     for (const wy of wings) {
-      const x0 = tri ? -4 : -9, x1 = tri ? 16 : 18;
-      ctx.fillStyle = shade(ctx, 0, wy, 0, wy + 3.4, sp.wing, sp.under);
+      const slim = nieu && wy > 0, x0 = tri ? -4 : slim ? 0 : -9, x1 = tri ? 16 : slim ? 10 : 18, th = d7 ? 4.3 : slim ? 2.3 : 3.4; // Nieuport: úzké spodní křídlo, D.VII: silný profil
+      ctx.fillStyle = shade(ctx, 0, wy, 0, wy + th, sp.wing, sp.under);
       ctx.beginPath();
-      ctx.moveTo(x1, wy); ctx.lineTo(x1 + 1.4, wy + 1.7); ctx.lineTo(x1, wy + 3.4);
-      ctx.lineTo(x0, wy + 3.2); ctx.lineTo(x0 - 1, wy + 1.7); ctx.lineTo(x0, wy + 0.2); ctx.fill();
+      ctx.moveTo(x1, wy); ctx.lineTo(x1 + 1.4, wy + th / 2); ctx.lineTo(x1, wy + th);
+      ctx.lineTo(x0, wy + th - 0.2); ctx.lineTo(x0 - 1, wy + th / 2); ctx.lineTo(x0, wy + 0.2); ctx.fill();
       ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.6; ctx.stroke();
     }
     // vzpěry a lanka
     ctx.strokeStyle = '#2b2218'; ctx.lineWidth = 1.2;
     const top = wings[0] + 3.4, bot = wings[wings.length - 1];
     ctx.beginPath();
-    ctx.moveTo(-2, top); ctx.lineTo(-2, bot); ctx.moveTo(13, top); ctx.lineTo(13, bot);
+    if (nieu) { ctx.moveTo(-3, top); ctx.lineTo(5, bot); ctx.lineTo(12, top); } // vzpěry do V
+    else { ctx.moveTo(-2, top); ctx.lineTo(-2, bot); ctx.moveTo(13, top); ctx.lineTo(13, bot); }
+    if (d7) { ctx.moveTo(-2, bot); ctx.lineTo(13, top); }
     if (tri) { ctx.moveTo(6, wings[0] + 3.4); ctx.lineTo(6, wings[2]); }
     ctx.stroke();
     ctx.lineWidth = 0.5; ctx.strokeStyle = 'rgba(30,25,20,0.7)';
-    ctx.beginPath();
-    ctx.moveTo(-2, top); ctx.lineTo(13, bot); ctx.moveTo(13, top); ctx.lineTo(-2, bot); ctx.stroke();
+    if (!d7 && !nieu) { ctx.beginPath(); ctx.moveTo(-2, top); ctx.lineTo(13, bot); ctx.moveTo(13, top); ctx.lineTo(-2, bot); ctx.stroke(); }
     if (tri) { // zesílení pro triplán
       ctx.fillStyle = sp.accent; ctx.fillRect(-14, -3, 6, 1.4);
     }
@@ -127,7 +136,7 @@
   }
 
   function mono(ctx, sp, time, id, type) {
-    const zero = type === 'zero', ms = type === 'mustang', bf = type === 'bf109';
+    const zero = type === 'zero', ms = type === 'mustang', bf = type === 'bf109', hur = type === 'hurricane', fw = type === 'fw190';
     // ocas
     ctx.fillStyle = sp.cam;
     ctx.beginPath();
@@ -152,6 +161,10 @@
     ctx.beginPath();
     ctx.moveTo(30, 2.5); ctx.lineTo(10, 4.8); ctx.quadraticCurveTo(0, 5.6, -14, 3.2); ctx.lineTo(-33, 0.6);
     ctx.lineTo(-33, 0.8); ctx.lineTo(-14, 3.6); ctx.quadraticCurveTo(0, 6.4, 10, 5.8); ctx.lineTo(28, 4.6); ctx.fill();
+    if (hur) { // hřbet za kabinou a chladič pod břichem
+      ctx.fillStyle = shade(ctx, 0, -11, 0, -3, sp.cam, sp.body); ctx.beginPath(); ctx.moveTo(-3, -6.6); ctx.quadraticCurveTo(-6, -10.6, -10, -9.4); ctx.quadraticCurveTo(-20, -7.2, -29, -3); ctx.lineTo(-28, -1); ctx.lineTo(-3, -5); ctx.fill();
+      ctx.fillStyle = '#4b4a40'; ctx.beginPath(); ctx.moveTo(4, 5); ctx.lineTo(3, 8.4); ctx.lineTo(-6, 7.6); ctx.lineTo(-8, 4.4); ctx.fill();
+    }
     if (ms) { ctx.fillStyle = '#555'; ctx.beginPath(); ctx.ellipse(2, 6, 4.6, 2, 0, 0, 7); ctx.fill(); }
     // kamufláž
     ctx.save();
@@ -168,11 +181,17 @@
     ctx.fillRect(24, -4.4, 4.2, 4);
     ctx.fillStyle = sp.accent; ctx.fillRect(27, -4.6, 2, 9);
     ctx.fillStyle = sp.spin; ctx.beginPath(); ctx.moveTo(32, 0); ctx.quadraticCurveTo(33.6, -1, 32.4, -3.2); ctx.lineTo(31, -3.4); ctx.lineTo(31, 3.4); ctx.lineTo(32.4, 3.2); ctx.quadraticCurveTo(33.6, 1, 32, 0); ctx.fill();
+    if (fw) { // hvězdicový motor: tlustý kryt, větrák, spirála na vrtulovém kuželu
+      ctx.fillStyle = shade(ctx, 0, -8, 0, 7, sp.cam, sp.under); ctx.beginPath(); ctx.moveTo(15, -6.8); ctx.lineTo(28, -7); ctx.quadraticCurveTo(31.4, -6.4, 31.4, 0); ctx.quadraticCurveTo(31.4, 6, 28, 6.4); ctx.lineTo(15, 6); ctx.fill();
+      ctx.fillStyle = sp.accent; ctx.fillRect(25.4, -7, 2, 13.4); ctx.fillStyle = '#17191b'; ctx.beginPath(); ctx.ellipse(31, -0.2, 1.5, 5, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = sp.spin; ctx.beginPath(); ctx.ellipse(32, -0.2, 2.2, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#eee'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(32.6, -0.2, 1.2, 0.4 + time * 40, 4 + time * 40); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(18, -6.8); ctx.lineTo(18, 6); ctx.stroke();
+    }
     // výfuky
     ctx.fillStyle = '#463b30';
     for (let i = 0; i < 3; i++) ctx.fillRect(21 - i * 1.7, -3.8, 1.1, 1.6);
     // kokpit
-    const cx = zero ? -1 : 0;
+    const cx = zero ? -1 : fw ? -3 : 0;
     ctx.fillStyle = 'rgba(190,225,240,0.9)';
     ctx.beginPath(); ctx.moveTo(cx + 8, -6.2); ctx.quadraticCurveTo(cx + 4, -11.5, cx - 3, -10.5); ctx.lineTo(cx - 9, -6.6); ctx.fill();
     ctx.strokeStyle = sp.body; ctx.lineWidth = 0.7;
@@ -289,7 +308,7 @@
 
   function jet(ctx, sp, time, p) {
     const m = sp.model;
-    const twin = m !== 'f16';
+    const twin = m === 'f35' || m === 'mig29' || m === 'su27', delta = m === 'typhoon' || m === 'mig21';
     const ru = sp.nation === 'RU';
     exhaust(ctx, -33.5, 2.3, p.thr == null ? 0.6 : p.thr, p.ab, time, p.id || 1);
     // zadní kýl (u dvoukýlových) – tmavší, mírně posunutý
@@ -308,7 +327,7 @@
     if (twin) ctx.fillRect(-31, -16.6, 4.4, 1.6); else ctx.fillRect(-31.6, -18, 4.8, 1.6);
     // výškovka
     ctx.fillStyle = sp.wing;
-    ctx.beginPath(); ctx.moveTo(-21, 0.4); ctx.lineTo(-36, 1.6); ctx.lineTo(-36, 3); ctx.lineTo(-22, 2.4); ctx.fill();
+    if (m !== 'typhoon') { ctx.beginPath(); ctx.moveTo(-21, 0.4); ctx.lineTo(-36, 1.6); ctx.lineTo(-36, 3); ctx.lineTo(-22, 2.4); ctx.fill(); }
     // trup
     ctx.fillStyle = shade(ctx, 0, -6, 0, 5, sp.cam, sp.under);
     ctx.beginPath();
@@ -334,9 +353,16 @@
     ctx.fillStyle = ru ? '#5c6a72' : '#6d747a';
     ctx.beginPath(); ctx.moveTo(37, 0.6); ctx.quadraticCurveTo(34, -1.6, 30, -2.6); ctx.lineTo(30, 3.4); ctx.quadraticCurveTo(34, 2.6, 37, 0.6); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(37, 0.6); ctx.lineTo(41, 0.5); ctx.stroke(); // pitotka
+    if (m === 'mig21') { // sání v přídi s kuželem, hřbetní nádrž
+      ctx.fillStyle = shade(ctx, 0, -5, 0, 5, sp.cam, sp.under); ctx.beginPath(); ctx.moveTo(20, -4); ctx.lineTo(34.5, -3.1); ctx.lineTo(34.5, 3.4); ctx.lineTo(20, 4); ctx.fill();
+      ctx.fillStyle = '#23272a'; ctx.beginPath(); ctx.ellipse(34.6, 0.1, 1, 3.2, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#55666b'; ctx.beginPath(); ctx.moveTo(34, -1.9); ctx.lineTo(39, 0.1); ctx.lineTo(34, 2.1); ctx.fill();
+      ctx.fillStyle = sp.cam; ctx.beginPath(); ctx.moveTo(9, -4.6); ctx.quadraticCurveTo(-6, -7.6, -20, -4.2); ctx.fill();
+    }
     // sání
     ctx.fillStyle = '#2b2e31';
-    if (m === 'f16') { ctx.beginPath(); ctx.moveTo(14, 4.2); ctx.lineTo(13, 7.2); ctx.lineTo(4, 6.8); ctx.lineTo(2, 4.4); ctx.fill(); }
+    if (m === 'mig21') { /* sání je v přídi */ }
+    else if (m === 'typhoon') { ctx.beginPath(); ctx.moveTo(17, 3.8); ctx.lineTo(15, 7.6); ctx.lineTo(0, 7); ctx.lineTo(-4, 4.2); ctx.fill(); ctx.fillStyle = sp.under; ctx.fillRect(-2, 6, 15, 1.1); }
+    else if (m === 'f16') { ctx.beginPath(); ctx.moveTo(14, 4.2); ctx.lineTo(13, 7.2); ctx.lineTo(4, 6.8); ctx.lineTo(2, 4.4); ctx.fill(); }
     else if (m === 'f35') { ctx.beginPath(); ctx.moveTo(10, -3.6); ctx.lineTo(13, 1.4); ctx.lineTo(4, 1.6); ctx.lineTo(3, -3.6); ctx.fill(); ctx.fillStyle = sp.body; ctx.fillRect(2, -3.8, 9, 1); }
     else { ctx.beginPath(); ctx.moveTo(11, 3.6); ctx.lineTo(11, 7.4); ctx.lineTo(-4, 7.4); ctx.lineTo(-6, 4); ctx.fill(); ctx.fillStyle = sp.under; ctx.fillRect(-4, 6.4, 14, 1); }
     // tryska
@@ -350,8 +376,12 @@
     ctx.fillStyle = '#2d2a26'; ctx.beginPath(); ctx.arc(cx - 3, -5.6, 1.6, 0, 7); ctx.fill(); // pilot
     // křídlo (boční pohled – šípové)
     ctx.fillStyle = shade(ctx, 0, 0, 0, 4, sp.wing, sp.under);
-    ctx.beginPath(); ctx.moveTo(10, 0.6); ctx.lineTo(-13, 1.2); ctx.lineTo(-19, 3.4); ctx.lineTo(-2, 3.4); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    if (delta) { ctx.moveTo(m === 'mig21' ? 6 : 8, 0.4); ctx.lineTo(-23, 1.2); ctx.lineTo(-27, 3.6); ctx.lineTo(-6, 3.8); }
+    else { ctx.moveTo(10, 0.6); ctx.lineTo(-13, 1.2); ctx.lineTo(-19, 3.4); ctx.lineTo(-2, 3.4); }
+    ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 0.5; ctx.stroke();
+    if (m === 'typhoon') { ctx.fillStyle = sp.wing; ctx.beginPath(); ctx.moveTo(28, -1); ctx.lineTo(20, -0.8); ctx.lineTo(17, 1); ctx.lineTo(23, 1); ctx.closePath(); ctx.fill(); ctx.stroke(); } // kachní plochy
     // rakety pod křídlem podle zásoby
     const n = p.missiles == null ? (sp.missiles || 0) : p.missiles;
     if (n >= 1) missileShape(ctx, -6, 4.6, 13);
@@ -359,7 +389,7 @@
     // insignie
     insignia(ctx, sp.nation, -12, -1.2, 2.8, 3);
     if (ru) { ctx.save(); ctx.translate(-27.5, -10.5); ctx.scale(0.8, 0.8); insignia(ctx, 'RU', 0, 0, 3, 3); ctx.restore(); }
-    else { ctx.fillStyle = sp.accent; ctx.font = 'bold 3px sans-serif'; ctx.fillText('AF', -30, -9); }
+    else { ctx.fillStyle = sp.accent; ctx.font = 'bold 3px sans-serif'; ctx.fillText(sp.nation === 'GB' ? 'RAF' : 'AF', -30, -9); }
   }
 
   function jetbomber(ctx, sp, time, p) { // souřadnice ±32
@@ -410,7 +440,7 @@
     ctx.translate(p.x, p.y);
     ctx.rotate(p.a);
     ctx.scale(sp.len / 60, (p.fs || 1) * sp.len / 60);
-    if (sp.art === 'biplane') biplane(ctx, sp, time, false, p.id);
+    if (sp.art === 'biplane') biplane(ctx, sp, time, false, p.id, p.type);
     else if (sp.art === 'triplane') biplane(ctx, sp, time, true, p.id);
     else if (sp.art === 'mono') mono(ctx, sp, time, p.id, p.type);
     else if (sp.art === 'jet') jet(ctx, sp, time, p);

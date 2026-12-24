@@ -132,15 +132,15 @@
 
   function planeCard(type, act, paint) {
     const sp = PLANES[type];
-    return `<div class="card" data-act="${act}" data-type="${type}">
+    return `<div class="card plane-card" data-act="${act}" data-type="${type}">
       <canvas data-plane="${type}" data-paint="${paint}"></canvas>
-      <b>${sp.name}</b>
+      <div class="info"><b>${sp.name}</b>
       <div class="stat"><span>${t('stat.speed')}</span>${bar(sp.vmax - 150, 500)}</div>
       <div class="stat"><span>${t('stat.agility')}</span>${bar(sp.turn - 1.5, 1.8)}</div>
       <div class="stat"><span>${t('stat.armor')}</span>${bar(sp.hp - 10, 22)}</div>
       <div class="stat"><span>${t('stat.bombs')}</span>${bar(sp.bombs, 4)}</div>
       ${sp.missiles ? `<div class="stat"><span>${t('stat.missiles')}</span>${bar(sp.missiles, 6)}</div>` : ''}
-      <div style="opacity:.7;margin-top:4px">${DF.nationName(sp.nation)}</div>
+      <div class="nation">${DF.nationName(sp.nation)}</div></div>
     </div>`;
   }
 
@@ -215,7 +215,7 @@
     const era = (e) => {
       const got = Pr.aces(e), sv = Math.max(...DF.DIFFS.map((d) => Pr.survival(e, d).wave));
       return `<div class="log-era"><h3>${DF.eraName(e)}</h3><p class="sub">${t('lv.done', { n: Pr.done(e) })} · ${t('lv.medals', { n: Pr.eraMedals(e), total: 3 * DF.LEVELS.length })}${sv ? ' · ' + t('log.wave', { n: sv }) : ''}</p>
-        <div class="aces">${DF.eraAces(e).map((id) => { const on = got.includes(id); return `<div class="ace${on ? ' on' : ''}"><canvas data-plane="${DF.ROSTER[e][1].ace}" data-paint="${id}"></canvas><b>${on ? t('foe.' + id) : '?'}</b><span>${on ? t('trait.' + DF.ACES[id].trait) : t('log.unknown')}</span></div>`; }).join('')}</div></div>`;
+        <div class="aces">${DF.eraAces(e).map((id) => { const on = got.includes(id); return `<div class="ace${on ? ' on' : ''}"><canvas data-plane="${DF.rosterType(e, 1, 'ace')}" data-paint="${id}"></canvas><b>${on ? t('foe.' + id) : '?'}</b><span>${on ? t('trait.' + DF.ACES[id].trait) : t('log.unknown')}</span></div>`; }).join('')}</div></div>`;
     };
     ui(`<h2>${t('menu.logbook')}</h2><p class="sub">${t('rank.' + rk.i)} · ${t('log.points', { n: rk.pts })}</p>
       <div class="log-sum">${rows.map(([k, v]) => `<div><b>${v}</b><span>${t('log.' + k)}</span></div>`).join('')}</div>
@@ -230,9 +230,9 @@
       ${two ? `<div class="row seg">${[0, 1].map((c) => `<button class="${coop === !!c ? 'primary' : ''}" data-act="setCoop" data-c="${c}">${t(c ? 'era.coop' : 'era.duel')}</button>`).join('')}</div>` : ''}
       <p class="sub">${t('era.sub.' + S.mode + (coop ? '.coop' : ''))}</p>
       <div class="row">
-        <div class="card era-card" data-act="era" data-era="1" data-main><h3>1914 – 1918</h3><b>${t('era.1.kind')}</b>Sopwith Camel, S.E.5a,<br>Fokker Dr.I, Albatros D.V<br><br>${t('era.1.desc')}</div>
-        <div class="card era-card" data-act="era" data-era="2"><h3>1939 – 1945</h3><b>${t('era.2.kind')}</b>Spitfire, P-51 Mustang,<br>Messerschmitt Bf 109, Zero<br><br>${t('era.2.desc')}</div>
-        <div class="card era-card" data-act="era" data-era="3"><h3>1990 – ${DF.lang === 'cs' ? 'dnes' : 'today'}</h3><b>${t('era.3.kind')}</b>F-16, F-35,<br>MiG-29, Su-27<br><br>${t('era.3.desc')}</div>
+        <div class="card era-card" data-act="era" data-era="1" data-main><h3>1914 – 1918</h3><b>${t('era.1.kind')}</b>Sopwith Camel, S.E.5a, Nieuport 17, Fokker Dr.I, Fokker D.VII, Albatros D.V<br><br>${t('era.1.desc')}</div>
+        <div class="card era-card" data-act="era" data-era="2"><h3>1939 – 1945</h3><b>${t('era.2.kind')}</b>Spitfire, Hurricane, P-51 Mustang, Bf 109, Fw 190, Zero<br><br>${t('era.2.desc')}</div>
+        <div class="card era-card" data-act="era" data-era="3"><h3>1990 – ${DF.lang === 'cs' ? 'dnes' : 'today'}</h3><b>${t('era.3.kind')}</b>F-16, F-35, Typhoon,<br>MiG-21, MiG-29, Su-27<br><br>${t('era.3.desc')}</div>
       </div>
       <div class="btns"><button class="ghost" data-act="mainMenu">${t('btn.back')}</button></div>`);
   }
@@ -245,7 +245,7 @@
     else list = [...DF.PLAYER_CHOICES[era][0], ...DF.PLAYER_CHOICES[era][1]];
     const title = S.mode === 'local' ? t(slot === 0 ? 'plane.pickP1' : S.coop ? 'plane.pickMate' : 'plane.pickP2') : t('plane.pick');
     ui(`<h2>${title}</h2><p class="sub">${DF.eraName(era)}${sideLock != null ? ' – ' + DF.sideName(era, sideLock) : ''}</p>
-      <div class="row">${list.map((t) => planeCard(t, 'plane', paint)).join('')}</div>
+      <div class="row${list.length > 4 ? ' many' : ''}">${list.map((t) => planeCard(t, 'plane', paint)).join('')}</div>
       <div class="paints"><span>${t('paint.title')}</span>${Object.entries(DF.PAINTS).map(([id, q]) => {
         const open = Pr.paintOpen(id), c = q.col, name = t('paint.' + id);
         const tip = open ? name : t('paint.locked', { paint: name, rank: t('rank.' + q.rank) });

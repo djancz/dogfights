@@ -12,7 +12,7 @@
   // cvičný letoun protivníka: neozbrojený, letí stejným směrem jako hráč
   function drone(g, me, st) {
     const side = 1 - me.side, right = Math.cos(me.a) >= 0;
-    const p = g.spawn(DF.ROSTER[g.era][side].light, side, ahead(me, g.era === 3 ? 1100 : 750), clamp(me.y, -1200, -500), right ? 0 : Math.PI, { skill: 0.2, role: 'light' });
+    const p = g.spawn(DF.rosterType(g.era, side, 'light'), side, ahead(me, g.era === 3 ? 1100 : 750), clamp(me.y, -1200, -500), right ? 0 : Math.PI, { skill: 0.2, role: 'light' });
     p.task = 'drone'; p.hp = p.maxhp = PLANES[p.type].hp * 0.6;
     st.id = p.id;
   }

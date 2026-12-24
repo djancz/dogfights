@@ -59,6 +59,10 @@
   .row { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
   .card { width:205px; padding:10px 10px 12px; border:2px solid var(--ink); background:rgba(255,248,224,.5); cursor:pointer; border-radius:3px; text-align:center; font-size:14px; }
   .card:hover { background:rgba(255,248,224,.95); transform:translateY(-2px); }
+  .card .nation { opacity:.7; margin-top:4px; }
+  .row.many { gap:10px; }
+  .many .plane-card { width:280px; display:grid; grid-template-columns:104px 1fr; align-items:center; gap:4px 10px; padding:8px 10px; text-align:left; font-size:13px; } /* šest letounů: naležato ve dvou řadách */
+  .many .plane-card canvas { width:104px; height:53px; margin:0; } .many .plane-card b { font-size:14px; margin-bottom:3px; } .many .plane-card .nation { margin-top:1px; font-size:12px; }
   .card.sel { outline:3px solid var(--red); background:rgba(255,248,224,.95); }
   .card:focus-visible, button:focus-visible { outline:3px solid #e0a73a; outline-offset:2px; }
   .card:focus-visible { background:rgba(255,248,224,.95); }
@@ -161,6 +165,8 @@
     .btns button { font-size:16px; padding:8px 12px; margin:0; }
     .row { gap:9px; margin-top:8px; } .seg.lang, .seg.snd, .rank, .paints { margin-top:8px; }
     .card { width:172px; padding:6px; font-size:12px; } .card canvas { height:56px; }
+    .many .plane-card canvas { width:78px; height:40px; }
+    .many .plane-card { width:252px; grid-template-columns:78px 1fr; padding:4px 8px; font-size:11.5px; } .many .plane-card b { font-size:12.5px; }
     .era-card { width:236px; padding:8px; } .era-card h3 { font-size:19px; margin:2px 0; }
     .seg button, .seg.lang button, .seg.snd button { font-size:13px; padding:4px 12px; }
     .lv { gap:6px; margin-top:8px; } .lv button { padding:4px 5px; font-size:13px; } .lv button b { font-size:17px; }
