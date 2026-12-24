@@ -48,7 +48,14 @@
     }
     R.setCamera(DF.wrapX(1600 + demo.t * 150 + 300), -330, R.baseZoom() * 1.05, dt);
   }
+  // Příprava krajiny trvá asi půl sekundy: nejdřív ukázat obrazovku menu, krajinu dopočítat hned po ní.
+  let bgJob = 0;
+  function setBackgroundLater(...a) {
+    const id = ++bgJob;
+    requestAnimationFrame(() => setTimeout(() => { if (id === bgJob && S.state === 'menu') setBackground(...a); }));
+  }
   function setBackground(era, theme, level) {
+    bgJob++;
     R.setViews(1);
     if (level == null) DF.setTerrain(0); else DF.levelTerrain(level, 3000); // u briefingu už krajina dané mise
     R.setScene(era, theme);
@@ -270,7 +277,7 @@
   // briefing mise před startem levelu
   function briefing() {
     const lv = DF.LEVELS[S.level];
-    setBackground(S.era, lv.theme, S.level);
+    setBackgroundLater(S.era, lv.theme, S.level);
     const tip = DF.levelTip(S.level, DF.Touch.on ? 'Touch' : DF.Input.ctrl === 'rot' ? 'Rot' : 'Pilot');
     const coop = coopOn(), best = coop ? 0 : Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
     // vedlejší cíle za bonus a wingman
@@ -347,7 +354,7 @@
       pickEra();
     },
     era(d) {
-      S.era = +d.era; setBackground(S.era, 'day');
+      S.era = +d.era; setBackgroundLater(S.era, 'day');
       hist.push(() => pickEra());
       pickPlane(0, null);
     },
