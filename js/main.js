@@ -271,8 +271,7 @@
   function briefing() {
     const lv = DF.LEVELS[S.level];
     setBackground(S.era, lv.theme, S.level);
-    const rot = DF.Input.ctrl === 'rot';
-    const tip = DF.levelTip(S.level, rot);
+    const tip = DF.levelTip(S.level, DF.Touch.on ? 'Touch' : DF.Input.ctrl === 'rot' ? 'Rot' : 'Pilot');
     const coop = coopOn(), best = coop ? 0 : Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
     // vedlejší cíle za bonus a wingman
     const goals = [lv.scout && 'scout', lv.home && 'base', lv.airship && 'front'].filter(Boolean);
@@ -550,6 +549,10 @@
 
   // ------------------------------------------------------------ start hry
   function startGame(cfg, viewSlot) {
+    if (DF.Touch.on) { // telefon: celá obrazovka na šířku, pokud to prohlížeč dovolí
+      const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* nejde to, hraje se v okně */ });
+    }
     S.game = new DF.Game(cfg);
     S.local = cfg.players.length > 1 && !cfg.online;
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
@@ -570,7 +573,7 @@
     $hint.textContent = S.local
       ? t(rot ? 'hint.p1Rot' : 'hint.p1Pilot') + (jet ? t('hint.p1Jet') : '') +
         '        ' + t(rot ? 'hint.p2Rot' : 'hint.p2Pilot') + (jet ? t('hint.p2Jet') : '')
-      : t(rot ? 'hint.rot' : 'hint.pilot') + (jet ? t('hint.jet') : '') + t('hint.pause');
+      : DF.Touch.on ? t('hint.touch') : t(rot ? 'hint.rot' : 'hint.pilot') + (jet ? t('hint.jet') : '') + t('hint.pause');
     setTimeout(() => { if (S.state === 'play') $hint.textContent = ''; }, 9000);
   }
 
@@ -587,6 +590,7 @@
       if (S.slowT == null) S.slowT = 1.3;
       if (S.slowT > 0) { S.slowT -= real; dt *= 0.28; }
     }
+    DF.Touch.show(!!g && S.state === 'play' && !S.local && !g.over, g && PLANES[g.cfg.players[0].type].missiles);
     if (S.state === 'menu' || !g) {
       R.setViews(1);
       updateDemo(dt);
@@ -618,7 +622,8 @@
     if (!paused) {
       if (g.cfg.remote) {
         // klient: odeslat vstup, extrapolovat
-        const inp = neutral ? Object.assign(DF.Input.read('single')[0], NEUTRAL) : DF.Input.read('single')[0];
+        const inp = DF.Input.read('single')[0];
+        if (neutral) Object.assign(inp, NEUTRAL); else steer(inp, g.humanPlane(S.viewSlots[0]));
         netSendT -= dt;
         const pend = S.pending || (S.pending = {});
         for (const k of ['flip', 'missile', 'flare']) if (inp[k]) pend[k] = true;
@@ -634,7 +639,7 @@
         if (!stale) { g.extrapolate(dt); g.t += dt; }
       } else {
         const inputs = S.local ? DF.Input.read('local') : DF.Input.read('single');
-        if (neutral) Object.assign(inputs[0], NEUTRAL);
+        if (neutral) Object.assign(inputs[0], NEUTRAL); else if (!S.local) steer(inputs[0], g.humanPlane(0));
         if (online) {
           // vstup hosta starší než 1 s se nedrží (zaseknutá střelba / zatáčka při výpadku)
           const stale = nowMs - S.remoteInT > 1000;
@@ -690,6 +695,13 @@
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
 
+  // dotyková páčka ukazuje směr letu: převést na otáčení a plyn podle toho, jak letoun právě letí
+  function steer(inp, p) {
+    if (inp.aim == null || !p) return;
+    inp.rot = true;
+    inp.turn = DF.clamp(DF.wrapAngle(p.a - inp.aim) * 3.2, -1, 1);
+    inp.thr = DF.clamp((inp.power - p.thr) * 6, -1, 1);
+  }
   const NEUTRAL = { turn: 0, pitch: 0, thr: 0, fire: false, bomb: false, ab: false, flip: false, missile: false, flare: false, ace: 0 };
   // ukazatel výpadku spojení v řádku s nápovědou
   function setStalled(v) {

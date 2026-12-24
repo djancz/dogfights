@@ -8,6 +8,7 @@
  *  turn  – rotační režim, +1 = proti směru hodinek
  *  pitch – pilotní režim, +1 = nos nahoru z pohledu pilota
  *  ace   – 0 nebo číslo manévru esa 1–4 (jednorázově)
+ *  aim, power – jen z dotykové páčky: směr letu (rad) a plyn; na turn a thr je převádí main.js podle letounu
  */
 (function () {
   const DF = window.DF;
@@ -156,6 +157,8 @@
           ab: any('KeyZ', 'Numpad0'),
           flip: take(edge, 'fs'), missile: take(edge, 'ms'), flare: take(edge, 'fls'), ace: take(edge, 'as'),
         }), padInput(ps[0], 0)));
+        const tc = DF.Touch.read();
+        if (tc) { const o = out[0]; for (const k of ['fire', 'bomb', 'ab', 'missile', 'flare', 'ace']) o[k] = o[k] || tc[k]; o.aim = tc.aim; o.power = tc.power; }
         edge.flip[0] = edge.flip[1] = false;
         edge.missile[0] = edge.missile[1] = edge.flare[0] = edge.flare[1] = false;
         edge.ace[0] = edge.ace[1] = 0;
@@ -187,7 +190,7 @@
       return null;
     },
     hasPad() { return pads().length > 0; },
-    pausePressed() { const v = edge.pause; edge.pause = false; return v; },
+    pausePressed() { const v = DF.Touch.pausePressed() || edge.pause; edge.pause = false; return v; },
     anyPressed() { const v = edge.any; edge.any = false; return v; },
     held(code) { return down.has(code); },
     clearEdges() {

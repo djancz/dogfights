@@ -35,6 +35,9 @@ Esc = pauza, M = zvuk, N = hudba. Hlasitost obojího a otřesy obrazu se nastavu
 B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza.
 Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 
+**Dotyk** (telefon, tablet): levý palec položte kamkoli vlevo a ukažte, kam má letoun letět; čím dál od středu, tím víc plynu.
+Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
+
 **Menu** se dá ovládat i bez myši: šipky / d-pad / levá páčka přesouvají výběr, Enter, mezerník nebo A potvrdí, B vrací zpět, Start zvolí zvýrazněnou hlavní volbu.
 
 ## Herní prvky
@@ -83,4 +86,4 @@ Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *D
 a kód jsou vlastní.
 
 ## Struktura
-`js/data.js` letadla, levely a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+`js/data.js` letadla, levely a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.

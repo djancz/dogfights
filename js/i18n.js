@@ -90,6 +90,7 @@
       'brief.best': 'Your best: {n} points',
       'brief.launch': 'Take off!',
       'tip.ctrlRot': 'The ↑/↓ arrows turn the plane, →/← is the throttle. The plane rolls over by itself – the controls never reverse.',
+      'tip.ctrlTouch': 'Put your left thumb anywhere on the left and point where the plane should fly – the farther from the centre, the more throttle.',
       'tip.ctrlPilot': 'W/S raises and lowers the nose, A/D is the throttle, Q flips the plane.',
 
       // duel
@@ -129,7 +130,7 @@
       'net.err.noroom': 'Room does not exist.',
       'net.err.full': 'The room is full.',
       'net.err.rate': 'Too many attempts – wait a minute and try again.',
-      'tip.bombRot': 'Shift, Ctrl or E', 'tip.bombPilot': 'E or Ctrl',
+      'tip.bombRot': 'Shift, Ctrl or E', 'tip.bombTouch': 'the ● button', 'tip.bombPilot': 'E or Ctrl',
       'net.err.connect': 'Could not connect to the server.',
       'on.stalled': 'Connection interrupted – waiting for the other player…',
 
@@ -169,6 +170,7 @@
       // výcvik, Přežití, medaile, hodnosti, zbarvení
       'tr.name': 'Training', 'tr.desc': 'the controls in a few short tasks', 'tr.start': 'new here? start with this',
       'tr.good': 'Well done!', 'tr.stick': 'the left stick',
+      'tr.touch.turn': 'your left thumb', 'tr.touch.thrUp': 'thumb far from the centre', 'tr.touch.thrDown': 'thumb near the centre', 'tr.touch.fire': '✹', 'tr.touch.bomb': '●', 'tr.touch.ace': 'the icons at the bottom', 'tr.touch.missile': '➤', 'tr.touch.flare': '✺',
       'tr.step.turn': 'Fly a full circle: turn the plane with {turn}.',
       'tr.step.thr': 'Open the throttle fully ({thrUp}), then close it below half ({thrDown}). At low speed the plane loses lift.',
       'tr.step.fire': 'Shoot down the balloon ({fire}). The yellow TARGET arrow leads you to it.',
@@ -235,6 +237,7 @@
       'hint.pilot': 'W/S pitch · A/D throttle · Space fire · E bomb · Q flip · 1–4 aces',
       'hint.jet': ' · R missile · C flares · Z afterburner',
       'hint.pause': ' · Esc pause',
+      'hint.touch': 'Left thumb: direction and throttle · ✹ fire · ● bomb',
 
       // HUD
       'hud.p1': 'PLAYER 1', 'hud.p2': 'PLAYER 2',
@@ -374,6 +377,7 @@
       'brief.best': 'Váš rekord: {n} bodů',
       'brief.launch': 'Vzlet!',
       'tip.ctrlRot': 'Šipkami ↑/↓ letoun otáčíte, →/← je plyn. Letoun se sám převrací – ovládání se nikdy neobrátí.',
+      'tip.ctrlTouch': 'Položte levý palec kamkoli vlevo a ukažte, kam má letoun letět – čím dál od středu, tím víc plynu.',
       'tip.ctrlPilot': 'W/S zvedá a sklání nos, A/D je plyn, Q letoun převrátí.',
 
       'tgt.title': 'Do kolika sestřelů?',
@@ -411,7 +415,7 @@
       'net.err.noroom': 'Místnost neexistuje.',
       'net.err.full': 'Místnost je plná.',
       'net.err.rate': 'Příliš mnoho pokusů – chvíli počkejte a zkuste to znovu.',
-      'tip.bombRot': 'Shift, Ctrl nebo E', 'tip.bombPilot': 'E nebo Ctrl',
+      'tip.bombRot': 'Shift, Ctrl nebo E', 'tip.bombTouch': '●', 'tip.bombPilot': 'E nebo Ctrl',
       'net.err.connect': 'Spojení se serverem se nezdařilo.',
       'on.stalled': 'Spojení přerušeno – čekám na druhého hráče…',
 
@@ -448,7 +452,8 @@
       'hud.home': 'ZÁKLADNA', 'hud.wing': 'WINGMAN', 'hud.hidden': 'skrytý v mraku',
 
       'tr.name': 'Výcvik', 'tr.desc': 'ovládání v pár krátkých úkolech', 'tr.start': 'hrajete poprvé? začněte tady',
-      'tr.good': 'Výborně!', 'tr.stick': 'levá páčka',
+      'tr.good': 'Výborně!', 'tr.stick': 'levé páčky',
+      'tr.touch.turn': 'levého palce', 'tr.touch.thrUp': 'palec daleko od středu', 'tr.touch.thrDown': 'palec blízko středu', 'tr.touch.fire': '✹', 'tr.touch.bomb': '●', 'tr.touch.ace': 'ikony dole', 'tr.touch.missile': '➤', 'tr.touch.flare': '✺',
       'tr.step.turn': 'Opište letounem celý kruh: zatáčíte pomocí {turn}.',
       'tr.step.thr': 'Přidejte plyn na maximum ({thrUp}) a pak ho stáhněte pod polovinu ({thrDown}). Při nízké rychlosti letoun ztrácí vztlak.',
       'tr.step.fire': 'Sestřelte balón ({fire}). Dovede vás k němu žlutá šipka CÍL.',
@@ -513,6 +518,7 @@
       'hint.pilot': 'W/S náklon · A/D plyn · Mezerník střelba · E bomba · Q převrátit · 1–4 esa',
       'hint.jet': ' · R raketa · C světlice · Z přídavné spalování',
       'hint.pause': ' · Esc pauza',
+      'hint.touch': 'Levý palec: směr a plyn · ✹ střelba · ● bomba',
 
       'hud.p1': 'HRÁČ 1', 'hud.p2': 'HRÁČ 2',
       'hud.hull': 'TRUP', 'hud.thr': 'PLYN', 'hud.ammo': 'MUNICE', 'hud.missiles': 'RAKETY',
@@ -606,7 +612,7 @@
   DF.sideName = (era, s) => DF.t(`side.${era}.${s}`);
   DF.levelName = (i) => lvl(i).name;
   DF.levelBrief = (i, era) => lvl(i).brief.replace(/\{(\w+)\}/g, (m, k) => DF.t(`term.${k}.${era}`));
-  DF.levelTip = (i, rot) => { const tip = lvl(i).tip; return tip === 'ctrl' ? DF.t(rot ? 'tip.ctrlRot' : 'tip.ctrlPilot') : tip.replace('{bomb}', DF.t(rot ? 'tip.bombRot' : 'tip.bombPilot')); };
+  DF.levelTip = (i, ctrl) => { const tip = lvl(i).tip; return tip === 'ctrl' ? DF.t('tip.ctrl' + ctrl) : tip.replace('{bomb}', DF.t('tip.bomb' + ctrl)); }; // ctrl: 'Rot' | 'Pilot' | 'Touch'
   DF.targetName = (kind, era) => DF.t(`target.${kind}.${era}`);
   DF.nationName = (n) => { const k = 'nation.' + n; const v = DF.t(k); return v === k ? n : v; };
 

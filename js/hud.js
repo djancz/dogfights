@@ -89,7 +89,7 @@
       }
       text(ctx, keys[k - 1], px + S - 6, y + S - 4, 10, '#c9a860', 'right');
     }
-    if (plane.man) text(ctx, L('ace.' + plane.man.k) + '!', x + (S * 4 + gap * 3) / 2, y + S + 16, 13, '#ffe9a8', 'center');
+    if (plane.man) text(ctx, L('ace.' + plane.man.k) + '!', x + (S * 4 + gap * 3) / 2, DF.Touch.on ? y - 8 : y + S + 16, 13, '#ffe9a8', 'center');
   }
 
   function bar(ctx, x, y, w, h, frac, col, bg) {
@@ -199,6 +199,7 @@
   // názvy kláves (nebo tlačítek gamepadu) do textů výcviku
   function trainKeys() {
     const rot = DF.Input.ctrl === 'rot';
+    if (DF.Touch.on) return Object.fromEntries(['turn', 'thrUp', 'thrDown', 'fire', 'bomb', 'ace', 'missile', 'flare'].map((k) => [k, L('tr.touch.' + k)]));
     if (DF.Input.hasPad()) return { turn: L('tr.stick'), thrUp: 'RT', thrDown: 'LT', fire: 'A', bomb: 'X', ace: 'd-pad', missile: 'B', flare: 'Y' };
     return { turn: rot ? '↑ / ↓' : 'W / S', thrUp: rot ? '→' : 'D', thrDown: rot ? '←' : 'A', fire: L('key.space'), bomb: L(rot ? 'tip.bombRot' : 'tip.bombPilot'), ace: '1–4', missile: 'R', flare: 'C' };
   }
@@ -306,7 +307,10 @@
     }
     // esa: hráč 1 vlevo dole, hráč 2 vpravo dole; jeden hráč vpravo nahoře
     if (local) for (const s of slots) acePanel(ctx, g.humanPlane(s), s ? w - 24 - 194 : 24, y1 - (split && !lower ? 94 : 64), s ? ['N1', 'N2', 'N3', 'N4'] : ['1', '2', '3', '4']);
-    else acePanel(ctx, g.humanPlane(slots[0]), w - 24 - 194, 14, ['1', '2', '3', '4']);
+    else if (DF.Touch.on) { // pod prsty: dole uprostřed, 58 px na ikonu (viz #touch .t-aces)
+      const s = 58 / 50 / v.hk;
+      ctx.save(); ctx.translate(w / 2 - 97 * s, h - 6 / v.hk - 47 * s - 3 * s); ctx.scale(s, s); acePanel(ctx, g.humanPlane(slots[0]), 0, 0, ['', '', '', '']); ctx.restore();
+    } else acePanel(ctx, g.humanPlane(slots[0]), w - 24 - 194, 14, ['1', '2', '3', '4']);
     // vlastní letoun v mraku: nepřítel ho nevidí
     for (const s of slots) {
       const p = g.humanPlane(s);
@@ -434,7 +438,7 @@
       if (me) for (const p of g.planes) if (p.ace && p.st === 'fly') { const d = Math.hypot(dx(me.x, p.x), p.y - me.y); if (d < bd) { bd = d; ace = p; } }
     }
     if (!ace || g.over) return;
-    const W = 340, x = w / 2 - W / 2, y = h - 74, hidden = g.inCloud(ace);
+    const W = 340, x = w / 2 - W / 2, y = h - 74 - (DF.Touch.on && !v.local ? 66 / v.hk : 0), hidden = g.inCloud(ace);
     plate(ctx, x, y, W, 44, 0.86);
     ctx.font = `17px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffc9a8';
     ctx.fillText(L('foe.' + ace.ace) + (hidden ? ' · ' + L('hud.aceHidden') : ''), w / 2, y + 20);
@@ -459,7 +463,7 @@
       const sz = R.size(), hk = hudScale(), w = sz.w / hk, h = sz.h / hk;
       const slots = opts.viewSlots, split = R.views() > 1;
       const v = {
-        ctx, g, w, h, split, local: opts.local, coop: g.coop, duel: opts.local && !g.coop, mySide: (g.slots[slots[0]] || {}).side,
+        ctx, g, w, h, hk, split, local: opts.local, coop: g.coop, duel: opts.local && !g.coop, mySide: (g.slots[slots[0]] || {}).side,
         wts: (x, y) => { const p = R.worldToScreen(x, y); p.x /= hk; p.y /= hk; return p; },
       };
       topPad = split ? SPLIT_TOP[0] : g.training ? trainTop(g, w) + TRAIN_H : TOP;

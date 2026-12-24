@@ -35,6 +35,9 @@ Esc = pause, M = sound, N = music. The volume of both and the screen shake can b
 B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
 Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 
+**Touch** (phone, tablet): put your left thumb anywhere on the left and point where the plane should fly; the farther from the centre, the more throttle.
+Weapons are on the right, aces at the bottom. Best held sideways.
+
 **Menus** work without a mouse: arrows / d-pad / left stick move between choices, Enter, Space or A confirms, B goes back, Start picks the highlighted main option.
 
 ## Features
@@ -83,4 +86,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes, levels and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes, levels and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.
