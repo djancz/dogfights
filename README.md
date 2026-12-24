@@ -35,6 +35,9 @@ Esc = pause, M = sound, N = music. The volume of both and the screen shake can b
 B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
 Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 
+**Mouse:** pick *Mouse* in the *Controls* or pause menu. The plane flies towards the cursor · left button fire · right button bomb · wheel (or W/S) throttle ·
+wheel click (or R) missile; flares, afterburner and aces stay on the keyboard. At one keyboard player 1 has the mouse and player 2 the arrow keys.
+
 **Touch** (phone, tablet): put your left thumb anywhere on the left and point where the plane should fly; the farther from the centre, the more throttle.
 Weapons are on the right, aces at the bottom. Best held sideways.
 

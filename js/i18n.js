@@ -29,8 +29,11 @@
       'ctl.title': 'Controls',
       'ctl.rot': 'Rotational (recommended)',
       'ctl.pilot': 'Pilot (classic)',
+      'ctl.mouse': 'Mouse',
       'ctl.rotDesc': 'The up arrow always turns the plane anticlockwise and the down arrow clockwise – no matter which way it is flying.<br>The plane rolls over by itself, but the controls never reverse.',
       'ctl.pilotDesc': 'Pitch is from the pilot\'s point of view: W raises the nose. After a flip (Q) the controls flip with the plane.',
+      'ctl.mouseDesc': 'The plane flies towards the cursor. At one keyboard player 1 has the mouse and player 2 the arrow keys.<br>The keyboard throttle, weapons and aces work as well.',
+      'ctl.aim': 'Direction',
       'ctl.colSingle': 'Vs. bots / online', 'ctl.colP1': 'Player 1 (local)', 'ctl.colP2': 'Player 2 (local)',
       'ctl.turn': 'Turn anticlockwise / clockwise',
       'ctl.throttle': 'Throttle up / down',
@@ -47,7 +50,7 @@
       'snd.sound': 'Sound', 'snd.music': 'Music', 'snd.shake': 'Screen shake and flashes', 'snd.on': 'on', 'snd.off': 'off',
       'ctl.or': 'or',
       'ctl.rshift': 'right {k}',
-      'key.space': 'Space',
+      'key.space': 'Space', 'key.mouse': 'cursor', 'key.lmb': 'left button', 'key.rmb': 'right button', 'key.wheel': 'wheel', 'key.mmb': 'wheel click',
       'ctl.pad': '<b>Gamepad:</b> left stick {stick} · RT/LT throttle · A fire · X bomb · B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause',
       'ctl.padRot': 'up/down turns',
       'ctl.padPilot': 'up/down pitch · LB flip',
@@ -91,6 +94,7 @@
       'brief.launch': 'Take off!',
       'tip.ctrlRot': 'The ↑/↓ arrows turn the plane, →/← is the throttle. The plane rolls over by itself – the controls never reverse.',
       'tip.ctrlTouch': 'Put your left thumb anywhere on the left and point where the plane should fly – the farther from the centre, the more throttle.',
+      'tip.ctrlMouse': 'The plane flies towards the cursor. The left button fires, the right one drops bombs, the wheel or W/S is the throttle.',
       'tip.ctrlPilot': 'W/S raises and lowers the nose, A/D is the throttle, Q flips the plane.',
 
       // duel
@@ -130,7 +134,7 @@
       'net.err.noroom': 'Room does not exist.',
       'net.err.full': 'The room is full.',
       'net.err.rate': 'Too many attempts – wait a minute and try again.',
-      'tip.bombRot': 'Shift, Ctrl or E', 'tip.bombTouch': 'the ● button', 'tip.aceKey': 'key {n}', 'tip.aceTouch': 'icon {n} at the bottom', 'tip.bombPilot': 'E or Ctrl',
+      'tip.bombRot': 'Shift, Ctrl or E', 'tip.bombTouch': 'the ● button', 'tip.bombMouse': 'the right button', 'tip.aceKey': 'key {n}', 'tip.aceTouch': 'icon {n} at the bottom', 'tip.bombPilot': 'E or Ctrl',
       'net.err.connect': 'Could not connect to the server.',
       'on.stalled': 'Connection interrupted – waiting for the other player…',
 
@@ -171,6 +175,7 @@
 
       // výcvik, Přežití, medaile, hodnosti, zbarvení
       'tr.name': 'Training', 'tr.desc': 'the controls in a few short tasks', 'tr.start': 'new here? start with this',
+      'tr.mouse.turn': 'the mouse', 'tr.mouse.thrUp': 'wheel up or W', 'tr.mouse.thrDown': 'wheel down or S', 'tr.mouse.fire': 'left button', 'tr.mouse.bomb': 'right button', 'tr.mouse.missile': 'wheel click or R',
       'tr.good': 'Well done!', 'tr.stick': 'the left stick',
       'tr.touch.turn': 'your left thumb', 'tr.touch.thrUp': 'thumb far from the centre', 'tr.touch.thrDown': 'thumb near the centre', 'tr.touch.fire': '✹', 'tr.touch.bomb': '●', 'tr.touch.ace': 'the icons at the bottom', 'tr.touch.missile': '➤', 'tr.touch.flare': '✺',
       'tr.step.turn': 'Fly a full circle: turn the plane with {turn}.',
@@ -231,12 +236,15 @@
       // nápověda během hry
       'hint.p1Rot': 'Player 1: W/S turn · D/A throttle · F · E · 1–4 aces',
       'hint.p1Pilot': 'Player 1: W S A D · F · E · Q · 1–4 aces',
+      'hint.p1Mouse': 'Player 1: cursor = direction · wheel throttle · left button fire · right button bomb',
       'hint.p1Jet': ' · R missile · C flares · Z AB',
       'hint.p2Rot': 'Player 2: ↑/↓ turn · →/← throttle · Enter · / · Num 1–4',
       'hint.p2Pilot': 'Player 2: ↑ ↓ ← → · Enter · / · Shift · Num 1–4',
       'hint.p2Jet': " · ' missile · ; flares · Num0 AB",
       'hint.rot': '↑/↓ turn · →/← throttle · Space fire · Shift/Ctrl bomb · 1–4 aces',
       'hint.pilot': 'W/S pitch · A/D throttle · Space fire · E bomb · Q flip · 1–4 aces',
+      'hint.mouse': 'Cursor = direction · wheel or W/S throttle · left button fire · right button bomb · 1–4 aces',
+      'hint.mouseOff': 'Want to fly with the mouse? Switch it on in the pause menu (Esc) or under Controls.',
       'hint.jet': ' · R missile · C flares · Z afterburner',
       'hint.pause': ' · Esc pause',
       'hint.touch': 'Left thumb: direction and throttle · ✹ fire · ● bomb',
@@ -322,8 +330,11 @@
       'ctl.title': 'Ovládání',
       'ctl.rot': 'Rotační (doporučeno)',
       'ctl.pilot': 'Pilotní (klasické)',
+      'ctl.mouse': 'Myš',
       'ctl.rotDesc': 'Šipka nahoru letoun vždy otáčí proti směru hodinek, dolů po směru – bez ohledu na to, kam letí.<br>Letoun se sám převrací kolem osy, ovládání se ale nikdy neobrátí.',
       'ctl.pilotDesc': 'Náklon je z pohledu pilota: W zvedá nos. Po převratu (Q) se smysl otočí s letounem.',
+      'ctl.mouseDesc': 'Letoun letí za kurzorem. U jedné klávesnice má myš hráč 1, hráč 2 létá šipkami.<br>Plyn, zbraně a esa fungují i z klávesnice.',
+      'ctl.aim': 'Směr letu',
       'ctl.colSingle': 'Hra proti botům / online', 'ctl.colP1': 'Hráč 1 (lokálně)', 'ctl.colP2': 'Hráč 2 (lokálně)',
       'ctl.turn': 'Otáčet proti / po směru hodinek',
       'ctl.throttle': 'Plyn přidat / ubrat',
@@ -340,7 +351,7 @@
       'snd.sound': 'Zvuk', 'snd.music': 'Hudba', 'snd.shake': 'Otřesy a záblesky', 'snd.on': 'zap.', 'snd.off': 'vyp.',
       'ctl.or': 'nebo',
       'ctl.rshift': '{k} vpravo',
-      'key.space': 'Mezerník',
+      'key.space': 'Mezerník', 'key.mouse': 'kurzor', 'key.lmb': 'levé tlačítko', 'key.rmb': 'pravé tlačítko', 'key.wheel': 'kolečko', 'key.mmb': 'stisk kolečka',
       'ctl.pad': '<b>Gamepad:</b> levá páčka {stick} · RT/LT plyn · A střelba · X bomba · B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza',
       'ctl.padRot': 'nahoru/dolů otáčí',
       'ctl.padPilot': 'nahoru/dolů náklon · LB převrátit',
@@ -381,6 +392,7 @@
       'brief.launch': 'Vzlet!',
       'tip.ctrlRot': 'Šipkami ↑/↓ letoun otáčíte, →/← je plyn. Letoun se sám převrací – ovládání se nikdy neobrátí.',
       'tip.ctrlTouch': 'Položte levý palec kamkoli vlevo a ukažte, kam má letoun letět – čím dál od středu, tím víc plynu.',
+      'tip.ctrlMouse': 'Letoun letí za kurzorem. Levé tlačítko střílí, pravé shazuje bomby, kolečko nebo W/S je plyn.',
       'tip.ctrlPilot': 'W/S zvedá a sklání nos, A/D je plyn, Q letoun převrátí.',
 
       'tgt.title': 'Do kolika sestřelů?',
@@ -418,7 +430,7 @@
       'net.err.noroom': 'Místnost neexistuje.',
       'net.err.full': 'Místnost je plná.',
       'net.err.rate': 'Příliš mnoho pokusů – chvíli počkejte a zkuste to znovu.',
-      'tip.bombRot': 'Shift, Ctrl nebo E', 'tip.bombTouch': '●', 'tip.aceKey': 'klávesa {n}', 'tip.aceTouch': '{n}. ikona dole', 'tip.bombPilot': 'E nebo Ctrl',
+      'tip.bombRot': 'Shift, Ctrl nebo E', 'tip.bombTouch': '●', 'tip.bombMouse': 'pravého tlačítka', 'tip.aceKey': 'klávesa {n}', 'tip.aceTouch': '{n}. ikona dole', 'tip.bombPilot': 'E nebo Ctrl',
       'net.err.connect': 'Spojení se serverem se nezdařilo.',
       'on.stalled': 'Spojení přerušeno – čekám na druhého hráče…',
 
@@ -457,6 +469,7 @@
       'hud.home': 'ZÁKLADNA', 'hud.wing': 'WINGMAN', 'hud.hidden': 'skrytý v mraku',
 
       'tr.name': 'Výcvik', 'tr.desc': 'ovládání v pár krátkých úkolech', 'tr.start': 'hrajete poprvé? začněte tady',
+      'tr.mouse.turn': 'myši', 'tr.mouse.thrUp': 'kolečko nahoru nebo W', 'tr.mouse.thrDown': 'kolečko dolů nebo S', 'tr.mouse.fire': 'levé tlačítko', 'tr.mouse.bomb': 'pravé tlačítko', 'tr.mouse.missile': 'stisk kolečka nebo R',
       'tr.good': 'Výborně!', 'tr.stick': 'levé páčky',
       'tr.touch.turn': 'levého palce', 'tr.touch.thrUp': 'palec daleko od středu', 'tr.touch.thrDown': 'palec blízko středu', 'tr.touch.fire': '✹', 'tr.touch.bomb': '●', 'tr.touch.ace': 'ikony dole', 'tr.touch.missile': '➤', 'tr.touch.flare': '✺',
       'tr.step.turn': 'Opište letounem celý kruh: zatáčíte pomocí {turn}.',
@@ -515,12 +528,15 @@
 
       'hint.p1Rot': 'Hráč 1: W/S otáčení · D/A plyn · F · E · 1–4 esa',
       'hint.p1Pilot': 'Hráč 1: W S A D · F · E · Q · 1–4 esa',
+      'hint.p1Mouse': 'Hráč 1: kurzor = směr · kolečko plyn · levé tlačítko střelba · pravé tlačítko bomba',
       'hint.p1Jet': ' · R raketa · C světlice · Z AB',
       'hint.p2Rot': 'Hráč 2: ↑/↓ otáčení · →/← plyn · Enter · / · Num 1–4',
       'hint.p2Pilot': 'Hráč 2: ↑ ↓ ← → · Enter · / · Shift · Num 1–4',
       'hint.p2Jet': " · ' raketa · ; světlice · Num0 AB",
       'hint.rot': '↑/↓ otáčení · →/← plyn · Mezerník střelba · Shift/Ctrl bomba · 1–4 esa',
       'hint.pilot': 'W/S náklon · A/D plyn · Mezerník střelba · E bomba · Q převrátit · 1–4 esa',
+      'hint.mouse': 'Kurzor = směr · kolečko nebo W/S plyn · levé tlačítko střelba · pravé tlačítko bomba · 1–4 esa',
+      'hint.mouseOff': 'Chcete létat myší? Zapnete ji v pauze (Esc) nebo v nabídce Ovládání.',
       'hint.jet': ' · R raketa · C světlice · Z přídavné spalování',
       'hint.pause': ' · Esc pauza',
       'hint.touch': 'Levý palec: směr a plyn · ✹ střelba · ● bomba',
@@ -618,7 +634,7 @@
   DF.sideName = (era, s) => DF.t(`side.${era}.${s}`);
   DF.levelName = (i) => lvl(i).name;
   DF.levelBrief = (i, era) => lvl(i).brief.replace(/\{(\w+)\}/g, (m, k) => DF.t(`term.${k}.${era}`));
-  DF.levelTip = (i, ctrl) => { const tip = lvl(i).tip; return tip === 'ctrl' ? DF.t('tip.ctrl' + ctrl) : tip.replace('{bomb}', DF.t('tip.bomb' + ctrl)).replace(/\{ace(\d)\}/, (m, n) => DF.t(ctrl === 'Touch' ? 'tip.aceTouch' : 'tip.aceKey', { n })); }; // ctrl: 'Rot' | 'Pilot' | 'Touch'
+  DF.levelTip = (i, ctrl) => { const tip = lvl(i).tip; return tip === 'ctrl' ? DF.t('tip.ctrl' + ctrl) : tip.replace('{bomb}', DF.t('tip.bomb' + ctrl)).replace(/\{ace(\d)\}/, (m, n) => DF.t(ctrl === 'Touch' ? 'tip.aceTouch' : 'tip.aceKey', { n })); }; // ctrl: 'Rot' | 'Pilot' | 'Mouse' | 'Touch'
   DF.targetName = (kind, era) => DF.t(`target.${kind}.${era}`);
   DF.nationName = (n) => { const k = 'nation.' + n; const v = DF.t(k); return v === k ? n : v; };
 

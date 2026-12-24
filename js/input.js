@@ -1,14 +1,17 @@
 /* Dogfights – vstup z klávesnice a gamepadu
  *
- * Dva režimy ovládání (DF.Input.ctrl):
+ * Tři režimy ovládání (DF.Input.ctrl):
  *  'rot'   – rotační (výchozí): ↑/↓ (W/S) otáčí letoun proti / po směru hodinek na obrazovce,
  *            →/← (D/A) plyn. Převrat letounu je jen vizuální, smysl ovládání se nikdy nemění.
  *  'pilot' – pilotní: W/S náklon z pohledu pilota, A/D plyn, Q převrátit.
+ *  'mouse' – myš: letoun letí za kurzorem, levé tlačítko střílí, pravé shazuje pumy, kolečko (nebo W/S) je plyn.
+ *            U jedné klávesnice má myš hráč 1, hráč 2 ovládá rotačně.
  * Vstup pro hru: { rot, turn, pitch, thr, fire, bomb, ab, flip, missile, flare, ace }
  *  turn  – rotační režim, +1 = proti směru hodinek
  *  pitch – pilotní režim, +1 = nos nahoru z pohledu pilota
  *  ace   – 0 nebo číslo manévru esa 1–4 (jednorázově)
- *  aim, power – jen z dotykové páčky: směr letu (rad) a plyn; na turn a thr je převádí main.js podle letounu
+ *  aim, power – jen z dotykové páčky: směr letu (rad) a plyn; ptr – poloha kurzoru myši.
+ *            Na turn a thr je převádí main.js podle letounu.
  */
 (function () {
   const DF = window.DF;
@@ -24,7 +27,8 @@
   const SINGLE_FLARE = ['KeyC', 'Semicolon'];
 
   let ctrl = 'rot';
-  try { if (localStorage.getItem('df_ctrl') === 'pilot') ctrl = 'pilot'; } catch (e) { /* nic */ }
+  const MODES = ['rot', 'pilot', 'mouse'];
+  try { const v = localStorage.getItem('df_ctrl'); if (MODES.includes(v)) ctrl = v; } catch (e) { /* nic */ }
 
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
@@ -49,7 +53,39 @@
     if (DF.Audio) DF.Audio.resume();
   });
   window.addEventListener('keyup', (e) => down.delete(e.code));
-  window.addEventListener('blur', () => down.clear());
+  window.addEventListener('blur', () => { down.clear(); mouse.btn.fill(false); });
+
+  // ------------------------------------------------------------ myš
+  const NOTCH = 130; // ms přidávání nebo ubírání plynu na jeden krok kolečka
+  const mouse = { x: 0, y: 0, btn: [false, false, false], missile: false, thr: 0, until: 0, used: false };
+  const flying = (e) => ctrl === 'mouse' && e.target && e.target.id === 'c'; // v menu patří myš tlačítkům
+  window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  window.addEventListener('mousedown', (e) => {
+    if (DF.Touch.on || !e.target || e.target.id !== 'c') return;
+    mouse.used = true;
+    if (ctrl !== 'mouse') return;
+    e.preventDefault(); // stisk kolečka by jinak zapnul posouvání stránky
+    mouse.btn[e.button] = true;
+    if (e.button === 1) mouse.missile = true;
+    if (DF.Audio) DF.Audio.resume();
+  });
+  window.addEventListener('mouseup', (e) => { mouse.btn[e.button] = false; });
+  window.addEventListener('contextmenu', (e) => { if (flying(e)) e.preventDefault(); });
+  window.addEventListener('wheel', (e) => {
+    if (!flying(e) || !e.deltaY) return;
+    const now = performance.now(), dir = e.deltaY < 0 ? 1 : -1, px = Math.abs(e.deltaY) * (e.deltaMode ? 33 : 1);
+    mouse.until = (dir === mouse.thr ? Math.max(now, mouse.until) : now) + Math.min(NOTCH, px * NOTCH / 100); // touchpad posílá mnoho drobných kroků
+    mouse.thr = dir;
+  }, { passive: true });
+  // doplní do vstupu hráče u myši tlačítka, kolečko a polohu kurzoru
+  function addMouse(o) {
+    if (ctrl !== 'mouse') return o;
+    if (performance.now() < mouse.until) o.thr = c1(o.thr + mouse.thr);
+    o.fire = o.fire || mouse.btn[0]; o.bomb = o.bomb || mouse.btn[2]; o.missile = o.missile || mouse.missile;
+    mouse.missile = false;
+    o.ptr = { x: mouse.x, y: mouse.y };
+    return o;
+  }
 
   const any = (...codes) => codes.some((c) => down.has(c));
   const take = (obj, key, i) => {
@@ -119,7 +155,11 @@
 
   // klávesové sady: [otáčení +, otáčení −, plyn +, plyn −] podle režimu
   function keysFor(set) {
-    const rot = ctrl === 'rot';
+    const rot = ctrl !== 'pilot';
+    if (ctrl === 'mouse' && set !== 'p2') { // zatáčí myš, klávesy mají jen plyn
+      const more = ['KeyW', 'KeyD'], less = ['KeyS', 'KeyA'];
+      return { turn: 0, pitch: 0, thr: set === 'p1' ? axis(more, less) : axis([...more, 'ArrowUp', 'ArrowRight'], [...less, 'ArrowDown', 'ArrowLeft']) };
+    }
     if (set === 'p1') return rot
       ? { turn: axis(['KeyW'], ['KeyS']), pitch: 0, thr: axis(['KeyD'], ['KeyA']) }
       : { turn: 0, pitch: axis(['KeyW'], ['KeyS']), thr: axis(['KeyD'], ['KeyA']) };
@@ -133,30 +173,30 @@
 
   DF.Input = {
     get ctrl() { return ctrl; },
-    setCtrl(m) { ctrl = m === 'pilot' ? 'pilot' : 'rot'; try { localStorage.setItem('df_ctrl', ctrl); } catch (e) { /* nic */ } },
+    setCtrl(m) { ctrl = MODES.includes(m) ? m : 'rot'; try { localStorage.setItem('df_ctrl', ctrl); } catch (e) { /* nic */ } },
     // vrací pole vstupů pro sloty podle režimu: 'single' | 'local'
     read(layout) {
       const ps = pollPads();
-      const rot = ctrl === 'rot';
+      const rot = ctrl !== 'pilot';
       const out = [];
       if (layout === 'local') {
-        out.push(merge(Object.assign({ rot }, keysFor('p1'), {
+        out.push(addMouse(merge(Object.assign({ rot }, keysFor('p1'), {
           fire: any('KeyF', 'Space'), bomb: any('KeyE'), ab: any('KeyZ'),
           flip: take(edge, 'flip', 0), missile: take(edge, 'missile', 0), flare: take(edge, 'flare', 0), ace: take(edge, 'ace', 0),
-        }), padInput(ps[0], 0)));
+        }), padInput(ps[0], 0))));
         out.push(merge(Object.assign({ rot }, keysFor('p2'), {
           fire: any('Enter', 'ControlRight', 'NumpadEnter'), bomb: any('Slash'), ab: any('Numpad0', 'AltRight'),
           flip: take(edge, 'flip', 1), missile: take(edge, 'missile', 1), flare: take(edge, 'flare', 1), ace: take(edge, 'ace', 1),
         }), padInput(ps[1], 1)));
         edge.fs = edge.ms = edge.fls = false; edge.as = 0;
       } else {
-        out.push(merge(Object.assign({ rot }, keysFor('single'), {
+        out.push(addMouse(merge(Object.assign({ rot }, keysFor('single'), {
           fire: any('Space', 'KeyF', 'Enter', 'ControlRight'),
           // v rotačním režimu se Shift nepoužívá k převratu, slouží (jako Ctrl) k bombám
           bomb: any('KeyE', 'KeyB', 'Slash', 'ControlLeft') || (rot && any('ShiftLeft', 'ShiftRight')),
           ab: any('KeyZ', 'Numpad0'),
           flip: take(edge, 'fs'), missile: take(edge, 'ms'), flare: take(edge, 'fls'), ace: take(edge, 'as'),
-        }), padInput(ps[0], 0)));
+        }), padInput(ps[0], 0))));
         const tc = DF.Touch.read();
         if (tc) { const o = out[0]; for (const k of ['fire', 'bomb', 'ab', 'missile', 'flare', 'ace']) o[k] = o[k] || tc[k]; o.aim = tc.aim; o.power = tc.power; }
         edge.flip[0] = edge.flip[1] = false;
@@ -193,12 +233,15 @@
     pausePressed() { const v = DF.Touch.pausePressed() || edge.pause; edge.pause = false; return v; },
     anyPressed() { const v = edge.any; edge.any = false; return v; },
     held(code) { return down.has(code); },
+    // klikl hráč do obrazu, i když myší nelétá? (jednou, kvůli nápovědě)
+    mouseTried() { const v = mouse.used && ctrl !== 'mouse'; mouse.used = false; return v; },
     clearEdges() {
       edge.flip[0] = edge.flip[1] = edge.fs = false;
       edge.missile[0] = edge.missile[1] = edge.ms = false;
       edge.flare[0] = edge.flare[1] = edge.fls = false;
       edge.ace[0] = edge.ace[1] = edge.as = 0;
       edge.pause = false;
+      mouse.missile = mouse.used = false; mouse.btn.fill(false); mouse.until = 0;
       for (const e of padEdge) for (const k in e) e[k] = false;
     },
   };

@@ -201,9 +201,10 @@
   }
   // názvy kláves (nebo tlačítek gamepadu) do textů výcviku
   function trainKeys() {
-    const rot = DF.Input.ctrl === 'rot';
+    const rot = DF.Input.ctrl === 'rot', key = (k) => L('tr.mouse.' + k);
     if (DF.Touch.on) return Object.fromEntries(['turn', 'thrUp', 'thrDown', 'fire', 'bomb', 'ace', 'missile', 'flare'].map((k) => [k, L('tr.touch.' + k)]));
     if (DF.Input.hasPad()) return { turn: L('tr.stick'), thrUp: 'RT', thrDown: 'LT', fire: 'A', bomb: 'X', ace: 'd-pad', missile: 'B', flare: 'Y' };
+    if (DF.Input.ctrl === 'mouse') return { turn: key('turn'), thrUp: key('thrUp'), thrDown: key('thrDown'), fire: key('fire'), bomb: key('bomb'), ace: '1–4', missile: key('missile'), flare: 'C' };
     return { turn: rot ? '↑ / ↓' : 'W / S', thrUp: rot ? '→' : 'D', thrDown: rot ? '←' : 'A', fire: L('key.space'), bomb: L(rot ? 'tip.bombRot' : 'tip.bombPilot'), ace: '1–4', missile: 'R', flare: 'C' };
   }
 

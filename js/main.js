@@ -156,6 +156,11 @@
     <button data-act="setSnd" data-w="music" data-then="${then}">${t('snd.music')}: ${volText('music')}</button>
     <button data-act="setSnd" data-w="shake" data-then="${then}">${t('snd.shake')}: ${t(R.calm() ? 'snd.off' : 'snd.on')}</button></div>`;
 
+  // volba ovládání; data-then = obrazovka k překreslení
+  const CTRL = { rot: 'Rot', pilot: 'Pilot', mouse: 'Mouse' }; // přípona textů pro daný režim
+  const ctrlSeg = (then) => `<div class="row seg ctrl">${Object.keys(CTRL).map((m) =>
+    `<button class="${DF.Input.ctrl === m ? 'primary' : ''}" data-act="setCtrl" data-m="${m}" data-then="${then}">${t('ctl.' + m)}</button>`).join('')}</div>`;
+
   // ------------------------------------------------------------ obrazovky
   function mainMenu() {
     S.state = 'menu'; S.game = null;
@@ -175,10 +180,16 @@
   }
 
   function controls() {
-    const rot = DF.Input.ctrl === 'rot';
+    const ctrl = DF.Input.ctrl, rot = ctrl !== 'pilot', mouse = ctrl === 'mouse';
     const k = (...a) => a.map((x) => `<kbd>${x}</kbd>`).join('');
     const sp = t('key.space'), or = t('ctl.or');
-    const rows = rot
+    const twice = (s) => `<td>${s}</td><td>${s}</td>`; // myší hraje i hráč 1 u jedné klávesnice
+    const rows = mouse
+      ? `<tr><td>${t('ctl.aim')}</td>${twice(k(t('key.mouse')))}<td>${k('↑', '↓')}</td></tr>
+         <tr><td>${t('ctl.throttle')}</td>${twice(`${k(t('key.wheel'))} / ${k('W', 'S')}`)}<td>${k('→', '←')}</td></tr>
+         <tr><td>${t('ctl.fire')}</td>${twice(`${k(t('key.lmb'))} / ${k(sp)}`)}<td>${k('Enter')}</td></tr>
+         <tr><td>${t('ctl.bomb')}</td>${twice(`${k(t('key.rmb'))} / ${k('E')}`)}<td>${k('/')}</td></tr>`
+      : rot
       ? `<tr><td>${t('ctl.turn')}</td><td>${k('↑', '↓')} ${or} ${k('W', 'S')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
          <tr><td>${t('ctl.throttle')}</td><td>${k('→', '←')} ${or} ${k('D', 'A')}</td><td>${k('D', 'A')}</td><td>${k('→', '←')}</td></tr>
          <tr><td>${t('ctl.fire')}</td><td>${k(sp)} / ${k('F')}</td><td>${k('F')} / ${k(sp)}</td><td>${k('Enter')}</td></tr>
@@ -189,16 +200,13 @@
          <tr><td>${t('ctl.bomb')}</td><td>${k('E')} / ${k('Ctrl')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>
          <tr><td>${t('ctl.flip')}</td><td>${k('Q')} / ${k('Shift')}</td><td>${k('Q')}</td><td>${t('ctl.rshift', { k: k('Shift') })}</td></tr>`;
     ui(`<h2>${t('ctl.title')}</h2>
-      <div class="row seg">
-        <button class="${rot ? 'primary' : ''}" data-act="setCtrl" data-m="rot">${t('ctl.rot')}</button>
-        <button class="${rot ? '' : 'primary'}" data-act="setCtrl" data-m="pilot">${t('ctl.pilot')}</button>
-      </div>
-      <p class="sub">${t(rot ? 'ctl.rotDesc' : 'ctl.pilotDesc')}</p>
+      ${ctrlSeg('controls')}
+      <p class="sub">${t(`ctl.${ctrl}Desc`)}</p>
       <table class="keys">
         <tr><th></th><th>${t('ctl.colSingle')}</th><th>${t('ctl.colP1')}</th><th>${t('ctl.colP2')}</th></tr>
         ${rows}
         <tr><td>${t('ctl.aces')}</td><td>${k('1', '2', '3', '4')}</td><td>${k('1', '2', '3', '4')}</td><td>${k('Num 1–4')} / ${k('7–0')}</td></tr>
-        <tr><td>${t('ctl.missile')}</td><td>${k('R')}</td><td>${k('R')}</td><td>${k("'")}</td></tr>
+        <tr><td>${t('ctl.missile')}</td>${twice(`${mouse ? k(t('key.mmb')) + ' / ' : ''}${k('R')}`)}<td>${k("'")}</td></tr>
         <tr><td>${t('ctl.flare')}</td><td>${k('C')}</td><td>${k('C')}</td><td>${k(';')}</td></tr>
         <tr><td>${t('ctl.ab')}</td><td>${k('Z')} ${t('ctl.hold')}</td><td>${k('Z')}</td><td>${k('Num 0')} / ${k('AltGr')}</td></tr>
         <tr><td>${t('ctl.pause')}</td><td colspan="3">${k('Esc')} / ${k('M')} / ${k('N')}</td></tr>
@@ -279,7 +287,7 @@
   function briefing() {
     const lv = DF.LEVELS[S.level];
     setBackgroundLater(S.era, lv.theme, S.level);
-    const tip = DF.levelTip(S.level, DF.Touch.on ? 'Touch' : DF.Input.ctrl === 'rot' ? 'Rot' : 'Pilot');
+    const tip = DF.levelTip(S.level, DF.Touch.on ? 'Touch' : CTRL[DF.Input.ctrl]);
     const coop = coopOn(), best = coop ? 0 : Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
     // vedlejší cíle za bonus a wingman
     const goals = [lv.scout && 'scout', lv.home && 'base', lv.airship && 'front', lv.escort && 'escort'].filter(Boolean);
@@ -340,7 +348,11 @@
     mainMenu() { leaveOnlineQuiet(); hist.length = 0; mainMenu(); },
     controls() { controls(); },
     logbook() { logbook(); },
-    setCtrl(d) { DF.Input.setCtrl(d.m); controls(); },
+    setCtrl(d) {
+      DF.Input.setCtrl(d.m);
+      if (d.then === 'pause') { pauseMenu(); setHint(S.game.cfg); } else controls();
+      const b = $ui.querySelector(`[data-m="${d.m}"]`); if (b) b.focus({ preventScroll: true });
+    },
     setSnd(d) {
       if (d.w === 'shake') R.setCalm(!R.calm()); else DF.Audio.cycleVolume(d.w);
       if (d.then === 'pause') pauseMenu(); else controls();
@@ -582,13 +594,21 @@
     R.clearFx(); DF.Hud.clear();
     DF.Input.clearEdges();
     clearUi();
-    const jet = PLANES[cfg.players[0].type].jet;
-    const rot = DF.Input.ctrl === 'rot';
-    $hint.textContent = S.local
-      ? t(rot ? 'hint.p1Rot' : 'hint.p1Pilot') + (jet ? t('hint.p1Jet') : '') +
-        '        ' + t(rot ? 'hint.p2Rot' : 'hint.p2Pilot') + (jet ? t('hint.p2Jet') : '')
-      : DF.Touch.on ? t('hint.touch') : t(rot ? 'hint.rot' : 'hint.pilot') + (jet ? t('hint.jet') : '') + t('hint.pause');
-    setTimeout(() => { if (S.state === 'play') $hint.textContent = ''; }, 9000);
+    setHint(cfg);
+  }
+
+  // řádek s ovládáním u spodního okraje; po chvíli zmizí
+  let hintJob = 0;
+  function showHint(s) {
+    const id = ++hintJob;
+    $hint.textContent = s;
+    setTimeout(() => { if (id === hintJob && !S.stalled) $hint.textContent = ''; }, 9000);
+  }
+  function setHint(cfg) {
+    const jet = PLANES[cfg.players[0].type].jet, m = CTRL[DF.Input.ctrl];
+    showHint(S.local
+      ? t('hint.p1' + m) + (jet ? t('hint.p1Jet') : '') + '        ' + t(m === 'Pilot' ? 'hint.p2Pilot' : 'hint.p2Rot') + (jet ? t('hint.p2Jet') : '')
+      : DF.Touch.on ? t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause'));
   }
 
   // ------------------------------------------------------------ herní smyčka
@@ -605,6 +625,10 @@
       if (S.slowT == null) S.slowT = 1.3;
       if (S.slowT > 0) { S.slowT -= real; dt *= 0.28; }
     }
+    // myší se míří kurzorem, u klávesnice při letu jen překáží
+    const cur = !g || S.state !== 'play' || g.over || DF.Touch.on ? '' : DF.Input.ctrl === 'mouse' ? 'aim' : 'fly';
+    if (cur !== canvas.className) canvas.className = cur;
+    if (cur === 'fly' && DF.Input.mouseTried() && !S.mouseTip) { S.mouseTip = true; showHint(t('hint.mouseOff')); }
     DF.Touch.show(!!g && S.state === 'play' && !g.over, g && PLANES[g.cfg.players[0].type].missiles, S.local);
     if (S.state === 'menu' || !g) {
       R.setViews(1);
@@ -654,7 +678,7 @@
         if (!stale) { g.extrapolate(dt); g.t += dt; }
       } else {
         const inputs = S.local ? DF.Input.read('local') : DF.Input.read('single');
-        if (neutral) Object.assign(inputs[0], NEUTRAL); else if (!S.local) steer(inputs[0], g.humanPlane(0));
+        if (neutral) Object.assign(inputs[0], NEUTRAL); else steer(inputs[0], g.humanPlane(0));
         if (online) {
           // vstup hosta starší než 1 s se nedrží (zaseknutá střelba / zatáčka při výpadku)
           const stale = nowMs - S.remoteInT > 1000;
@@ -710,12 +734,18 @@
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
 
-  // dotyková páčka ukazuje směr letu: převést na otáčení a plyn podle toho, jak letoun právě letí
+  // dotyková páčka nebo kurzor myši ukazuje směr letu: převést na otáčení a plyn podle toho, jak letoun právě letí
   function steer(inp, p) {
-    if (inp.aim == null || !p) return;
+    if (!p) return;
+    if (inp.ptr && inp.aim == null && !inp.turn) { // vychýlená páčka gamepadu má přednost
+      R.useView(0); // rozdělená obrazovka: myš má hráč 1 v horní polovině
+      const q = R.worldToScreen(p.x, p.y), ex = inp.ptr.x - q.x, ey = inp.ptr.y - q.y;
+      if (Math.hypot(ex, ey) > 24) inp.aim = Math.atan2(ey, ex); // kurzor přímo na letounu: letět rovně
+    }
+    if (inp.aim == null) return;
     inp.rot = true;
     inp.turn = DF.clamp(DF.wrapAngle(p.a - inp.aim) * 3.2, -1, 1);
-    inp.thr = DF.clamp((inp.power - p.thr) * 6, -1, 1);
+    if (inp.power != null) inp.thr = DF.clamp((inp.power - p.thr) * 6, -1, 1);
   }
   const NEUTRAL = { turn: 0, pitch: 0, thr: 0, fire: false, bomb: false, ab: false, flip: false, missile: false, flare: false, ace: 0 };
   // ukazatel výpadku spojení v řádku s nápovědou
@@ -822,7 +852,7 @@
   }
 
   function pauseMenu() {
-    ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>${sndSeg('pause')}`, { noFocus: true });
+    ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>${DF.Touch.on ? '' : ctrlSeg('pause')}${sndSeg('pause')}`, { noFocus: true });
   }
 
   // medaile za misi: list = Progress.judge, had = maska dřív získaných, fresh = nově získané
