@@ -49,7 +49,7 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 - **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku a za dosažení 5., 10. a 15. vlny v Přežití. Body zvyšují hodnost
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
-  radarové aerostaty), vzducholoď (AWACS), zásobovací vlak a pozemní základny. Žlutá šipka **CÍL** ukazuje směr.
+  radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Žlutá šipka **CÍL** ukazuje směr.
 - **Vlny a obtížnost:** nepřátelé přilétají ve vlnách a na hráče útočí naráz nejvýš dva (na lehkou jen jeden), ostatní krouží opodál.
   Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů, palbu děl i počet letounů; rekordy se vedou pro každou zvlášť.
   Po odražené vlně spadne poškozenému hráči na lehkou a normální obtížnost bedna s opravou.
@@ -75,7 +75,7 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
 ## Grafika
 Vše je kreslené procedurálně, bez obrázků: malované pásy hor (šum, osvětlení svahů, sníh, lesy, opar) se generují
 při startu levelu (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní levely mají sníh a sněžení.
-Každá mise má vlastní terén s poli, lesy, silnicí a řekami. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
+Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami a třpytem. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
 výbuchy osvětlují okolí a po bojích zůstávají krátery a sloupy kouře. Na letadlech je vidět poškození.
 Hudba i zvuky se skládají za běhu (`js/audio.js`), hudba přitvrdí, když je nepřítel blízko.
 

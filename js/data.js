@@ -149,6 +149,7 @@
   // až je předchozí sestřelená nebo po čase
   // aa: protiletadlová děla, sam: raketové odpalovače (v éře 1–2 se z nich stanou další děla),
   // bases: pozemní základny, které je nutné zničit (hlavně bombami)
+  // sea: část krajiny zabírá moře; ships: lodě na něm (cíle mise)
   // balloons / airship / train: cíle misí, které je nutné zničit
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
   // spare: letouny navíc v dlouhých misích; par: čas na medaili v sekundách podle éry
@@ -159,10 +160,10 @@
     { theme: 'winter', waves: [[['light', 2, 0.22]]], aa: 0, par: [60, 60, 50] },
     { theme: 'fog', waves: [[['light', 2, 0.32]], [['std', 1, 0.32]]], aa: 0, balloons: 2, par: [100, 100, 95] },
     { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: true, par: [110, 95, 80] },
-    { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, wing: true, par: [130, 130, 80] },
+    { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, sea: true, wing: true, spare: 1, par: [130, 130, 80] },
     { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 1, 0.55]]], aa: 2, sam: 1, bases: 2, wing: true, par: [130, 95, 100] },
     { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: true, spare: 1, par: [90, 80, 95] },
-    { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, bases: 2, home: true, wing: true, spare: 1, par: [180, 165, 130] },
+    { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: true, spare: 1, par: [180, 165, 130] },
     { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: true, spare: 2, par: [220, 210, 200] },
     { theme: 'sunset', waves: [[['std', 2, 0.55]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: true, spare: 4, par: [270, 260, 220] },
   ];
@@ -220,26 +221,27 @@
   const table = new Float32Array(TN + 1);
   const RIVER_H = 6; // výška hladiny nad nulou
   const BANK = 150; // šířka břehu
-  DF.rivers = []; // { x: střed, w: šířka, ph: tvar meandru }
+  DF.rivers = []; // { x: střed, w: šířka, ph: tvar meandru, sea: moře }
   DF.terrainSeed = -1;
   DF.terrain = (x) => { // y povrchu země
     let u = x / TS; u -= Math.floor(u / TN) * TN;
     const i = u | 0;
     return table[i] + (table[i + 1] - table[i]) * (u - i);
   };
-  // avoid: [[střed, poloměr], …] = místa, kudy řeka nesmí (základny, trať)
-  DF.setTerrain = (seed, avoid) => {
+  // avoid: [[střed, poloměr], …] = místa, kudy řeka nesmí (základny, trať); sea: { x, w } = moře
+  DF.setTerrain = (seed, avoid, sea) => {
     const r = DF.rng(seed * 131 + 17), k = TAU / W;
     DF.terrainSeed = seed;
     // ráz krajiny: roviny, pahorkatina, kopce
     const [base, ...amp] = [[44, 20, 15, 9, 5], [55, 38, 26, 14, 8], [78, 52, 34, 16, 8]][seed ? Math.floor(r() * 3) : 1];
     const n = seed ? [2 + Math.floor(r() * 3), 6 + Math.floor(r() * 4), 13 + Math.floor(r() * 7), 31 + Math.floor(r() * 8)] : [3, 7, 17, 35];
     const ph = seed ? n.map(() => r() * TAU) : [1.3, 0.4, 2.0, 0];
-    DF.rivers = [];
-    for (let tries = 0, want = 1 + Math.floor(r() * 2); seed && tries < 40 && DF.rivers.length < want; tries++) {
+    DF.rivers = sea ? [{ x: DF.wrapX(sea.x), w: sea.w, ph: 1, sea: true }] : [];
+    const taken = DF.rivers.length;
+    for (let tries = 0, want = 1 + Math.floor(r() * 2); seed && tries < 40 && DF.rivers.length < want + taken; tries++) {
       const q = { x: r() * W, w: 230 + r() * 190, ph: r() * 6 };
       const free = ([c, h]) => Math.abs(DF.dx(c, q.x)) > h + q.w / 2 + BANK;
-      if ((avoid || []).every(free) && DF.rivers.every((o) => free([o.x, 2200]))) DF.rivers.push(q);
+      if ((avoid || []).every(free) && DF.rivers.every((o) => free([o.x, Math.max(2200, o.w / 2 + 500)]))) DF.rivers.push(q);
     }
     for (let i = 0; i <= TN; i++) {
       const x = i * TS;
@@ -266,7 +268,7 @@
     if (lv.home) avoid.push([hx - 300, 420]);
     if (lv.train) avoid.push([hx - W * 0.3 + 950, 1250]);
     for (let k = 0, nb = lv.bases || 0; k < nb; k++) avoid.push([hx + W / 2 + (k - (nb - 1) / 2) * 2300, 520]);
-    DF.setTerrain(level + 1, avoid);
+    DF.setTerrain(level + 1, avoid, lv.sea ? { x: hx + W / 2, w: 5200 } : null);
   };
   DF.setTerrain(0);
 })();

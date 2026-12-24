@@ -263,7 +263,7 @@
       if (!b.home) addArrow(b.x, b.y - b.h, 'base', 'rgba(230,150,60,0.85)');
       else if ((g.goals || []).some((q) => q.k === 'base' && q.eta != null && q.eta < 40)) addArrow(b.x, b.y - b.h, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
     }
-    for (const q of g.targets || []) if (!q.dead) addArrow(q.x, q.kind === 'train' ? q.y - 30 : q.y, 'target', 'rgba(245,210,90,0.95)', L('hud.target'), '#f5d25a');
+    for (const q of g.targets || []) if (!q.dead) addArrow(q.x, q.dir ? q.y - 30 : q.y, 'target', 'rgba(245,210,90,0.95)', L('hud.target'), '#f5d25a');
     for (const k of g.pickups || []) addArrow(k.x, k.y, 'base', 'rgba(120,220,140,0.85)');
     // u levého a pravého okraje až pod panelem letounu (a pod řadou životů)
     let topL = box.t, topR = box.t;
@@ -341,7 +341,7 @@
     if (left) parts.push(L('hud.planes', { n: left }));
     if (nb) parts.push(L('hud.bases', { a: bl, b: nb }));
     const T = g.targets || [];
-    for (const kind of ['balloon', 'airship', 'train']) {
+    for (const kind of ['balloon', 'airship', 'train', 'ship']) {
       const all = T.filter((t) => t.kind === kind);
       if (!all.length) continue;
       const alive = all.filter((t) => !t.dead).length;
@@ -375,6 +375,11 @@
       const [kx, ky] = rpos(c.x, c.y);
       ctx.fillStyle = 'rgba(215,225,235,0.2)'; ctx.beginPath(); ctx.ellipse(clamp(kx, rx + 6, rx + rw - 6), ky, Math.max(4, c.rx / rng * rw / 2), 3.4, 0, 0, Math.PI * 2); ctx.fill();
     }
+    for (const q of DF.rivers) if (q.sea) { // moře: modrý pruh u spodního okraje
+      const half = q.w / 2 / rng * rw / 2, [mx] = rpos(q.x, 0);
+      ctx.fillStyle = 'rgba(90,150,200,0.6)';
+      for (const o of [-rw, 0, rw]) { const a = Math.max(rx, mx + o - half), b = Math.min(rx + rw, mx + o + half); if (b > a) ctx.fillRect(a, ry + rh - 3, b - a, 3); }
+    }
     for (const b of g.bases || []) {
       const [bx] = rpos(b.x, 0);
       ctx.fillStyle = b.dead ? 'rgba(120,120,120,0.6)' : b.home ? '#8fd69a' : '#f08a3a'; ctx.fillRect(bx - 4, ry + rh - 8, 8, 6);
@@ -382,7 +387,7 @@
     for (const t of g.targets || []) {
       if (t.dead) continue;
       const [tx, ty] = rpos(t.x, t.y);
-      ctx.fillStyle = '#f5d25a'; ctx.fillRect(tx - 3, (t.kind === 'train' ? ry + rh - 7 : ty - 3), 6, t.kind === 'train' ? 4 : 6);
+      ctx.fillStyle = '#f5d25a'; ctx.fillRect(tx - 3, (t.dir ? ry + rh - 7 : ty - 3), 6, t.dir ? 4 : 6);
     }
     for (const k of g.pickups || []) { const [kx, ky] = rpos(k.x, k.y); ctx.fillStyle = '#7fe08f'; ctx.fillRect(kx - 1, ky - 3, 2, 6); ctx.fillRect(kx - 3, ky - 1, 6, 2); }
     for (const m of g.missiles || []) {

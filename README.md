@@ -49,7 +49,7 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 - **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook and for reaching waves 5, 10 and 15 in Survival. Points raise your rank
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
 - **Missions with briefings:** every level has an objective and a tip. Besides planes you destroy observation balloons
-  (radar aerostats in the modern era), an airship (AWACS), a supply train and ground bases. The yellow **TARGET** arrow shows the way.
+  (radar aerostats in the modern era), an airship (AWACS), a supply train, ground bases and warships at sea. The yellow **TARGET** arrow shows the way.
 - **Waves and difficulty:** enemies arrive in waves and at most two attack the player at once (only one on easy); the others circle nearby.
   Easy, normal and hard change the strength of enemies, hits and gunfire and the number of planes; best scores are kept separately for each.
   On easy and normal a damaged player gets a repair crate after beating a wave.
@@ -75,7 +75,7 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
 ## Graphics
 Everything is drawn procedurally, with no images: painted mountain ranges (noise, slope lighting, snow, forests, haze) are generated
 when a level starts (`js/paint.js`), planes are shaded with light from above, and winter levels have snow and snowfall.
-Every mission has its own terrain with fields, forests, a road and rivers. Clouds take their colour from the time of day, searchlights look
+Every mission has its own terrain with fields, forests, a road and rivers, some have a stretch of sea with waves and glitter. Clouds take their colour from the time of day, searchlights look
 for planes at night, explosions light up their surroundings, and fights leave craters and columns of smoke behind. Planes show their damage.
 Music and sounds are synthesised on the fly (`js/audio.js`); the music picks up when an enemy is near.
 

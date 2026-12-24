@@ -245,7 +245,7 @@
       for (const [ax, ay, ar] of [[-9, -6, 7], [8, 5, 9], [-4, 12, 4], [10, -12, 4]]) { ctx.beginPath(); ctx.arc(mx + ax, my + ay, ar, 0, TAU); ctx.fill(); }
     }
     if (theme.sun) {
-      const sxp = VW * 0.25 - 60 * Math.sin(TAU * cam.x / W);
+      const sxp = sunX();
       const syp = theme.sunLow ? hy - 70 - clamp(-cam.y * 0.02, 0, 50) : Math.max(70, hy * 0.2);
       const rr = theme.sunLow ? 190 : 150;
       const g = ctx.createRadialGradient(sxp, syp, 8, sxp, syp, rr);
@@ -551,7 +551,8 @@
         const n = q.wood ? 6 + r : q.h * 7 % 1 < 0.5 ? 1 : 0;
         for (let i = 0; i < n; i++) {
           const x = q.xa + (q.xb - q.xa) * (q.wood ? (i + 0.5) / n : 0), v = hash(q.im * 7 + r * 3 + i);
-          if (DF.riverAt(x, 30 + d0 * 0.2)) continue;
+          const water = DF.riverAt(x, 110 + d0 * 0.2);
+          if (water && (water.sea || DF.riverAt(x, 30 + d0 * 0.2))) continue;
           const spr = r === 0 || !q.wood ? treeSpr.bush[Math.floor(v * 3)] : (v < 0.4 ? treeSpr.alt : treeSpr.main)[Math.floor(v * 97) % 3];
           const h = r === 0 ? 20 + v * 8 : Math.min(d0 * 0.95, 30 + v * 20) * persp(d0);
           stamp(spr, px(x, d0), py(x, d0) + 2 * zoom, h);
@@ -605,8 +606,85 @@
     }
   }
 
+  // vodorovná poloha slunce na obrazovce (kvůli odleskům na hladině)
+  const sunX = () => VW * 0.25 - 60 * Math.sin(TAU * cam.x / W);
+
+  // ------------------------------------------------------------ moře
+  const hex2 = (n) => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, '0');
+  const mixHex = (a, b, k) => '#' + [1, 3, 5].map((i) => hex2(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k)).join('');
+  const SEA_ROWS = [0, 8, 18, 31, 48, 70, 98, 136, 186, 252, 340, 460, 620, 800]; // hloubky vlnových pásů
+  let seaCols = null, seaKey = '';
+  function seaPalette() { // barvy pásů od obzoru k divákovi
+    if (seaKey === themeName) return seaCols;
+    seaKey = themeName;
+    const s = theme.sky;
+    const c = themeName === 'storm' ? ['#77898d', '#405861', '#122029'] : theme.snow ? ['#a9c0ce', '#4f7088', '#1b3245']
+      : theme.sunLow ? [mixHex(s[2], s[1], 0.25), mixHex(s[1], '#1c2c46', 0.5), mixHex(s[0], '#0b1626', 0.62)]
+      : [mixHex(s[2], '#4f93ae', 0.6), mixHex(s[1], '#1f6284', 0.72), mixHex(s[0], '#0c314c', 0.82)];
+    seaCols = SEA_ROWS.map((d) => { const k = Math.pow(Math.min(1, d / 460), 0.6) * 2; return k < 1 ? mixHex(c[0], c[1], k) : mixHex(c[1], c[2], k - 1); });
+    return seaCols;
+  }
+  function drawSea(q, pal) {
+    const z = cam.zoom, c = cam.x + dx(cam.x, q.x), rough = themeName === 'storm' ? 3 : theme.dark || theme.snowfall ? 1.8 : 1;
+    const Y = (d) => sy(-6 * (1 - Math.min(1, d / 900)) + d);
+    if (Y(0) > VH + 20) return;
+    const X = (x, d) => (x - cam.x) * z * persp(d) + VW / 2;
+    const L = (d, pad) => X(c - q.w / 2 - pad + Math.sin(d / 80 + q.ph) * 30 * Math.min(1, d / 60), d);
+    const R0 = (d, pad) => X(c + q.w / 2 + pad + Math.sin(d / 95 + q.ph * 3) * 34 * Math.min(1, d / 60), d);
+    if (Math.min(L(0, 90), L(760, 90)) > VW || Math.max(R0(0, 90), R0(760, 90)) < 0) return;
+    const cl = (v) => clamp(v, -60, VW + 60), D = 800, top = 2.4 * z;
+    const shape = (pad, up) => { // up = o kolik smí nad obzor (hřebeny vln)
+      ctx.beginPath(); ctx.moveTo(cl(L(0, pad)), Y(0) - up); ctx.lineTo(cl(R0(0, pad)), Y(0) - up);
+      for (let d = 0; d <= D; d += 20) ctx.lineTo(cl(R0(d, pad)), Y(d));
+      for (let d = D; d >= 0; d -= 20) ctx.lineTo(cl(L(d, pad)), Y(d));
+      ctx.closePath();
+    };
+    const tide = Math.sin(time * 0.7) * 5;
+    ctx.fillStyle = pal.snow ? '#dfe6ea' : '#cdb98a'; shape(78, 0); ctx.fill(); // pláž
+    ctx.fillStyle = pal.snow ? '#b9c6ce' : '#a48f64'; shape(26 + tide, 0); ctx.fill(); // mokrý písek
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; shape(7 + tide, 0); ctx.fill(); // pěna na břehu
+    ctx.save(); shape(tide * 0.6, top * 3 + rough * 3 * z); ctx.clip();
+    const cols = seaPalette();
+    const wave = (x, i, d) => { const k = 1 / (1 + d * 0.004); return 1 - 1.5 * Math.abs(Math.sin(x * 0.012 * k + time * 0.45 * (i % 2 ? 1 : 0.8) + i * 2.1)) + 0.35 * Math.sin(x * 0.041 * k - time * 1.3 + i * 5.3); };
+    for (let i = 0; i < SEA_ROWS.length - 1; i++) {
+      const d = SEA_ROWS[i], y = Y(d), pz = z * persp(d), amp = rough * (0.9 + d * 0.021) * z, next = Y(SEA_ROWS[i + 1]) + amp * 2 + 2;
+      if (y - amp * 2 > VH) break;
+      const step = 9 + d * 0.05, wx = (sxp) => cam.x + (sxp - VW / 2) / pz;
+      const path = new Path2D();
+      for (let s = -20; s <= VW + 20 + step; s += step) { const yy = y - wave(wx(s), i, d) * amp - (i ? 0 : top); if (s > -20) path.lineTo(s, yy); else path.moveTo(s, yy); }
+      const fill = new Path2D(path); fill.lineTo(VW + 60, next); fill.lineTo(-60, next); fill.closePath();
+      ctx.fillStyle = cols[i]; ctx.fill(fill);
+      ctx.strokeStyle = `rgba(255,255,255,${(0.1 + 0.05 * rough) * (i ? 1 : 1.6)})`; ctx.lineWidth = Math.max(1, (0.7 + d * 0.004) * z); ctx.stroke(path);
+      if (!i) continue;
+      const cw = 120 + d * 0.5; // zpěněné hřebeny
+      ctx.fillStyle = '#ffffff';
+      for (let n = Math.floor(wx(-40) / cw); n <= wx(VW + 40) / cw; n++) {
+        const m = mod(n, Math.round(W / cw)), h = hash(m * 3.1 + i * 17.3);
+        if (h > 0.12 + 0.15 * rough) continue;
+        const a = Math.sin(time * 0.8 + h * 97); if (a <= 0.1) continue;
+        const x = (n + hash(m + i * 7)) * cw, len = (10 + hash(m * 5 + i) * 20) * pz, X0 = X(x, d), Y0 = y - wave(x, i, d) * amp;
+        ctx.globalAlpha = a * (0.42 + 0.12 * rough);
+        ctx.beginPath(); ctx.moveTo(X0 - len, Y0 + 1.5 * z); ctx.quadraticCurveTo(X0, Y0 - (1.6 + rough) * z, X0 + len, Y0 + 2 * z); ctx.quadraticCurveTo(X0, Y0 + 1.2 * z, X0 - len, Y0 + 1.5 * z); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (theme.sun) { // třpyt pod sluncem
+      const s = sunX();
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = theme.sunLow ? 'rgb(255,190,120)' : 'rgb(255,244,205)';
+      for (let i = 0; i < 90; i++) {
+        const d = Math.pow(hash(i * 2.7), 1.5) * 440, y = Y(d); if (y > VH) continue;
+        const a = Math.sin(time * (1.4 + hash(i + 40)) + i * 1.7); if (a < 0) continue;
+        const w = (7 + hash(i + 11) * 15) * z * persp(d), x = s + (hash(i * 1.3 + 2) - 0.5) * (50 + d * 0.75) * z;
+        ctx.globalAlpha = a * (theme.sunLow ? 0.55 : 0.4); ctx.fillRect(x - w / 2, y, w, Math.max(1, (0.9 + d * 0.006) * z));
+      }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.restore();
+  }
+
   function drawRivers(pal) {
     for (const q of DF.rivers) {
+      if (q.sea) { drawSea(q, pal); continue; }
       const c = cam.x + dx(cam.x, q.x), D = 760, z = cam.zoom;
       const off = (d) => Math.sin(d / 95 + q.ph) * 34 * Math.min(1, d / 90), wd = (d) => q.w / 2 * (1 + d * 0.0005);
       const L = (d, pad) => (c + off(d) - wd(d) - pad - cam.x) * z * persp(d) + VW / 2, R0 = (d, pad) => (c + off(d) + wd(d) + pad - cam.x) * z * persp(d) + VW / 2;
@@ -1392,13 +1470,15 @@
       if (t.gone || !inSight(t.x, 200)) continue;
       const frac = t.hp / t.maxhp;
       const spread = (t.w || 60) * 0.4;
-      if (t.dead && t.kind !== 'train') { // hořící padající vrak
+      if (t.dead && !t.dir) { // hořící padající vrak
         if (Math.random() < dt * 50) fx.fire(t.x + (Math.random() - 0.5) * spread, t.y + (Math.random() - 0.5) * 20, 0, -40, 12 + Math.random() * 14, 0.6);
         if (Math.random() < dt * 40) fx.smoke(t.x + (Math.random() - 0.5) * spread, t.y, 0, -40, 14 + Math.random() * 10, 2.2, 1);
       } else if (t.dead) {
-        if (Math.random() < dt * 12) fx.smoke(t.x + (Math.random() - 0.5) * spread * 2, t.y - 20, 6, -30, 12, 2.6, 1);
-        if (Math.random() < dt * 6) fx.fire(t.x + (Math.random() - 0.5) * spread * 2, t.y - 12, 0, -25, 9, 0.5);
-      } else if (frac < 0.6 && Math.random() < dt * (frac < 0.3 ? 16 : 6)) fx.smoke(t.x + (Math.random() - 0.5) * spread, t.y - (t.kind === 'train' ? 25 : 0), 4, -26, 9, 2, 0.8);
+        const fy = Math.min(t.y, terrain(t.x)); // loď se potápí, oheň zůstává nad hladinou
+        if (Math.random() < dt * 12) fx.smoke(t.x + (Math.random() - 0.5) * spread * 2, fy - 20, 6, -30, 12, 2.6, 1);
+        if (Math.random() < dt * 6) fx.fire(t.x + (Math.random() - 0.5) * spread * 2, fy - 12, 0, -25, 9, 0.5);
+      } else if (frac < 0.6 && Math.random() < dt * (frac < 0.3 ? 16 : 6)) fx.smoke(t.x + (Math.random() - 0.5) * spread, t.y - (t.dir ? 25 : 0), 4, -26, 9, 2, 0.8);
+      if (t.kind === 'ship' && !t.dead && era !== 3 && Math.random() < dt * 12) fx.smoke(t.x + t.dir * (era === 1 ? -8 : 2), t.y - t.h, -t.dir * 26, -22, 6, 2.2, 0.55); // kouř z komínů
       if (t.kind === 'train' && !t.dead && era !== 3 && Math.random() < dt * 9) { // pára z lokomotivy
         const lx = t.x + t.dir * (t.w / 2 - 30);
         fx.smoke(lx, terrain(lx) - 44, -t.dir * 20, -40, 7, 1.6, -0.6);
@@ -1610,7 +1690,52 @@
     planeGrain = pg.createPattern(c, 'repeat');
   }
 
-  // ------------------------------------------------------------ cíle misí: balón, vzducholoď / AWACS, vlak
+  // ------------------------------------------------------------ cíle misí: balón, vzducholoď / AWACS, vlak, loď
+  // loď éry: příď vpravo (+x), čára ponoru y = 0; guns = její zbylá děla (hlavně míří tam, kam děla)
+  function drawShip(t, guns) {
+    const dead = t.dead, col = (c) => (dead ? '#2b2a29' : c), wn = dead ? '#111' : theme.light < 0.7 ? '#ffd88a' : '#26323a';
+    const poly = (c, ...p) => { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); ctx.fill(); };
+    const line = (c, w, ...p) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i < p.length; i += 4) { ctx.moveTo(p[i], p[i + 1]); ctx.lineTo(p[i + 2], p[i + 3]); } ctx.stroke(); };
+    const hull = (c0, c1) => { const gr = ctx.createLinearGradient(0, -20, 0, 6); gr.addColorStop(0, col(c0)); gr.addColorStop(1, col(c1)); return gr; };
+    ctx.save(); ctx.scale(t.dir, 1);
+    if (era === 1) { // pancéřový křižník: kolmá příď s klounem, tři komíny
+      line(col('#4a4038'), 1.6, 52, -16, 52, -74, -64, -16, -64, -66); line('rgba(30,28,26,0.55)', 0.7, 52, -72, 112, -18, 52, -72, -64, -64, -64, -64, -116, -16);
+      poly(col('#a79b7e'), 34, -16, 34, -31, 64, -31, 64, -16); poly(col('#8d8268'), 30, -31, 30, -35, 68, -35, 68, -31);
+      for (const x of [-34, -10, 14]) { poly(col('#b0a27f'), x - 5, -16, x - 4.4, -46, x + 5.4, -46, x + 6, -16); poly('#2a2622', x - 4.6, -46, x - 4.4, -52, x + 5.4, -52, x + 5.5, -46); }
+      poly(hull('#6d777c', '#454e54'), -125, -15, -119, 8, 112, 8, 129, 3, 120, -18, 60, -16);
+      poly(col('#6e2c22'), -121, 3, -119, 8, 112, 8, 129, 3);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; for (let x = -92; x < 100; x += 27) ctx.fillRect(x, -9, 11, 4.5);
+      ctx.fillStyle = wn; for (let x = 38; x < 62; x += 7) ctx.fillRect(x, -28, 4, 4);
+    } else if (era === 2) { // torpédoborec: šikmá příď, dva skloněné komíny, maskovací nátěr
+      line(col('#3b434a'), 1.5, 46, -14, 42, -80, -50, -12, -52, -52); line('rgba(20,24,28,0.5)', 0.7, 42, -78, 144, -21, 42, -78, -52, -50, -52, -50, -140, -13); line(col('#3b434a'), 2, 34, -66, 52, -66);
+      poly(col('#8f9aa1'), 46, -14, 48, -30, 84, -30, 90, -14); poly(col('#7d8890'), 52, -30, 54, -42, 76, -42, 80, -30); poly(col('#9aa5ab'), -34, -12, -34, -22, 38, -22, 38, -13);
+      for (const x of [16, -16]) { poly(col('#87929a'), x - 6, -21, x - 11, -47, x + 3, -47, x + 9, -21); poly('#23272a', x - 11, -47, x - 12, -52, x + 2, -52, x + 3, -47); }
+      poly(hull('#8b979e', '#56626a'), -145, -12, -138, 8, 118, 8, 152, -22, 96, -16, 50, -13);
+      if (!dead) { ctx.fillStyle = 'rgba(38,52,66,0.55)'; for (const p of [[-120, -12, -84, -12, -104, 5, -130, 5], [-40, -13, 4, -13, 30, 5, -14, 5], [72, -14, 104, -17, 92, 5, 62, 5]]) { ctx.beginPath(); for (let i = 0; i < 8; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.fill(); } }
+      poly(col('#5e2620'), -140, 3, -138, 8, 118, 8, 124, 3);
+      ctx.fillStyle = wn; for (let x = 56; x < 78; x += 6) ctx.fillRect(x, -39, 4, 4);
+      ctx.fillStyle = 'rgba(245,245,240,0.85)'; ctx.font = 'bold 11px Georgia,serif'; ctx.textAlign = 'center'; ctx.save(); ctx.translate(112, -4); ctx.scale(t.dir, 1); if (!dead) ctx.fillText(String(41 + t.id % 48), 0, 0); ctx.restore();
+    } else { // fregata: hranatá nástavba, integrovaný stožár, plocha pro vrtulník
+      poly(col('#7f8b93'), 20, -16, 26, -40, 72, -40, 82, -16); poly(col('#99a5ac'), 32, -40, 40, -70, 54, -70, 62, -40); poly(col('#6f7b83'), -46, -14, -42, -34, -4, -34, 0, -14); poly('#22272b', -34, -34, -32, -40, -14, -40, -12, -34);
+      line(col('#59646b'), 1.4, 47, -70, 47, -84); ctx.fillStyle = col('#e8edf0'); ctx.beginPath(); ctx.arc(47, -74, 5, 0, TAU); ctx.arc(-22, -44, 4, 0, TAU); ctx.fill();
+      if (!dead) { ctx.save(); ctx.translate(47, -84); ctx.fillStyle = '#4a555c'; const w = 13 * Math.cos(time * 2.4); ctx.fillRect(-w, -2, w * 2, 3); ctx.restore(); }
+      poly(hull('#8e9aa2', '#5d6971'), -140, -14, -134, 8, 112, 8, 146, -22, 70, -16);
+      poly(col('#3a2524'), -136, 3, -134, 8, 112, 8, 119, 3);
+      line('rgba(255,255,255,0.55)', 1.2, -132, -15, -76, -15); ctx.fillStyle = wn; ctx.fillRect(30, -35, 40, 3.6);
+      ctx.fillStyle = 'rgba(245,248,250,0.85)'; ctx.font = 'bold 12px Georgia,serif'; ctx.textAlign = 'center'; ctx.save(); ctx.translate(106, -4); ctx.scale(t.dir, 1); if (!dead) ctx.fillText('F' + (211 + t.id % 60), 0, 0); ctx.restore();
+    }
+    ctx.restore();
+    // děla
+    for (const u of guns) {
+      const gx = u.ox != null ? u.ox * t.dir : dx(t.x, u.x), gy = -16, a = u.ang < -3 || u.ang > 0 ? -1.2 : u.ang;
+      ctx.save(); ctx.translate(gx, gy - 6); ctx.rotate(a); ctx.fillStyle = '#20262a';
+      ctx.fillRect(0, -2.6, u.kind === 'mg' ? 18 : 24, 2); ctx.fillRect(0, 0.8, u.kind === 'mg' ? 18 : 24, 2);
+      ctx.restore();
+      ctx.fillStyle = era === 1 ? '#7c868b' : '#6c777e'; ctx.beginPath(); ctx.arc(gx, gy, 9.5, Math.PI, 0); ctx.lineTo(gx + 11, gy + 3); ctx.lineTo(gx - 11, gy + 3); ctx.fill();
+    }
+    if (!dead) { ctx.save(); ctx.translate(-t.dir * t.w * 0.47, -14); flag(0, 0, 0.62, t.side); ctx.restore(); }
+  }
+
   function drawTargets(g) {
     for (const t of g.targets || []) {
       if (t.gone) continue;
@@ -1685,6 +1810,20 @@
           ctx.fillStyle = t.side === 0 ? '#2f4f8f' : '#222'; ctx.globalAlpha = t.dead ? 0.2 : 0.7;
           ctx.beginPath(); ctx.arc(-dir * w * 0.3, 0, h * 0.16, 0, TAU); ctx.fill(); ctx.restore();
         }
+      } else if (t.kind === 'ship') {
+        const rough = themeName === 'storm' ? 1 : 0.35, water = (sy(terrain(t.x)) - Y) / z;
+        ctx.translate(X, Y); ctx.scale(z, z);
+        ctx.beginPath(); ctx.rect(-t.w, -400, t.w * 2, 400 + water + 4); ctx.clip(); // trup pod hladinou není vidět
+        ctx.translate(0, Math.sin(time * 1.1 + t.id) * 2.4 * rough);
+        ctx.rotate(t.dead ? t.dir * (t.rot || 0) : Math.sin(time * 0.8 + t.id * 2) * 0.03 * rough);
+        drawShip(t, g.turrets.filter((u) => u.follow === t.id));
+        ctx.restore(); ctx.save(); ctx.translate(X, sy(terrain(t.x))); ctx.scale(z, z);
+        ctx.fillStyle = 'rgba(255,255,255,0.7)'; // pěna u boků a brázda za zádí
+        for (let i = 0; i < 13; i++) {
+          const u = i / 12, x = t.dir * (t.w * 0.52 - u * t.w * 1.25), a = 0.5 + 0.5 * Math.sin(time * 3 + i * 1.9);
+          ctx.globalAlpha = (0.6 - u * 0.42) * (t.dead ? 0.4 : 1); ctx.beginPath(); ctx.ellipse(x, 4 + a, 13 + a * 7, i ? 1.1 + a * 0.8 : 3, 0, 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
       } else if (t.kind === 'train') {
         const w = t.w, cars = 4, cw = w / cars;
         for (let i = 0; i < cars; i++) {
@@ -1724,7 +1863,7 @@
       }
       // ukazatel poškození
       if (!t.dead && t.hp < t.maxhp) {
-        const top = t.kind === 'train' ? Y - 60 * z : Y - ((t.h || 90) * 0.5 + 26) * z;
+        const top = t.dir ? Y - ((t.h || 36) + 24) * z : Y - ((t.h || 90) * 0.5 + 26) * z;
         ctx.restore(); ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(X - 30 * z, top, 60 * z, 4 * z);
         ctx.fillStyle = t.hp / t.maxhp > 0.5 ? '#d9a63a' : '#c9422f'; ctx.fillRect(X - 30 * z, top, 60 * z * (t.hp / t.maxhp), 4 * z);
