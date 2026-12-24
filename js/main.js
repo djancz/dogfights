@@ -274,7 +274,7 @@
     const tip = DF.levelTip(S.level, DF.Touch.on ? 'Touch' : DF.Input.ctrl === 'rot' ? 'Rot' : 'Pilot');
     const coop = coopOn(), best = coop ? 0 : Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
     // vedlejší cíle za bonus a wingman
-    const goals = [lv.scout && 'scout', lv.home && 'base', lv.airship && 'front'].filter(Boolean);
+    const goals = [lv.scout && 'scout', lv.home && 'base', lv.airship && 'front', lv.escort && 'escort'].filter(Boolean);
     const extra = goals.map((k) => t('brief.bonus', { n: DF.GOAL_BONUS }) + t('brief.goal.' + k, { era: S.era }));
     // která esa v misi přiletí
     const aces = lv.waves.flat().filter(([role]) => role === 'ace').map((q, i) => DF.eraAces(S.era)[lv.ace + i]);

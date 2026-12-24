@@ -159,6 +159,8 @@
     }
   }
 
+  // náš bombardér, kterého hráč doprovází
+  const escortOf = (g) => (g.slots[0] ? g.planes.find((p) => p.slot < 0 && p.st === 'fly' && p.side === g.slots[0].side && PLANES[p.type].cls === 'bomber') : null);
   const wingOf = (g) => g.planes.find((p) => p.wing && p.st === 'fly');
 
   // stav vedlejších cílů: { s: text, hot: hoří }
@@ -169,6 +171,7 @@
       const s = q.eta == null ? null : Math.ceil(q.eta), target = DF.targetName('airship', g.era);
       if (q.k === 'scout') { const run = q.flee; out.push({ s: run ? L('goal.scout.run') : L('goal.scout.eta', { s: s || 0 }), hot: run }); }
       else if (q.k === 'base' && g.home) { const p = Math.round(100 * g.home.hp / g.home.maxhp); out.push({ s: s == null ? L('goal.base.ok', { p }) : L('goal.base.eta', { s, p }), hot: (s != null && s < 12) || p < 50 }); }
+      else if (q.k === 'escort') { const b = escortOf(g); if (b) { const p = Math.round(100 * b.hp / b.maxhp); out.push({ s: L('goal.escort.ok', { p }), hot: p < 45 }); } }
       else if (q.k === 'front' && s != null) out.push({ s: L('goal.front.eta', { s, target }), hot: s < 25 });
     }
     return out;
@@ -271,7 +274,7 @@
       if (p.st !== 'fly' || (!shared && me && p.id === me.id)) continue;
       const c = teamColor(v, p);
       if (c === COL.foe && !v.duel && g.inCloud(p)) continue; // v mraku o něm nevíme
-      const mate = v.coop && p.slot >= 0 ? L(!local ? 'hud.mate' : p.slot ? 'hud.p2' : 'hud.p1') + ' ' : '';
+      const mate = v.coop && p.slot >= 0 ? L(!local ? 'hud.mate' : p.slot ? 'hud.p2' : 'hud.p1') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
       addArrow(p.x, p.y, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) / 2) + ' m' : '', c.text);
     }
     for (const b of g.bases || []) {

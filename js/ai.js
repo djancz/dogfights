@@ -77,7 +77,8 @@
       const dy = wantY - p.y;
       let dirA = cosA >= 0 ? 0 : Math.PI;
       // nálet: letět k základně protivníka, shodit sérii pum, přeletět a vrátit se na další průlet
-      const base = g.home && !g.home.dead && g.home.side !== p.side ? g.home : null;
+      let base = g.home && !g.home.dead && g.home.side !== p.side ? g.home : null;
+      if (p.escort) for (const b of g.bases) if (!b.dead && b.side !== p.side && (!base || Math.abs(dx(p.x, b.x)) < Math.abs(dx(p.x, base.x)))) base = b;
       if (base) {
         const d = dx(p.x, base.x);
         if (ai.leg == null) { ai.leg = Math.sign(d) || 1; p.load = 5; }
@@ -112,7 +113,7 @@
       tgt = null;
       for (const q of g.planes) {
         if (q.st !== 'fly' || q.side === p.side) continue;
-        let d = Math.hypot(dx(p.x, q.x), q.y - p.y) * (PLANES[q.type].cls === 'bomber' ? 0.8 : 1);
+        let d = Math.hypot(dx(p.x, q.x), q.y - p.y) * (q.escort ? 0.4 : PLANES[q.type].cls === 'bomber' ? 0.8 : 1); // doprovázený bombardér je pro nepřítele přednější
         if (leader) { // přednost má ten, kdo jde po hráči; daleko od něj wingman neodlétá
           const dl = Math.hypot(dx(leader.x, q.x), q.y - leader.y);
           if (dl > 1700) continue;

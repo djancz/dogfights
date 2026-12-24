@@ -60,7 +60,7 @@
   const BASE_FIELDS = [['id', 0], ['x', 0], ['y', 0], ['w', 0], ['h', 0], ['hp', 1], ['maxhp', 0], ['side', 0], ['kind', ['hangar', 'depot', 'hq', 'bunker', 'radar']], ['dead', BOOL], ['home', BOOL], ['hitT', 2]];
   const TARGET_FIELDS = [['id', 0], ['x', 1], ['y', 1], ['w', 0], ['h', 0], ['hp', 1], ['maxhp', 0], ['side', 0], ['kind', ['balloon', 'airship', 'train', 'ship']], ['dead', BOOL], ['gone', BOOL],
     ['dir', 0], ['speed', 0], ['vx', 1], ['rot', 2], ['ax', 0], ['by', 0]];
-  const GOAL_FIELDS = [['k', ['scout', 'base', 'front']], ['st', ['open', 'won', 'lost']], ['eta', 1], ['flee', BOOL]];
+  const GOAL_FIELDS = [['k', ['scout', 'base', 'front', 'escort']], ['st', ['open', 'won', 'lost']], ['eta', 1], ['flee', BOOL]];
   const MISSION = { turrets: TURRET_FIELDS, bases: BASE_FIELDS, targets: TARGET_FIELDS, goals: GOAL_FIELDS };
   const pack = (F, o) => F.map(([k, d]) => (d === BOOL ? (o[k] ? 1 : 0) : Array.isArray(d) ? d.indexOf(o[k]) : roundTo(o[k] || 0, d)));
   const okPack = (F, a) => Array.isArray(a) && a.length === F.length && F.every(([, d], i) => fin(a[i]) && (!Array.isArray(d) || typeof d[a[i]] === 'string'));
@@ -111,7 +111,7 @@
       this.acesDown = []; // sestřelená esa
       this.waves = []; // vlny, které teprve přiletí
       this.waveT = 0;
-      this.goals = []; // vedlejší cíle za bonus: { k: 'scout' | 'base' | 'front', st: 'open' | 'won' | 'lost' }
+      this.goals = []; // vedlejší cíle za bonus: { k: 'scout' | 'base' | 'front' | 'escort', st: 'open' | 'won' | 'lost' }
       this.home = null; // naše základna
       if (cfg.mode === 'bots' && this.levelDef === DF.LEVELS[cfg.level]) DF.levelTerrain(cfg.level, 3000);
       else {
@@ -146,6 +146,11 @@
           const wt = DF.ROSTER[this.era][side].std;
           const w = this.spawn(wt, side, wrapX(hx - 170), -600, 0, { skill: 0.6, role: 'wing', inv: 2 });
           w.wing = true; w.maxhp = w.hp = PLANES[wt].hp * 1.8; // vydrží víc než běžný bot, ať hráči chvíli pomáhá
+        }
+        if (lv.escort) { // náš bombardér míří na nepřátelské základny
+          const b = this.spawn(DF.ROSTER[this.era][side].bomber, side, wrapX(hx - 420), -820, 0, { skill: 0.5, role: 'bomber', inv: 3 });
+          b.escort = true; b.maxhp = b.hp = PLANES[b.type].hp * (this.era === 3 ? 2.4 : 1); // proti raketám musí vydržet víc
+          this.goals.push({ k: 'escort', st: 'open', id: b.id });
         }
         if (this.training) return; // cíle si přidávají kroky výcviku
         const waves = (this.survival ? [DF.survivalWave(1), DF.survivalWave(2)] : lv.waves).map((q, i) => this.coopWave(q, i));
@@ -345,6 +350,9 @@
             const d = dx(p.x, this.home.x);
             if (d * p.vx > 0) { const s = Math.abs(d) / Math.max(60, Math.abs(p.vx)); if (goal.eta == null || s < goal.eta) goal.eta = s; }
           }
+        } else if (goal.k === 'escort') {
+          const p = this.planeById(goal.id);
+          if (!p || p.st !== 'fly') this.setGoal('escort', false, p ? p.x : 0, p ? p.y : 0);
         } else if (goal.k === 'front') {
           const t = this.targets.find((q) => q.kind === 'airship');
           if (!t || t.dead) { this.setGoal('front', true, t ? t.x : 0, t ? t.y : 0); continue; }
@@ -1231,7 +1239,7 @@
     creditKill(ownerId, pts, x, y) {
       if (this.over) return;
       const o = this.planeById(ownerId);
-      if (o && o.wing) { this.wingScore(pts, x, y); return; }
+      if (o && (o.wing || o.escort)) { this.wingScore(pts, x, y); return; }
       if (o && o.slot >= 0) this.slots[o.slot].kills++;
       if (pts) this.addScore(ownerId, pts, true, x, y);
     }
@@ -1249,7 +1257,7 @@
       this.extraLife(slot, p);
     }
 
-    // cíl zničil wingman: hráč dostane polovinu bodů, série se nemění
+    // cíl zničil wingman nebo doprovázený bombardér: hráč dostane polovinu bodů, série se nemění
     wingScore(pts, x, y) {
       const sl = this.slots[0];
       if (this.mode !== 'bots' || this.over || !sl || !pts) return;
@@ -1272,7 +1280,7 @@
         if (this.mode === 'bots' && !this.training) this.combo(o.slot, p);
       }
       if (p.ace && !this.over) { this.acesDown.push(p.ace); this.event('aceDown', p.x, p.y, 1, { ace: p.ace }); }
-      if (o && o.wing && o.side !== p.side) this.wingScore(PLANES[p.type].cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, p.x, p.y);
+      if (o && (o.wing || o.escort) && o.side !== p.side) this.wingScore(PLANES[p.type].cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, p.x, p.y);
       if (p.wing) this.event('wingDown', p.x, p.y);
       if (p.slot >= 0 && this.slots[p.slot]) this.slots[p.slot].mult = 1;
       if (p.slot >= 0 && !this.over) this.slots[p.slot].deaths = (this.slots[p.slot].deaths || 0) + 1;

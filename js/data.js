@@ -151,6 +151,7 @@
   // bases: pozemní základny, které je nutné zničit (hlavně bombami)
   // sea: část krajiny zabírá moře; ships: lodě na něm (cíle mise)
   // balloons / airship / train: cíle misí, které je nutné zničit
+  // escort: náš bombardér letí zničit nepřátelské základny, hráč ho doprovází
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
   // spare: letouny navíc v dlouhých misích; par: čas na medaili v sekundách podle éry
   // ace: které eso éry přiletí jako první (viz DF.ACES)
@@ -161,7 +162,7 @@
     { theme: 'fog', waves: [[['light', 2, 0.32]], [['std', 1, 0.32]]], aa: 0, balloons: 2, par: [100, 100, 95] },
     { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: true, par: [110, 95, 80] },
     { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, sea: true, wing: true, spare: 1, par: [130, 130, 80] },
-    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 1, 0.55]]], aa: 2, sam: 1, bases: 2, wing: true, par: [130, 95, 100] },
+    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 2, 0.55], ['light', 1, 0.5]]], aa: 2, sam: 1, bases: 2, escort: true, wing: true, par: [130, 95, 100] },
     { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: true, spare: 1, par: [90, 80, 95] },
     { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: true, spare: 1, par: [180, 165, 130] },
     { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: true, spare: 2, par: [220, 210, 200] },

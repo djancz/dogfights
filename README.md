@@ -57,7 +57,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   Easy, normal and hard change the strength of enemies, hits and gunfire and the number of planes; best scores are kept separately for each.
   On easy and normal a damaged player gets a repair crate after beating a wave.
 - **Bonus objectives:** the scout runs away after a while, bombers drop bombs on our airfield, the airship heads for the front. Preventing
-  each of these is worth 1000 points. Failing only costs the bonus; the mission goes on.
+  each of these is worth 1000 points, and so is bringing our own bomber through mission 6. Failing only costs the bonus; the mission goes on.
 - **Wingman:** from mission 4 an ally flies with you and mostly goes after whoever is attacking you. You get half the points for its kills.
 - **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar. The same goes for the enemy.
 - **Bombers** defend themselves with a gunner who cannot see below the plane – attack from underneath.
