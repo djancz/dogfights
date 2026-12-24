@@ -35,6 +35,7 @@
   .brief-lv { letter-spacing:.2em; font-size:13px; color:#c9a860; text-transform:uppercase; }
   .brief-name { font-family: Rye, Georgia, serif; font-weight:400; font-size: clamp(32px, 5vw, 48px); color:#f4dca0; margin:6px 0 10px; text-shadow: 2px 2px 0 rgba(0,0,0,.5); }
   .brief-text { font-size:19px; line-height:1.5; margin:0 0 6px; }
+  .brief-tasks { display:inline-block; text-align:left; font-size:18px; line-height:1.5; margin:4px 0 0; padding-left:24px; }
   .brief hr { border:0; border-top:3px double rgba(214,170,90,.7); margin:16px 50px; }
   .brief h3 { font-family: Rye, Georgia, serif; font-weight:400; color:#f4dca0; margin:0 0 4px; font-size:22px; }
   .brief-tip { font-size:16px; opacity:.92; margin:0; }
@@ -155,6 +156,7 @@
   #touch .t-aces { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); display:flex; }
   #touch .t-aces b { position:static; width:var(--s, 58px); height:var(--s, 58px); border:0; background:none; border-radius:0; }
   .hint { position:fixed; left:0; right:0; bottom:8px; text-align:center; font-size:12px; opacity:.6; pointer-events:none; text-shadow:1px 1px 2px #000; }
+  #ui:not(:empty) ~ .hint { display:none; }
   @media (max-width: 900px) { .hint { bottom:auto; top:calc(50% + 60px); font-size:11px; padding:0 16px; } }
   .era-card { width:276px; padding:18px 12px; }
   .era-card h3 { font-family:Georgia,serif; margin:6px 0; font-size:24px; }

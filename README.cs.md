@@ -44,15 +44,17 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 **Menu** se dá ovládat i bez myši: šipky / d-pad / levá páčka přesouvají výběr, Enter, mezerník nebo A potvrdí, B vrací zpět, Start zvolí zvýrazněnou hlavní volbu.
 
 ## Herní prvky
-- **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
+- **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise, zvláštní rozkazy a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
   U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, bomby, esa, v moderní éře rakety a světlice). Spouští se z výběru levelu.
 - **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru levelu, ukládá se nejlepší vlna i skóre.
+- **Zvláštní rozkazy:** mise náhodně složené z cílů, vln nepřátel, počasí a krajiny. Rozkaz dne mají všichni stejný a jednou denně je za něj bod k hodnosti;
+  volba *Jiný rozkaz* nabídne pokaždé novou misi.
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing.
 - **Nepřátelská esa:** každá éra má čtyři pojmenovaná esa s vlastním zbarvením a stylem boje – jedno útočí čelně, druhé uhýbá manévry, třetí je odolné,
   ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7, 10 a 12 a v každé páté vlně Přežití.
 - **Deník pilota:** (hlavní menu) součty a rekordy vašich letů a galerie sestřelených nepřátelských es.
-- **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku a za dosažení 5., 10. a 15. vlny v Přežití. Body zvyšují hodnost
+- **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku, za dosažení 5., 10. a 15. vlny v Přežití a za každý den se splněným rozkazem dne. Body zvyšují hodnost
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Žlutá šipka **CÍL** ukazuje směr.

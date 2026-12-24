@@ -84,10 +84,14 @@
   const ST = PLANE_FIELDS.findIndex(([k]) => k === 'st');
   const MAX_NET = 3000; // horní mez počtu prvků v jedné kolekci snapshotu
 
+  // semínko krajiny: mise kampaně mají pevné, zvláštní rozkazy podle svého
+  DF.missionSeed = (cfg) => (cfg.orders ? 20 + cfg.orders % 900 : cfg.level + 1);
+
   class Game {
     /**
      * cfg: { mode:'bots'|'versus', era, level, diff, players:[{type, paint}], target, seed, remote:bool }
-     * mode 'bots' místo mise z kampaně (level) umí i survival:true (nekonečné vlny) a training:true (výcvik);
+     * mode 'bots' místo mise z kampaně (level) umí i survival:true (nekonečné vlny), training:true (výcvik)
+     * a orders: semínko mise složené náhodně (DF.orders);
      * dva hráči v players = kooperace: stejná strana, společná zásoba letounů
      * remote = true -> klient online hry (nesimuluje, jen přijímá snapshoty)
      */
@@ -116,7 +120,7 @@
       this.flown = new Map(); // id letounu -> hráč, i když už letí v jiném
       this.rand = DF.rng((cfg.seed || 1234) + (cfg.level || 0) * 77);
       this.assist = true;
-      this.levelDef = cfg.mode === 'bots' ? (cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : DF.LEVELS[cfg.level]) : null;
+      this.levelDef = cfg.mode === 'bots' ? (cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : cfg.orders ? DF.orders(cfg.orders, cfg.era) : DF.LEVELS[cfg.level]) : null;
       this.themeName = (this.levelDef && this.levelDef.theme) || cfg.theme || 'day';
       this.survival = cfg.survival ? { wave: 1 } : null;
       this.training = cfg.training ? new DF.Training(this) : null;
@@ -130,7 +134,7 @@
       this.nextLife = LIFE_EVERY;
       this.goals = []; // vedlejší cíle za bonus: { k: 'scout' | 'base' | 'front' | 'escort', st: 'open' | 'won' | 'lost' }
       this.home = null; // naše základna
-      if (cfg.mode === 'bots' && this.levelDef === DF.LEVELS[cfg.level]) DF.levelTerrain(cfg.level, 3000);
+      if (cfg.mode === 'bots' && !cfg.survival && !cfg.training) DF.missionTerrain(DF.missionSeed(cfg), 3000, this.levelDef);
       else {
         const s = (cfg.seed || 1234) % 997;
         DF.setTerrain(1 + s, [[3000, 200], [5200, 200]], s % 3 === 1 ? { x: 9300, w: 4200 } : null); // třetina náhodných krajin má moře

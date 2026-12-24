@@ -190,6 +190,18 @@
       'tr.step.missile': 'Keep the training plane in your sights until the frame turns red, then launch a missile ({missile}).',
       'tr.step.flare': 'A training missile is coming from behind. Release flares ({flare}) when you hear the beeping.',
       'tr.done': 'Training complete', 'tr.doneSub': 'You know everything you need for the front.', 'tr.first': 'First mission', 'tr.again': 'Repeat the training',
+      'ord.name': 'Special orders', 'ord.desc': 'a new mission every day', 'ord.done': 'today\'s orders carried out',
+      'ord.today': 'Orders of the day', 'ord.other': 'Other orders', 'ord.op': 'Operation {a} {b}', 'ord.tier': 'Difficulty', 'ord.best': 'Your best today: {n} points',
+      'ord.point': 'Orders of the day carried out: one point towards your rank.',
+      'ord.a': 'Iron,Red,Silent,Night,White,Golden,Stormy,Steel,Black,Swift,Northern,Desert', 'ord.b': 'Eagle,Falcon,Wolf,Bear,Tiger,Dragon,Raven,Hawk,Lynx,Badger,Stag,Lion',
+      'ord.foes': (v) => `Shoot down ${v.n} enemy plane${v.n === 1 ? '' : 's'}`,
+      'ord.balloons': (v) => `Destroy ${v.n} ${v.era === 3 ? 'radar aerostats' : 'observation balloons'}`,
+      'ord.airship': (v) => `Stop ${v.era === 3 ? 'the AWACS' : 'the airship'} heading for the front`,
+      'ord.train': 'Destroy the supply train',
+      'ord.ships': (v) => (v.n === 1 ? 'Sink the enemy warship' : `Sink ${v.n} enemy warships`),
+      'ord.bases': (v) => (v.n === 1 ? 'Destroy the enemy base' : `Destroy ${v.n} enemy bases`),
+      'ord.photos': (v) => `Photograph ${v.n} enemy camps from low altitude and bring the pictures home`,
+      'ord.escort': 'Escort our bomber to two enemy bases and see that they are destroyed',
       'sv.name': 'Survival', 'sv.desc': 'endless waves of enemies',
       'sv.best': 'record: wave {n} · {s} points',
       'sv.hud': 'Survival · wave {n}',
@@ -203,7 +215,7 @@
       'rank.0': 'Cadet', 'rank.1': 'Corporal', 'rank.2': 'Sergeant', 'rank.3': 'Lieutenant', 'rank.4': 'Captain', 'rank.5': 'Major', 'rank.6': 'Colonel', 'rank.7': 'General',
       'rank.next': (v) => `next rank ${v.rank}: ${v.n} more point${v.n === 1 ? '' : 's'}`,
       'rank.top': 'the highest rank',
-      'rank.how': 'One point for every completed mission, every medal, every enemy ace in your logbook and for reaching waves 5, 10 and 15 in Survival.',
+      'rank.how': 'One point for every completed mission, every medal, every enemy ace in your logbook, for reaching waves 5, 10 and 15 in Survival and for every day you carry out the orders of the day.',
       'rank.up': 'Promoted: {rank}!', 'rank.paint': 'New paint: {paint}',
       'paint.title': 'Paint', 'paint.locked': '{paint} – unlocked by the rank {rank}',
       'paint.std': 'Standard', 'paint.winter': 'Winter', 'paint.desert': 'Desert', 'paint.sea': 'Naval', 'paint.night': 'Night', 'paint.red': 'Red Baron', 'paint.tiger': 'Tiger', 'paint.gold': 'Gold',
@@ -497,6 +509,18 @@
       'tr.step.missile': 'Držte cvičný letoun v zaměřovači, dokud rámeček nezčervená, a odpalte raketu ({missile}).',
       'tr.step.flare': 'Zezadu letí cvičná raketa. Až uslyšíte pípání, vypusťte světlice ({flare}).',
       'tr.done': 'Výcvik dokončen', 'tr.doneSub': 'Umíte všechno, co je na frontě potřeba.', 'tr.first': 'První mise', 'tr.again': 'Zopakovat výcvik',
+      'ord.name': 'Zvláštní rozkazy', 'ord.desc': 'každý den nová mise', 'ord.done': 'dnešní rozkaz je splněný',
+      'ord.today': 'Rozkaz dne', 'ord.other': 'Jiný rozkaz', 'ord.op': 'Operace {a} {b}', 'ord.tier': 'Náročnost', 'ord.best': 'Váš dnešní rekord: {n} bodů',
+      'ord.point': 'Rozkaz dne splněn: máte bod k hodnosti.',
+      'ord.a': 'Železný,Rudý,Tichý,Noční,Bílý,Zlatý,Bouřlivý,Ocelový,Černý,Hbitý,Severní,Pouštní', 'ord.b': 'orel,sokol,vlk,medvěd,tygr,drak,havran,jestřáb,rys,jezevec,jelen,lev',
+      'ord.foes': (v) => `Sestřelte ${v.n} ${csPl(v.n, 'nepřátelský letoun', 'nepřátelské letouny', 'nepřátelských letounů')}`,
+      'ord.balloons': (v) => `Zničte ${v.n} ${v.era === 3 ? 'radarové aerostaty' : 'pozorovací balóny'}`,
+      'ord.airship': (v) => `Zastavte ${v.era === 3 ? 'AWACS, který letí' : 'vzducholoď, která letí'} k frontě`,
+      'ord.train': 'Zničte zásobovací vlak',
+      'ord.ships': (v) => (v.n === 1 ? 'Potopte nepřátelskou loď' : `Potopte ${v.n} nepřátelské lodě`),
+      'ord.bases': (v) => (v.n === 1 ? 'Zničte nepřátelskou základnu' : `Zničte ${v.n} nepřátelské základny`),
+      'ord.photos': (v) => `Vyfoťte z malé výšky ${v.n} ${csPl(v.n, 'nepřátelský tábor', 'nepřátelské tábory', 'nepřátelských táborů')} a snímky dovezte domů`,
+      'ord.escort': 'Doprovoďte náš bombardér ke dvěma nepřátelským základnám a postarejte se, ať jsou zničené',
       'sv.name': 'Přežití', 'sv.desc': 'nekonečné vlny nepřátel',
       'sv.best': 'rekord: vlna {n} · {s} bodů',
       'sv.hud': 'Přežití · vlna {n}',
@@ -510,7 +534,7 @@
       'rank.0': 'Kadet', 'rank.1': 'Desátník', 'rank.2': 'Rotmistr', 'rank.3': 'Poručík', 'rank.4': 'Kapitán', 'rank.5': 'Major', 'rank.6': 'Plukovník', 'rank.7': 'Generál',
       'rank.next': (v) => `další hodnost ${v.rank}: ještě ${v.n} ${csPl(v.n, 'bod', 'body', 'bodů')}`,
       'rank.top': 'nejvyšší hodnost',
-      'rank.how': 'Bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku a za dosažení 5., 10. a 15. vlny v Přežití.',
+      'rank.how': 'Bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku, za dosažení 5., 10. a 15. vlny v Přežití a za každý den, kdy splníte rozkaz dne.',
       'rank.up': 'Povýšení: {rank}!', 'rank.paint': 'Nové zbarvení: {paint}',
       'paint.title': 'Zbarvení', 'paint.locked': '{paint} – odemkne hodnost {rank}',
       'paint.std': 'Původní', 'paint.winter': 'Zimní', 'paint.desert': 'Pouštní', 'paint.sea': 'Námořní', 'paint.night': 'Noční', 'paint.red': 'Rudý baron', 'paint.tiger': 'Tygří', 'paint.gold': 'Zlaté',
@@ -661,6 +685,8 @@
   DF.levelName = (i) => lvl(i).name;
   DF.levelBrief = (i, era) => lvl(i).brief.replace(/\{(\w+)\}/g, (m, k) => DF.t(`term.${k}.${era}`));
   DF.levelTip = (i, ctrl) => { const tip = lvl(i).tip; return tip === 'ctrl' ? DF.t('tip.ctrl' + ctrl) : tip.replace('{bomb}', DF.t('tip.bomb' + ctrl)).replace(/\{ace(\d)\}/, (m, n) => DF.t(ctrl === 'Touch' ? 'tip.aceTouch' : 'tip.aceKey', { n })); }; // ctrl: 'Rot' | 'Pilot' | 'Mouse' | 'Touch'
+  // krycí jméno zvláštního rozkazu podle semínka
+  DF.ordersName = (seed) => { const r = DF.rng(seed * 13 + 3), pick = (k) => { const a = DF.t(k).split(','); return a[Math.floor(r() * a.length)]; }; return DF.t('ord.op', { a: pick('ord.a'), b: pick('ord.b') }); };
   DF.targetName = (kind, era) => DF.t(`target.${kind}.${era}`);
   DF.nationName = (n) => { const k = 'nation.' + n; const v = DF.t(k); return v === k ? n : v; };
 

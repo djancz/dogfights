@@ -243,8 +243,8 @@
   function drawTitle(v) {
     const { ctx, g, w, h } = v, k = clamp(Math.min(g.t / 0.35, (TITLE_T - g.t) / 0.7), 0, 1);
     if (g.t > TITLE_T || g.training || !k) return;
-    const bots = g.mode === 'bots', name = !bots ? L('era.duel') : g.survival ? L('sv.name') : DF.levelName(g.cfg.level);
-    const sub = !bots ? L('hud.toKills', { n: g.target || g.cfg.target }) : g.survival ? L('sv.desc') : L('brief.mission', { n: g.cfg.level + 1, total: DF.LEVELS.length, era: DF.eraName(g.era) });
+    const bots = g.mode === 'bots', name = !bots ? L('era.duel') : g.survival ? L('sv.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : DF.levelName(g.cfg.level);
+    const sub = !bots ? L('hud.toKills', { n: g.target || g.cfg.target }) : g.survival ? L('sv.desc') : g.cfg.orders ? `${L('ord.name')} · ${DF.eraName(g.era)}` : L('brief.mission', { n: g.cfg.level + 1, total: DF.LEVELS.length, era: DF.eraName(g.era) });
     ctx.save(); ctx.globalAlpha = k; ctx.translate(w / 2, h * 0.36); const s = 0.94 + 0.06 * Math.min(1, g.t / 0.5); ctx.scale(s, s);
     ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.font = `50px ${DISPLAY}`;
     ctx.strokeStyle = 'rgba(20,12,5,0.8)'; ctx.lineWidth = 8; ctx.strokeText(name, 0, 0); ctx.fillStyle = '#f6dc96'; ctx.fillText(name, 0, 0);
@@ -369,7 +369,7 @@
     text(ctx, sc, w / 2 - 24, 40, 26, '#f6dc96', 'center');
     if (v.coop) { planeIcon(ctx, sl.type, w / 2 + 76, 30, 24, sl.paint); text(ctx, String(Math.max(0, sl.lives)), w / 2 + 112, 38, 20, '#f6dc96', 'center'); }
     else text(ctx, '×' + (sl.mult || 1), w / 2 + 92, 40, 20, (sl.mult || 1) > 1 ? '#ffb85a' : '#b8a27a', 'center');
-    text(ctx, g.training ? L('tr.name') : g.survival ? L('sv.hud', { n: g.survival.wave }) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
+    text(ctx, g.training ? L('tr.name') : g.survival ? L('sv.hud', { n: g.survival.wave }) : g.cfg.orders ? DF.ordersName(g.cfg.orders) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
     // životy (ikony letadla)
     const lifeY = PLANES[sl.type].missiles ? 172 : 136, lives = g.training || v.coop ? 0 : Math.max(0, sl.lives);
     for (let i = 0; i < Math.min(8, lives); i++) planeIcon(ctx, sl.type, 36 + i * 30, lifeY, 24, sl.paint);

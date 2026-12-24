@@ -22,7 +22,11 @@
   const points = () => ERAS.reduce((sum, era) => {
     const wave = Math.max(...DF.DIFFS.map((d) => survival(era, d).wave));
     return sum + done(era) + eraMedals(era) + aces(era).length + WAVES.filter((w) => wave >= w).length;
-  }, 0);
+  }, 0) + days().n;
+  // rozkazy dne: { last: naposledy splněný den, n: kolik dní už hráč splnil }
+  const days = () => { const [last, n] = get('df_days').split('|'); return { last: +last || 0, n: Math.max(0, +n || 0) }; };
+  // nejlepší skóre dnešního rozkazu na dané obtížnosti
+  const dayScores = (era) => { const [seed, ...s] = get('df_day_' + era).split('|'); return +seed === DF.today() ? DF.DIFFS.map((d, i) => +s[i] || 0) : [0, 0, 0]; };
   const rankOf = (pts) => { let i = 0; while (i + 1 < RANKS.length && pts >= RANKS[i + 1]) i++; return i; };
 
   // deník pilota: součty za všechny lety proti botům
@@ -55,6 +59,16 @@
       const old = survival(era, diff, coop);
       set(survKey(era, diff, coop), Math.max(old.wave, wave) + '|' + Math.max(old.score, score));
       return old;
+    },
+    dayDone: () => days().last === DF.today(),
+    dayBest: (era, diff) => dayScores(era)[DF.DIFFS.indexOf(diff)],
+    // splněný rozkaz dne: zapíše skóre a jednou denně bod k hodnosti (vrací true)
+    setDay(era, diff, score) {
+      const s = dayScores(era), i = DF.DIFFS.indexOf(diff), o = days();
+      s[i] = Math.max(s[i], score); set('df_day_' + era, [DF.today(), ...s].join('|'));
+      if (o.last === DF.today()) return false;
+      set('df_days', DF.today() + '|' + (o.n + 1));
+      return true;
     },
     medals, eraMedals,
     needs: (era, lv) => ({ time: DF.LEVELS[lv].par[era - 1], acc: ACC[era] }),
