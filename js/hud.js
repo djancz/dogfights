@@ -163,6 +163,9 @@
   const escortOf = (g) => (g.slots[0] ? g.planes.find((p) => p.slot < 0 && p.st === 'fly' && p.side === g.slots[0].side && PLANES[p.type].cls === 'bomber') : null);
   const wingOf = (g) => g.planes.find((p) => p.wing && p.st === 'fly');
 
+  // průzkum: všechno je vyfocené, zbývá návrat
+  const goHome = (g) => !!(g.levelDef && g.levelDef.recon && g.targets.length && !g.targetsLeft() && !g.over);
+
   // stav vedlejších cílů: { s: text, hot: hoří }
   function goalTexts(g) {
     const out = [];
@@ -274,16 +277,16 @@
     for (const p of g.planes) {
       if (p.st !== 'fly' || (!shared && me && p.id === me.id)) continue;
       const c = teamColor(v, p);
-      if (c === COL.foe && !v.duel && g.inCloud(p)) continue; // v mraku o něm nevíme
+      if (c === COL.foe && (!v.duel || split) && g.inCloud(p)) continue; // v mraku o něm nevíme
       const mate = v.coop && p.slot >= 0 ? L(!local ? 'hud.mate' : p.slot ? 'hud.p2' : 'hud.p1') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
       addArrow(p.x, p.y, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) / 2) + ' m' : '', c.text);
     }
     for (const b of g.bases || []) {
       if (b.dead) continue;
-      if (!b.home) addArrow(b.x, b.y - b.h, 'base', 'rgba(230,150,60,0.85)');
-      else if ((g.goals || []).some((q) => q.k === 'base' && q.eta != null && q.eta < 40)) addArrow(b.x, b.y - b.h, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
+      if (!b.home) addArrow(b.x, b.y - b.h, 'target', 'rgba(245,210,90,0.95)', L('hud.target'), '#f5d25a');
+      else if ((g.goals || []).some((q) => q.k === 'base' && q.eta != null && q.eta < 40) || goHome(g)) addArrow(b.x, b.y - b.h, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
     }
-    for (const q of g.targets || []) if (!q.dead) addArrow(q.x, q.dir ? q.y - 30 : q.y, 'target', 'rgba(245,210,90,0.95)', L('hud.target'), '#f5d25a');
+    for (const q of g.targets || []) if (!q.dead) addArrow(q.x, q.kind === 'photo' ? q.y - 130 : q.dir ? q.y - 30 : q.y, 'target', 'rgba(245,210,90,0.95)', L('hud.target'), '#f5d25a');
     for (const k of g.pickups || []) addArrow(k.x, k.y, 'base', 'rgba(120,220,140,0.85)');
     // u levého a pravého okraje až pod panelem letounu (a pod řadou životů)
     let topL = box.t, topR = box.t;
@@ -311,8 +314,8 @@
     }
     // esa: hráč 1 vlevo dole, hráč 2 vpravo dole; jeden hráč vpravo nahoře
     if (local) for (const s of slots) acePanel(ctx, g.humanPlane(s), s ? w - 24 - 194 : 24, y1 - (split && !lower ? 94 : 64), s ? ['N1', 'N2', 'N3', 'N4'] : ['1', '2', '3', '4']);
-    else if (DF.Touch.on) { // pod prsty: dole uprostřed, 58 px na ikonu (viz #touch .t-aces)
-      const s = 58 / 50 / v.hk;
+    else if (DF.Touch.on) { // pod prsty: dole uprostřed, stejně velké jako dotykové plochy (viz #touch .t-aces)
+      const s = DF.Touch.aceSize / 50 / v.hk;
       ctx.save(); ctx.translate(w / 2 - 97 * s, h - DF.Touch.aceBottom / v.hk - 50 * s); ctx.scale(s, s); acePanel(ctx, g.humanPlane(slots[0]), 0, 0, ['', '', '', '']); ctx.restore();
     } else acePanel(ctx, g.humanPlane(slots[0]), w - 24 - 194, 14, ['1', '2', '3', '4']);
     // vlastní letoun v mraku: nepřítel ho nevidí
@@ -359,12 +362,13 @@
     // životy (ikony letadla)
     const lifeY = PLANES[sl.type].missiles ? 172 : 136, lives = g.training || v.coop ? 0 : Math.max(0, sl.lives);
     for (let i = 0; i < Math.min(8, lives); i++) planeIcon(ctx, sl.type, 36 + i * 30, lifeY, 24, sl.paint);
+    if (lives > 8) text(ctx, '+' + (lives - 8), 268, lifeY + 5, 13, '#f1e8cf');
     // úkoly mise
     const parts = [];
     if (left) parts.push(L('hud.planes', { n: left }));
     if (nb) parts.push(L('hud.bases', { a: bl, b: nb }));
     const T = g.targets || [];
-    for (const kind of ['balloon', 'airship', 'train', 'ship']) {
+    for (const kind of ['balloon', 'airship', 'train', 'ship', 'photo', 'giant']) {
       const all = T.filter((t) => t.kind === kind);
       if (!all.length) continue;
       const alive = all.filter((t) => !t.dead).length;
@@ -375,6 +379,7 @@
     else if (parts.length) text(ctx, parts.join('  ·  '), w / 2, ty, 13, '#f1e8cf', 'center');
     const goals = goalTexts(g);
     if (goals.length) text(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, ty + 18, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080', 'center');
+    else if (goHome(g)) text(ctx, L('hud.goHome'), w / 2, ty + 18, 14, '#b8e08a', 'center');
     else if (!left && !g.training && (bl || g.targetsLeft())) text(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080', 'center');
     // wingman: výdrž pod řadou zbývajících letounů
     const wing = wingOf(g);
@@ -420,7 +425,7 @@
     }
     for (const p of g.planes) {
       if (p.st === 'gone') continue;
-      if (!v.duel && p.st === 'fly' && teamColor(v, p) === COL.foe && g.inCloud(p)) continue;
+      if (p.st === 'fly' && (v.duel ? v.split : teamColor(v, p) === COL.foe) && g.inCloud(p)) continue; // rozdělený souboj má radar společný: v mraku na něm není nikdo
       const [px, py] = rpos(p.x, p.y);
       const big = PLANES[p.type].cls === 'bomber';
       ctx.fillStyle = p.st === 'wreck' ? '#888' : teamColor(v, p).dot;
@@ -441,8 +446,20 @@
       const me = g.humanPlane(s);
       if (me) for (const p of g.planes) if (p.ace && p.st === 'fly') { const d = Math.hypot(dx(me.x, p.x), p.y - me.y); if (d < bd) { bd = d; ace = p; } }
     }
-    if (!ace || g.over) return;
-    const W = 340, x = w / 2 - W / 2, y = h - 74 - (DF.Touch.on && !v.local ? (DF.Touch.aceBottom + 60) / v.hk : 0), hidden = g.inCloud(ace);
+    if (g.over) return;
+    const W = 340, x = w / 2 - W / 2, hidden = !!ace && g.inCloud(ace);
+    let y = h - 74 - (DF.Touch.on && !v.local ? (DF.Touch.aceBottom + 60) / v.hk : 0);
+    const big = g.targets.find((t) => t.kind === 'giant' && !t.dead && slots.some((s) => { const me = g.humanPlane(s); return me && Math.abs(dx(me.x, t.x)) < 3400; }));
+    if (big) { // obr: výdrž trupu a běžící motory; dokud běží, je trup pancéřovaný
+      const n = g.enginesLeft(big), all = DF.GIANTS[g.era].engines.length;
+      plate(ctx, x, y, W, 44, 0.86);
+      ctx.font = `17px ${DISPLAY}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffc9a8'; ctx.fillText(DF.targetName('giant', g.era), x + 18, y + 20);
+      text(ctx, L('hud.engines'), x + W - 24 - all * 15, y + 19, 11, '#c9bd98', 'right');
+      for (let i = 0; i < all; i++) { ctx.fillStyle = i < n ? '#ffb85a' : 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(x + W - 24 - (all - 1 - i) * 15, y + 15, 5, 0, Math.PI * 2); ctx.fill(); }
+      bar(ctx, x + 18, y + 27, W - 36, 9, big.hp / big.maxhp, n ? '#8a8f95' : '#d8553c');
+      y -= 50;
+    }
+    if (!ace) return;
     plate(ctx, x, y, W, 44, 0.86);
     ctx.font = `17px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffc9a8';
     ctx.fillText(L('foe.' + ace.ace) + (hidden ? ' · ' + L('hud.aceHidden') : ''), w / 2, y + 20);

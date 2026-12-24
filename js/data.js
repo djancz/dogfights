@@ -166,12 +166,14 @@
     blizzard: { cl: ['104,116,129', '156,168,179', '206,214,222'], cover: 9, sky: ['#56636e', '#7d8a94', '#aab4ba'], clouds: 24, dark: true, haze: 0.65, light: 0.75, snow: true, snowfall: true },
   };
 
-  // 10 levelů podle obtížnosti. waves: vlny nepřátel, každá [[role, počet, skill], …]; další vlna přiletí,
+  // Mise kampaně podle obtížnosti. waves: vlny nepřátel, každá [[role, počet, skill], …]; další vlna přiletí,
   // až je předchozí sestřelená nebo po čase
   // aa: protiletadlová děla, sam: raketové odpalovače (v éře 1–2 se z nich stanou další děla),
   // bases: pozemní základny, které je nutné zničit (hlavně bombami)
   // sea: část krajiny zabírá moře; ships: lodě na něm (cíle mise)
   // balloons / airship / train: cíle misí, které je nutné zničit
+  // photos + recon: místa k vyfotografování z malé výšky; mise končí návratem nad naše letiště, stíhače netřeba sestřelit
+  // giant: obří letoun, trup je pancéřovaný, dokud mu běží aspoň jeden motor
   // escort: náš bombardér letí zničit nepřátelské základny, hráč ho doprovází
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
   // spare: letouny navíc v dlouhých misích; par: čas na medaili v sekundách podle éry
@@ -188,6 +190,8 @@
     { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: 2, spare: 2, par: [140, 130, 125] },
     { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: 2, spare: 3, par: [260, 220, 190] },
     { theme: 'sunset', waves: [[['std', 2, 0.5]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: 2, spare: 5, par: [290, 260, 210] },
+    { theme: 'overcast', waves: [[['light', 1, 0.5], ['std', 1, 0.5]], [['std', 2, 0.55]], [['light', 2, 0.6]]], aa: 2, photos: 4, recon: true, wing: 1, spare: 1, par: [105, 100, 50] },
+    { theme: 'dawn', waves: [[['std', 2, 0.5]], [['light', 2, 0.55]], [['ace', 1, 0.7]]], aa: 0, giant: true, home: true, ace: 3, wing: 2, spare: 5, par: [240, 240, 170] },
   ];
 
   // Přežití: nekonečné vlny, každá o kus silnější; po čtyřech vlnách bombardér, po pěti eso
@@ -284,10 +288,13 @@
     const q = DF.riverAt(x, pad);
     return q ? DF.wrapX(q.x + (DF.dx(q.x, x) < 0 ? -1 : 1) * (q.w / 2 + pad + 10)) : x;
   };
+  // místa k vyfotografování jsou rovnoměrně kolem světa
+  DF.photoX = (lv, k, hx) => DF.wrapX(hx + W * (k + 1) / (lv.photos + 1));
   // semínko a chráněná místa pro danou misi (hx = místo startu)
   DF.levelTerrain = (level, hx) => {
     const lv = DF.LEVELS[level], avoid = [[hx, 200]];
-    if (lv.home) avoid.push([hx - 300, 420]);
+    if (lv.home || lv.recon) avoid.push([hx - 300, 420]);
+    for (let k = 0; k < (lv.photos || 0); k++) avoid.push([DF.photoX(lv, k, hx), 260]);
     if (lv.train) avoid.push([hx - W * 0.3 + 950, 1250]);
     for (let k = 0, nb = lv.bases || 0; k < nb; k++) avoid.push([hx + W / 2 + (k - (nb - 1) / 2) * 2300, 520]);
     DF.setTerrain(level + 1, avoid, lv.sea ? { x: hx + W / 2, w: 5200 } : null);

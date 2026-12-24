@@ -10,10 +10,11 @@
   const ahead = (me, d) => wrapX(me.x + (Math.cos(me.a) >= 0 ? 1 : -1) * d);
   const gone = (g, st) => { const p = g.planeById(st.id); return !p || p.st !== 'fly'; };
   // cvičný letoun protivníka: neozbrojený, letí stejným směrem jako hráč
-  function drone(g, me, st) {
+  function drone(g, me, st, only) {
     const side = 1 - me.side, right = Math.cos(me.a) >= 0;
     const p = g.spawn(DF.rosterType(g.era, side, 'light'), side, ahead(me, g.era === 3 ? 1100 : 750), clamp(me.y, -1200, -500), right ? 0 : Math.PI, { skill: 0.2, role: 'light' });
     p.task = 'drone'; p.hp = p.maxhp = PLANES[p.type].hp * 0.6;
+    p.only = only; // 'missile' = střely z kanónu mu neublíží
     st.id = p.id;
   }
 
@@ -21,9 +22,9 @@
     turn: { // plný kruh vlastním zatáčením
       start(g, me, st) { st.sum = 0; st.a = me.a; },
       prog(g, me, inp, dt, st) {
-        const d = Math.abs(wrapAngle(me.a - st.a)); st.a = me.a;
-        if (Math.abs(inp.turn || 0) + Math.abs(inp.pitch || 0) > 0.1 && d < 0.5) st.sum += d;
-        return st.sum / (Math.PI * 2);
+        const d = wrapAngle(me.a - st.a); st.a = me.a;
+        if (Math.abs(inp.turn || 0) + Math.abs(inp.pitch || 0) > 0.1 && Math.abs(d) < 0.5) st.sum += d; // jen dokola jedním směrem
+        return Math.abs(st.sum) / (Math.PI * 2);
       },
     },
     thr: { // plyn na maximum a zase ubrat
@@ -49,11 +50,11 @@
       prog(g, me, inp, dt, st) { if (me.man) st.used.add(me.man.k); return st.used.size / 2; },
     },
     duel: {
-      start: drone,
+      start(g, me, st) { drone(g, me, st); },
       prog(g, me, inp, dt, st) { const p = g.planeById(st.id); return gone(g, st) ? 1 : 0.9 * (1 - p.hp / p.maxhp); },
     },
     missile: {
-      start: drone,
+      start(g, me, st) { drone(g, me, st, 'missile'); },
       prog(g, me, inp, dt, st) {
         if (me.missiles < 1 && !g.missiles.length) me.missiles = PLANES[me.type].missiles;
         return gone(g, st) ? 1 : 0.6 * Math.min(1, me.lock === st.id ? me.lockT / DF.LOCK_TIME : 0);
@@ -63,7 +64,8 @@
       start(g, me, st) { st.next = 0.5; },
       prog(g, me, inp, dt, st) {
         const live = g.missiles.some((m) => m.drill);
-        if (live && g.flares.length) return 1;
+        if (!live) st.old = new Set(g.flares.map((f) => f.id)); // světlice vypuštěné předčasně se nepočítají
+        else if (g.flares.some((f) => !st.old.has(f.id))) return 1;
         if (!live) st.next -= dt;
         if (st.next <= 0) {
           st.next = 4;

@@ -61,7 +61,7 @@
     // vyhodnocení vyhrané mise: [{ k, ok, v: hodnota, need }]
     judge(g) {
       const sl = g.slots[0], need = this.needs(g.era, g.cfg.level);
-      const acc = sl.shots ? sl.hits / sl.shots : 0;
+      const acc = sl.shots ? sl.hits / sl.shots : g.levelDef.recon ? 1 : 0; // průzkum jde dokončit bez výstřelu
       return [
         { k: 'time', v: g.over.t, need: need.time, ok: g.over.t <= need.time },
         { k: 'acc', v: acc, need: need.acc, ok: acc >= need.acc },

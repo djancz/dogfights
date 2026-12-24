@@ -50,20 +50,23 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 - **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru levelu, ukládá se nejlepší vlna i skóre.
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing.
 - **Nepřátelská esa:** každá éra má čtyři pojmenovaná esa s vlastním zbarvením a stylem boje – jedno útočí čelně, druhé uhýbá manévry, třetí je odolné,
-  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7 a 10 a v každé páté vlně Přežití.
+  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7, 10 a 12 a v každé páté vlně Přežití.
 - **Deník pilota:** (hlavní menu) součty a rekordy vašich letů a galerie sestřelených nepřátelských es.
 - **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku a za dosažení 5., 10. a 15. vlny v Přežití. Body zvyšují hodnost
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každý level má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Žlutá šipka **CÍL** ukazuje směr.
+- **Průzkum (11. mise):** proleťte nízko vyznačenými rámečky nad čtyřmi nepřátelskými tábory, dokud necvakne závěrka, a snímky dovezte domů. Bojovat nemusíte.
+- **Obr (12. mise):** na naše letiště letí obří čtyřmotorový letoun s vlastními střeleckými věžemi. Trup má pancéřovaný, dokud mu nevyřadíte všechny motory;
+  s každým ztraceným motorem letí pomaleji a níž.
 - **Vlny a obtížnost:** nepřátelé přilétají ve vlnách a na hráče útočí naráz nejvýš dva (na lehkou jen jeden), ostatní krouží opodál.
   Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů, palbu děl i počet letounů; rekordy se vedou pro každou zvlášť.
   Po odražené vlně spadne poškozenému hráči bedna s opravou (na těžkou jen při velkém poškození) a hned po návratu v novém letounu útočí jen jeden nepřítel.
 - **Bonusové cíle:** průzkumník po chvíli prchá, bombardéry shazují pumy na naše letiště, vzducholoď letí k frontě. Kdo tomu
   zabrání, dostane za každý cíl 1000 bodů, stejně jako za to, že v 6. misi ochrání náš bombardér. Neúspěch stojí jen bonus, mise pokračuje.
 - **Wingman:** od 4. mise letí s vámi spojenec, který jde hlavně po tom, kdo útočí na vás. Za jeho sestřely máte polovinu bodů.
-  V 8. až 10. misi ho po sestřelení nahradí s další vlnou nový.
-- **Mraky:** v hustých mracích vás nevidí stíhači, děla ani zaměřovače raket a nejste na radaru. Pro nepřítele platí totéž.
+  V misích 8, 9, 10 a 12 ho po sestřelení nahradí s další vlnou nový.
+- **Mraky:** v hustých mracích vás nevidí stíhači, děla ani zaměřovače raket a nejste na radaru; ztratí vás i raketa, která už letí. Pro nepřítele platí totéž.
 - **Bombardéry** brání střelec, který nevidí pod letoun – útočte zespodu.
 - **Rychlé sestřely:** další sestřel do 6 sekund přidá bonusové body.
 - **Letadla:** šest v každé éře, tři na každé straně, s vlastní rychlostí, obratností, pancířem a výzbrojí. Nepřátelské vlny typy střídají.
@@ -71,7 +74,7 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 - **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
   (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.
 - **Poškození:** poškozený letoun hůř zatáčí, kouří a táhne k zemi; těžce poškozený hoří.
-- **Skóre:** body za každý zničený cíl, série sestřelů bez zásahu zvyšuje násobič až na ×5. Každých 5000 bodů letoun navíc.
+- **Skóre:** body za každý zničený cíl, série sestřelů bez zásahu zvyšuje násobič až na ×5. Každých 5000 bodů letoun navíc (dvěma hráčům se body počítají dohromady).
   Rekord každého levelu se ukládá.
 - **Rakety:** držte nepřítele v zaměřovači, dokud rámeček nezčervená (LOCK) – pak se raketa navede.
   Bez zámku letí rovně. Zásoba se pomalu doplňuje.

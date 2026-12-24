@@ -230,6 +230,7 @@
     goal(ok) { const f = ok ? [523, 659, 784] : [392, 330, 262]; f.forEach((q, i) => setTimeout(() => tone(q, 0.26, 0.07, 'triangle', q, 0), i * 130)); },
     // střela prosvištěla těsně kolem
     whizz(p) { if (!ctx || ctx.currentTime < whizzT) return; whizzT = ctx.currentTime + 0.07; noise(0.12, 5200, 1700, 0.13, 'bandpass', p); },
+    shutter(vol) { noise(0.03, 5200, 2600, 0.3 * vol, 'highpass', 0); setTimeout(() => noise(0.05, 3800, 1200, 0.26 * vol, 'bandpass', 0), 70); setTimeout(() => tone(1320, 0.12, 0.05, 'triangle', 1760, 0), 160); }, // závěrka fotoaparátu
     boom(size, vol) { noise(0.5 + size * 0.35, 900, 60, 0.5 * vol * Math.min(1.4, size)); tone(80, 0.4, 0.25 * vol, 'sine', 30); },
     flak(vol) { noise(0.14, 700, 120, 0.2 * vol); },
     bomb(vol) { tone(900, 0.7, 0.07 * (vol == null ? 1 : vol), 'sine', 200); },

@@ -73,7 +73,9 @@ wss.on('connection', (ws) => {
       const r = rooms.get(ws.room);
       if (!r || !m.d || typeof m.d !== 'object') return;
       const to = ws.role === 'host' ? r.guest : r.host;
-      if (to && to.bufferedAmount > MAX_BUFFERED) return;
+      // pomalému spojení se zahazuje jen to, co hned nahradí další zpráva (stav hry, vstup), ne třeba start mise
+      const fresh = m.d.k === 'snap' || m.d.k === 'in';
+      if (to && to.bufferedAmount > MAX_BUFFERED * (fresh ? 1 : 4)) return;
       send(to, { t: 'relay', d: m.d });
     }
   });

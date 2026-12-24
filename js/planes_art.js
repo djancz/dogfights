@@ -458,4 +458,90 @@
     DF.drawPlane(ctx, { type, paint, x: 0, y: 0, a: 0, fs: 1, id: 1, thr: 0.3 }, 0);
     ctx.restore();
   };
+
+  // ------------------------------------------------------------ obři: cíl poslední mise (nos vpravo, střed trupu v počátku)
+  // o: { era, sp: barvy, on: které motory běží, dead, time }; polohy motorů a děl jsou v DF.GIANTS (game.js)
+  DF.drawGiant = function (ctx, o) {
+    const { era, sp, on, dead, time } = o, E = DF.GIANTS[era].engines, col = (c) => (dead ? '#35302b' : c);
+    const body = col(sp.body), wing = col(sp.wing), under = col(sp.under), accent = col(sp.accent), glass = dead ? '#15161a' : '#9fc4d6';
+    const poly = (c, ...p) => { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); ctx.fill(); };
+    const line = (c, w, ...p) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i < p.length; i += 4) { ctx.moveTo(p[i], p[i + 1]); ctx.lineTo(p[i + 2], p[i + 3]); } ctx.stroke(); };
+    const smooth = (c, ...p) => { // uzavřený obrys zaoblený přes středy hran
+      ctx.fillStyle = c; ctx.beginPath(); const n = p.length / 2, at = (i) => [p[(i % n) * 2], p[(i % n) * 2 + 1]];
+      for (let i = 0; i < n; i++) { const [ax, ay] = at(i), [bx, by] = at(i + 1); if (!i) { const [zx, zy] = at(n - 1); ctx.moveTo((zx + ax) / 2, (zy + ay) / 2); } ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2); }
+      ctx.closePath(); ctx.fill();
+    };
+    const grad = (y0, y1, a, b) => shade(ctx, 0, y0, 0, y1, a, b);
+    const burnt = (i) => (on[i] ? null : '#1b1715'); // vyřazený motor je ožehnutý
+    // vrtulový motor: gondola a disk vrtule před ní (front) nebo za ní
+    const engine = (i, len, h, front, far) => {
+      const [x, y] = E[i], c = burnt(i) || (far ? shade(ctx, 0, y - h, 0, y + h, wing, body) : shade(ctx, 0, y - h, 0, y + h, under, body)), d = front ? 1 : -1;
+      smooth(c, x + d * len * 0.5, y - h * 0.5, x + d * len * 0.56, y, x + d * len * 0.5, y + h * 0.5, x, y + h * 0.62, x - d * len * 0.6, y + h * 0.2, x - d * len * 0.6, y - h * 0.2, x, y - h * 0.62);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + d * len * 0.3 - 1.5, y - h * 0.42, 3, h * 0.84);
+      if (on[i]) { ctx.save(); ctx.translate(0, y); prop(ctx, x + d * len * 0.55, 21, time, i * 1.7); ctx.restore(); } else line('#1a1a1a', 2.6, x + d * len * 0.55, y - 14, x + d * len * 0.55, y + 5);
+    };
+
+    if (era === 1) { // čtyřmotorový dvouplošník, motory v tandemu mezi křídly
+      const planeEdge = (x0, x1, y, c0, c1) => { ctx.fillStyle = shade(ctx, 0, y - 5, 0, y + 5, c0, c1); ctx.beginPath(); ctx.moveTo(x1, y - 3); ctx.quadraticCurveTo(x1 + 9, y + 1, x1, y + 5); ctx.lineTo(x0, y + 3); ctx.quadraticCurveTo(x0 - 5, y, x0, y - 3); ctx.closePath(); ctx.fill(); };
+      planeEdge(-96, 112, -76, body, body); planeEdge(-90, 106, 16, body, body); // vzdálenější poloviny křídel
+      planeEdge(-226, -164, -44, body, body);
+      line('rgba(40,30,20,0.55)', 1.6, 92, -74, 92, 16, 30, -74, 30, 16, -34, -74, -34, 16);
+      smooth(grad(-30, 20, under, body), 216, -10, 206, -24, 120, -32, 0, -31, -120, -25, -228, -18, -230, -6, -120, 8, 0, 18, 130, 18, 206, 8);
+      ctx.strokeStyle = 'rgba(0,0,0,0.13)'; ctx.lineWidth = 1; for (let x = -200; x < 190; x += 22) { const k = Math.min(1, (x + 240) / 130); ctx.beginPath(); ctx.moveTo(x, -12 - 17 * k); ctx.lineTo(x, -8 + 24 * k); ctx.stroke(); }
+      for (let x = 146; x < 200; x += 13) { ctx.fillStyle = glass; ctx.fillRect(x, -24 + (x - 146) * 0.1, 9, 8); }
+      ctx.fillStyle = accent; ctx.fillRect(-110, -8, 210, 3.4);
+      poly(wing, -224, -14, -236, -62, -206, -58, -186, -20); planeEdge(-230, -168, -52, wing, under); planeEdge(-232, -166, -8, wing, under); line('#3a2f22', 2, -178, -50, -178, -8, -214, -50, -214, -8);
+      insignia(ctx, sp.nation, -140, -8, 12, 1); insignia(ctx, sp.nation, -215, -38, 8, 1);
+      for (const x of [58, 78, 98]) wheel(ctx, x, 40, 9.5); wheel(ctx, 176, 32, 7); line('#2b2218', 3, 66, 20, 60, 36, 90, 20, 97, 36, 176, 12, 176, 27, 60, 38, 98, 38);
+      line('#2b2218', 1, 78, -56, 26, 20, 26, -56, 78, 20, -26, -56, -78, 20, -78, -56, -26, 20);
+      E.forEach((q, i) => engine(i, 44, 19, i % 2 === 0));
+      line('#3b2e20', 3, 118, -60, 118, 22, 78, -60, 78, 22, 26, -60, 26, 22, -26, -60, -26, 22, -78, -60, -78, 22);
+      planeEdge(-92, 134, -62, wing, under); planeEdge(-86, 126, 26, wing, under);
+      line('rgba(0,0,0,0.25)', 1, -92, -59, 134, -59, -86, 29, 126, 29);
+      return;
+    }
+
+    if (era === 2) { // čtyřmotorová létající pevnost
+      const sh = (y0, y1) => shade(ctx, 0, y0, 0, y1, wing, body);
+      poly(sh(-84, -20), 92, -20, 14, -86, -10, -86, -34, -20); poly(wing, -160, -22, -196, -46, -214, -46, -206, -20); // odvrácené křídlo a výškovka
+      engine(2, 50, 19, true, true); engine(3, 46, 18, true, true);
+      poly(sh(-92, -20), -134, -24, -186, -90, -216, -92, -212, -14); line('rgba(0,0,0,0.35)', 1.4, -196, -90, -198, -18); // směrovka
+      smooth(grad(-30, 28, body, under), 222, 0, 214, -16, 170, -27, 80, -31, -60, -27, -160, -20, -224, -13, -226, -3, -150, 14, -40, 26, 90, 27, 176, 21, 212, 13);
+      if (sp.cam && !dead) { ctx.save(); ctx.globalAlpha = 0.5; for (const [x, y, w, h] of [[-150, -14, 50, 8], [-70, -18, 44, 9], [20, -20, 50, 8], [120, -16, 44, 8]]) { ctx.fillStyle = sp.cam; ctx.beginPath(); ctx.ellipse(x, y, w, h, 0.08, 0, 7); ctx.fill(); } ctx.restore(); }
+      smooth(glass, 219, 0, 210, -15, 186, -22, 180, 0, 186, 16, 208, 13); line('rgba(20,30,38,0.7)', 1.6, 200, -20, 200, 16, 184, -2, 220, -2, 212, -14, 212, 12);
+      poly(glass, 118, -30, 128, -43, 158, -41, 170, -27); line('rgba(20,30,38,0.7)', 1.6, 134, -43, 132, -29, 148, -42, 150, -28);
+      line('rgba(0,0,0,0.22)', 1, -120, -23, -120, 17, -20, -28, -20, 26, 90, -30, 90, 27, 176, -26, 176, 20); line('rgba(0,0,0,0.14)', 1, -200, -2, 180, -2);
+      ctx.fillStyle = accent; ctx.fillRect(-108, -22, 9, 38);
+      insignia(ctx, sp.nation, -76, 0, 15, 2); insignia(ctx, sp.nation, -190, -52, 9, 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; for (let x = -10; x < 110; x += 24) { ctx.beginPath(); ctx.arc(x, -10, 3.4, 0, 7); ctx.fill(); }
+      poly(sh(0, 82), 98, 4, 18, 84, -10, 84, -36, 8); line('rgba(0,0,0,0.3)', 1.2, 78, 24, -30, 24, 56, 46, -22, 46, 34, 68, -14, 68); line('rgba(255,255,255,0.25)', 1.6, 97, 5, 18, 83);
+      poly(wing, -156, -8, -202, 24, -222, 24, -208, -8);
+      insignia(ctx, sp.nation, 14, 60, 9, 2);
+      engine(0, 52, 21, true); engine(1, 48, 20, true);
+      return;
+    }
+
+    // moderní éra: létající arzenál se čtyřmi proudovými motory
+    const pod = (i, far) => {
+      const [x, y] = E[i], hot = on[i];
+      if (hot) { const g = ctx.createLinearGradient(x - 30, 0, x - 66, 0); g.addColorStop(0, 'rgba(255,190,110,0.75)'); g.addColorStop(1, 'rgba(255,110,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 28, y - 6); ctx.lineTo(x - 66, y); ctx.lineTo(x - 28, y + 6); ctx.fill(); }
+      smooth(burnt(i) || shade(ctx, 0, y - 11, 0, y + 11, far ? wing : under, body), x + 30, y - 9, x + 32, y, x + 30, y + 9, x - 6, y + 12, x - 32, y + 7, x - 34, y, x - 32, y - 7, x - 6, y - 12);
+      ctx.fillStyle = '#14171a'; ctx.beginPath(); ctx.ellipse(x + 28, y, 3.4, 8, 0, 0, 7); ctx.fill();
+      if (!far) line('rgba(0,0,0,0.3)', 1.2, x + 8, y - 11, x + 8, y + 11);
+    };
+    const sh = (y0, y1) => shade(ctx, 0, y0, 0, y1, wing, body);
+    poly(sh(-88, -20), 104, -18, -44, -88, -72, -88, -42, -18); pod(2, true); pod(3, true);
+    poly(sh(-98, -18), -138, -22, -190, -96, -222, -98, -206, -12); // směrovka s výškovkou nahoře
+    poly(wing, -176, -98, -226, -110, -244, -108, -226, -94); poly(under, -178, -96, -228, -86, -246, -88, -226, -98);
+    smooth(grad(-32, 28, body, under), 232, 8, 216, -8, 176, -25, 90, -33, -70, -31, -160, -23, -230, -14, -228, -6, -150, 12, -50, 27, 100, 28, 190, 24);
+    smooth(body, 60, -29, 74, -43, 30, -46, -40, -44, -84, -30, -20, -26); // hřbet s anténami
+    poly(glass, 172, -23, 182, -30, 200, -20, 208, -11, 188, -12); line('rgba(20,30,38,0.7)', 1.4, 188, -27, 190, -12);
+    ctx.fillStyle = 'rgba(0,0,0,0.32)'; for (let x = -96; x < 96; x += 32) ctx.fillRect(x, 8, 24, 5); // pumovnice a šachty
+    line('rgba(0,0,0,0.18)', 1, -160, -22, -160, 11, -110, -28, -110, 20, 110, -32, 110, 27, 160, -27, 160, 25);
+    ctx.fillStyle = accent; ctx.fillRect(-150, -4, 300, 3);
+    insignia(ctx, sp.nation, -128, -6, 13, 3); insignia(ctx, sp.nation, -200, -62, 9, 3);
+    poly(sh(0, 88), 108, 6, -42, 88, -72, 88, -46, 10); line('rgba(0,0,0,0.28)', 1.2, 66, 28, -52, 28, 22, 52, -58, 52); line('rgba(255,255,255,0.25)', 1.6, 107, 7, -42, 87);
+    insignia(ctx, sp.nation, -30, 64, 9, 3);
+    pod(0); pod(1);
+  };
 })();

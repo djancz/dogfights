@@ -50,20 +50,23 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the level select; the best wave and score are saved.
 - **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits.
 - **Enemy aces:** every era has four named aces with their own paint and fighting style – one attacks head-on, another dodges with manoeuvres, one is tough
-  but clumsy and one hides in the clouds when damaged. They appear in missions 7 and 10 and in every fifth wave of Survival.
+  but clumsy and one hides in the clouds when damaged. They appear in missions 7, 10 and 12 and in every fifth wave of Survival.
 - **Pilot's logbook:** (main menu) your totals and records and the gallery of enemy aces you have shot down.
 - **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook and for reaching waves 5, 10 and 15 in Survival. Points raise your rank
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
 - **Missions with briefings:** every level has an objective and a tip. Besides planes you destroy observation balloons
   (radar aerostats in the modern era), an airship (AWACS), a supply train, ground bases and warships at sea. The yellow **TARGET** arrow shows the way.
+- **Reconnaissance (mission 11):** fly low through the marked frames over four enemy camps until the camera shutter clicks, then bring the photos home. Fighting is optional.
+- **The Giant (mission 12):** a huge four-engined aircraft with its own gun turrets heads for our airfield. Its hull is armoured until you knock out all the engines;
+  every lost engine makes it slower and lower.
 - **Waves and difficulty:** enemies arrive in waves and at most two attack the player at once (only one on easy); the others circle nearby.
   Easy, normal and hard change the strength of enemies, hits and gunfire and the number of planes; best scores are kept separately for each.
   After beating a wave a damaged player gets a repair crate (on hard only when badly hit), and right after you return in a new plane only one enemy attacks.
 - **Bonus objectives:** the scout runs away after a while, bombers drop bombs on our airfield, the airship heads for the front. Preventing
   each of these is worth 1000 points, and so is bringing our own bomber through mission 6. Failing only costs the bonus; the mission goes on.
 - **Wingman:** from mission 4 an ally flies with you and mostly goes after whoever is attacking you. You get half the points for its kills.
-  In missions 8 to 10 a new one arrives with the next wave if the first is shot down.
-- **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar. The same goes for the enemy.
+  In missions 8, 9, 10 and 12 a new one arrives with the next wave if the first is shot down.
+- **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar; a missile already in flight loses you too. The same goes for the enemy.
 - **Bombers** defend themselves with a gunner who cannot see below the plane – attack from underneath.
 - **Quick kills:** another kill within 6 seconds earns bonus points.
 - **Planes:** six per era, three on each side, with their own speed, agility, armour and weapons. Enemy waves mix the types.
@@ -71,7 +74,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Aces (special manoeuvres):** 1 loop, 2 turnabout (Immelmann – half a loop and flying the other way), 3 smoke screen
   (enemies and guns cannot see through it; in the modern era also chaff against missiles), 4 roll (briefly dodge bullets). Each ace has a cooldown.
 - **Damage:** a damaged plane turns worse, smokes and sinks towards the ground; a badly damaged one burns.
-- **Score:** points for every destroyed target; a streak of kills without being hit raises the multiplier up to ×5. Every 5000 points earns an extra plane.
+- **Score:** points for every destroyed target; a streak of kills without being hit raises the multiplier up to ×5. Every 5000 points earns an extra plane (for two players it is their shared score).
   The best score of each level is saved.
 - **Missiles:** keep the enemy in your sights until the frame turns red (LOCK) – then the missile homes in.
   Without a lock it flies straight. The supply slowly refills.

@@ -100,14 +100,23 @@
   const PAD_ACE = { 12: 1, 15: 2, 13: 3, 14: 4 };
   const padPrev = [[], [], [], []];
   const padEdge = [{}, {}, {}, {}];
+  // Pořadí gamepadů [hráč 1, hráč 2]. Odpojený nechá své místo volné, takže druhý hráč o svůj letoun nepřijde;
+  // zabere ho první nově připojený (nebo tentýž).
+  const seat = [null, null];
   function pads() {
     const list = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
-    return list.slice(0, 2);
+    for (const gp of list) {
+      if (seat.includes(gp.index)) continue;
+      const free = seat.findIndex((i) => i == null || !list.some((q) => q.index === i));
+      if (free >= 0) seat[free] = gp.index;
+    }
+    return seat.map((i) => list.find((q) => q.index === i) || null);
   }
   let stickPrev = [0, 0];
   function pollPads(fresh) {
     const ps = pads();
     ps.forEach((gp, i) => {
+      if (!gp) return;
       const prev = padPrev[i];
       gp.buttons.forEach((b, k) => {
         const on = b.pressed || b.value > 0.5;
@@ -191,12 +200,12 @@
         edge.fs = edge.ms = edge.fls = false; edge.as = 0;
       } else {
         out.push(addMouse(merge(Object.assign({ rot }, keysFor('single'), {
-          fire: any('Space', 'KeyF', 'Enter', 'ControlRight'),
+          fire: any('Space', 'KeyF', 'Enter'),
           // v rotačním režimu se Shift nepoužívá k převratu, slouží (jako Ctrl) k bombám
-          bomb: any('KeyE', 'KeyB', 'Slash', 'ControlLeft') || (rot && any('ShiftLeft', 'ShiftRight')),
+          bomb: any('KeyE', 'KeyB', 'Slash', 'ControlLeft', 'ControlRight') || (rot && any('ShiftLeft', 'ShiftRight')),
           ab: any('KeyZ', 'Numpad0'),
           flip: take(edge, 'fs'), missile: take(edge, 'ms'), flare: take(edge, 'fls'), ace: take(edge, 'as'),
-        }), padInput(ps[0], 0))));
+        }), ps[0] ? padInput(ps[0], 0) : padInput(ps[1], 1))));
         const tc = DF.Touch.read();
         if (tc) { const o = out[0]; for (const k of ['fire', 'bomb', 'ab', 'missile', 'flare', 'ace']) o[k] = o[k] || tc[k]; o.aim = tc.aim; o.power = tc.power; }
         edge.flip[0] = edge.flip[1] = false;
@@ -214,7 +223,7 @@
       edge.pause = false;
       for (const e of padEdge) for (const k in e) e[k] = false;
       // levá páčka jako d-pad (hrana při překročení prahu)
-      const gp = ps[0];
+      const gp = ps[0] || ps[1];
       let sx = 0, sy = 0;
       if (gp) { const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; sx = ax > 0.6 ? 1 : ax < -0.6 ? -1 : 0; sy = ay > 0.6 ? 1 : ay < -0.6 ? -1 : 0; }
       const stick = (sx || sy) && (sx !== stickPrev[0] || sy !== stickPrev[1]) ? [sx, sy] : null;
@@ -229,7 +238,7 @@
       if (stick) return { nav: stick };
       return null;
     },
-    hasPad() { return pads().length > 0; },
+    hasPad() { return pads().some(Boolean); },
     pausePressed() { const v = DF.Touch.pausePressed() || edge.pause; edge.pause = false; return v; },
     anyPressed() { const v = edge.any; edge.any = false; return v; },
     held(code) { return down.has(code); },

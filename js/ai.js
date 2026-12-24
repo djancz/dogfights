@@ -247,7 +247,7 @@
     // rakety
     if (sp.missiles) {
       ai.mDelay -= dt;
-      if (mayFire && p.missiles > 0 && p.lock && p.lockT >= DF.LOCK_TIME && ai.mDelay <= 0 && !emergency) {
+      if (mayFire && p.missiles > 0 && p.lock === ai.target && p.lockT >= DF.LOCK_TIME && ai.mDelay <= 0 && !emergency) {
         const q = g.planeById(p.lock);
         const dq = q ? Math.hypot(dx(p.x, q.x), q.y - p.y) : 0;
         if (q && dq > 350) {
