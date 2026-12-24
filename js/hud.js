@@ -286,9 +286,11 @@
     };
     const shared = slots.length > 1, me = g.humanPlane(slots[0]) || (v.coop ? g.humanPlane(1 - slots[0]) : null);
     for (const p of g.planes) {
-      if (p.st !== 'fly' || (!shared && me && p.id === me.id)) continue;
+      if (p.st !== 'fly') continue;
       const c = teamColor(v, p);
+      if (!shared && me && p.id === me.id) { if (local) planeMark(v, p, c, y0, y1); continue; }
       if (c === COL.foe && (!v.duel || split) && g.inCloud(p)) continue; // v mraku o něm nevíme
+      planeMark(v, p, c, y0, y1);
       const mate = v.coop && p.slot >= 0 ? L(!local ? 'hud.mate' : p.slot ? 'hud.p2' : 'hud.p1') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
       addArrow(p.x, p.y, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) / 2) + ' m' : '', c.text);
     }
@@ -344,6 +346,17 @@
       const msg = g.mode === 'bots' && sl.lives <= 0 ? L('hud.lastDown') : L('hud.nextPlane', { s: Math.max(0, sl.respawnT).toFixed(1) });
       text(ctx, who + msg, w / 2, yy, 20, '#f0c8a0', 'center');
     }
+  }
+
+  // Značka nad letounem v obraze: trojúhelník v barvě strany, u dvou hráčů číslo hráče; poškozený nepřítel má i ukazatel výdrže.
+  function planeMark(v, p, c, y0, y1) {
+    const { ctx, w } = v, q = v.wts(p.x, p.y), k = R.cam.zoom / v.hk, y = q.y - PLANES[p.type].len * (PLANES[p.type].cls === 'bomber' ? 0.34 : 0.5) * k - 9;
+    if (q.x < 0 || q.x > w || y < y0 + 4 || y > y1) return;
+    if (p.slot >= 0 && v.local) { text(ctx, String(p.slot + 1), q.x, y + 3, 13, c.dot, 'center'); return; }
+    ctx.globalAlpha = 0.75; ctx.fillStyle = c.dot; ctx.beginPath(); ctx.moveTo(q.x - 5.5, y - 6); ctx.lineTo(q.x + 5.5, y - 6); ctx.lineTo(q.x, y + 1.5); ctx.fill(); ctx.globalAlpha = 1;
+    if (c !== COL.foe || p.hp >= p.maxhp || p.ace) return; // eso má vlastní velký ukazatel
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(q.x - 14, y - 11, 28, 4);
+    ctx.fillStyle = c.dot; ctx.fillRect(q.x - 13, y - 10, 26 * clamp(p.hp / p.maxhp, 0, 1), 2);
   }
 
   // dva hráči proti sobě u jedné obrazovky: hráč 1 zeleně, hráč 2 červeně; jinak vlastní strana zeleně, nepřítel červeně
