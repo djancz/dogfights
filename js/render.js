@@ -1275,6 +1275,21 @@
     addLight(x, y, 170 + 130 * s, 0.35 + 0.15 * s);
   }
 
+  // ohňostroj po dokončení kampaně po stranách výsledku: volá se každý snímek, dt = délka snímku
+  let fireT = 0;
+  R.fireworks = function (dt) {
+    fireT -= dt;
+    if (fireT > 0) return;
+    fireT = 0.18 + Math.random() * 0.4;
+    const x = wrapX(cam.x + (Math.random() < 0.5 ? -1 : 1) * (0.29 + Math.random() * 0.2) * VW / cam.zoom), y = cam.y + (Math.random() * 0.42 - 0.44) * VH / cam.zoom, hue = Math.floor(Math.random() * 360), n = 46;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + Math.random() * 0.1, v = 130 + 90 * hash(i * 3.1 + x), life = 0.9 + Math.random() * 0.7;
+      addPart({ k: 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, size: 3.6, col: `${(hue + (i % 3 ? 0 : 40)) % 360},95%,68%` });
+    }
+    addLight(x, y, 320, 0.3);
+    DF.Audio.setPan(dx(cam.x, x) / 900); DF.Audio.flak(0.55); DF.Audio.setPan(0);
+  };
+
   function vol(x, y) { let d = Infinity; eachCam((c) => { d = Math.min(d, Math.hypot(dx(c.x, x), y - c.y)); }); return clamp(1 - d / 2400, 0, 1); }
 
   // vibrace ovladače: online hráč má vždy první gamepad; klidný režim je vypíná spolu s otřesy obrazu
@@ -1644,6 +1659,7 @@
       else if (p.k === 'smoke') { p.vx *= 1 - 0.7 * sub; p.vy -= 18 * sub; p.size += 11 * sub; }
       else if (p.k === 'fire') { p.vx *= 1 - 1.5 * sub; p.vy *= 1 - 1.5 * sub; p.size *= 1 - 0.7 * sub; }
       else if (p.k === 'dust') { p.vy += 60 * sub; }
+      else if (p.k === 'star') { p.vx *= 1 - 1.6 * sub; p.vy += (70 - p.vy * 1.6) * sub; }
     }
     parts = parts.filter((p) => p.life > 0);
     shake *= Math.pow(0.02, dt);
@@ -1717,11 +1733,12 @@
     ctx.lineCap = 'butt';
     ctx.globalCompositeOperation = 'lighter';
     for (const p of parts) {
-      if (p.k !== 'fire' && p.k !== 'flash' && p.k !== 'spark' && p.k !== 'ring') continue;
+      if (p.k !== 'fire' && p.k !== 'flash' && p.k !== 'spark' && p.k !== 'ring' && p.k !== 'star') continue;
       const dd = dx(cam.x, p.x);
       const X = sx(cam.x + dd), Y = sy(p.y), t = p.life / p.max, r = p.size * cam.zoom;
       if (X < -r - 80 || X > VW + r + 80 || Y < -r - 80 || Y > VH + r + 80) continue;
       if (p.k === 'ring') { ctx.strokeStyle = `rgba(255,200,120,${t * 0.5})`; ctx.lineWidth = 3 * cam.zoom; ctx.beginPath(); ctx.arc(X, Y, r * (1 - t), 0, TAU); ctx.stroke(); continue; }
+      if (p.k === 'star') { ctx.strokeStyle = `hsla(${p.col},${Math.min(1, t * 1.6)})`; ctx.lineWidth = p.size * cam.zoom * (0.5 + t * 0.5); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X - p.vx * 0.12 * cam.zoom, Y - p.vy * 0.12 * cam.zoom); ctx.stroke(); continue; }
       if (p.k === 'spark') { ctx.fillStyle = `rgba(255,220,140,${t})`; ctx.fillRect(X, Y, 2, 2); continue; }
       const g2 = ctx.createRadialGradient(X, Y, 0, X, Y, Math.max(1, r));
       if (p.k === 'flash') { g2.addColorStop(0, `rgba(255,255,230,${t})`); g2.addColorStop(1, 'rgba(255,200,100,0)'); }

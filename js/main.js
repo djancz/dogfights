@@ -628,7 +628,7 @@
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
     if (cfg.level != null) S.level = cfg.level;
-    S.state = 'play'; S.overShown = false; S.logged = null; S.camInit = false; S.slowT = null; S.fightT = 0;
+    S.state = 'play'; S.overShown = false; S.logged = null; S.party = 0; S.camInit = false; S.slowT = null; S.fightT = 0;
     S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
     S.stalled = false;
     R.setViews(1);
@@ -748,6 +748,8 @@
     // efekty a zvuk
     R.consumeEvents(g, S.viewSlots);
     if (!paused) { R.updateFx(g, dt); R.whizz(g, S.viewSlots); }
+
+    if (S.party > 0 && S.state === 'over') { S.party -= dt; R.fireworks(dt); }
 
     // kamera
     updateCamera(g, dt);
@@ -988,6 +990,7 @@
           // vedlejší cíle: získaný bonus a co se nepovedlo
           const vars = { target: DF.targetName('airship', S.era) };
           const bonusLine = (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + lost.map((k) => `<p class="sub">${t('goal.lost.' + k, vars)}</p>`).join('');
+          if (last) S.party = 14; // ohňostroj
           const all = last && Pr.done(S.era) >= DF.LEVELS.length; // host online hry mohl letět rovnou poslední misi
           head = `<div class="big win">${t(last ? 'over.victory' : 'over.done')}</div>`;
           sub = `<p class="sub">${t(all ? 'over.allDone' : lost.includes('scout') ? 'goal.lost.scout' : g.levelDef.recon ? 'over.recon' : 'over.targets', { n: DF.LEVELS.length })}</p>${lost.includes('scout') ? (g.coop ? '' : `<p class="sub">${t('over.noMedals')}</p>`) : bonusLine}`;

@@ -62,7 +62,7 @@
 
       // éra
       'era.title': 'Choose an era',
-      'era.sub.bots': 'Against bots – 10 levels',
+      'era.sub.bots': 'Against bots – 12 missions, special orders and Survival',
       'era.sub.local': 'Two-player duel on one keyboard',
       'era.sub.online': 'Online duel – you are the host',
       'era.duel': 'Duel', 'era.coop': 'Co-op',
@@ -399,7 +399,7 @@
         'Při nízké rychlosti letoun ztratí vztlak – přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.',
 
       'era.title': 'Vyberte éru',
-      'era.sub.bots': 'Hra proti botům – 10 levelů',
+      'era.sub.bots': 'Hra proti botům – 12 misí, zvláštní rozkazy a Přežití',
       'era.sub.local': 'Duel dvou hráčů na jedné klávesnici',
       'era.sub.online': 'Online duel – vy jste hostitel',
       'era.duel': 'Souboj', 'era.coop': 'Spolupráce',
