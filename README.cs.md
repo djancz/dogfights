@@ -33,7 +33,7 @@ Esc = pauza, M = zvuk, N = hudba. Hlasitost obojího a otřesy obrazu se nastavu
 
 **Gamepad:** levá páčka nahoru/dolů otáčí (nahoru = proti směru hodinek; v pilotním režimu náklon, LB převrátit) · RT/LT plyn · A střelba · X bomba ·
 B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza.
-Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2.
+Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2. Gamepad, který to umí, při zásahu zavibruje (vypíná se spolu s otřesy obrazu).
 
 **Myš:** v nabídce *Ovládání* nebo v pauze zvolte *Myš*. Letoun letí za kurzorem · levé tlačítko střelba · pravé tlačítko bomba · kolečko (nebo W/S) plyn ·
 stisk kolečka (nebo R) raketa; světlice, přídavné spalování a esa zůstávají na klávesnici. U jedné klávesnice má myš hráč 1 a hráč 2 létá šipkami.

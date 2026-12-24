@@ -469,6 +469,7 @@
       if (g) logFlight(g);
       leaveOnlineQuiet(); hist.length = 0; mainMenu();
     },
+    easier() { S.diff = DF.DIFFS[DF.DIFFS.indexOf(S.game.cfg.diff) - 1] || 'easy'; try { localStorage.setItem('df_diff', S.diff); } catch (e) { /* nic */ } startGame(Object.assign({}, S.game.cfg, { diff: S.diff })); },
     retry() { if (S.mode === 'online') { if (S.role === 'host') hostStart(); return; } startGame(S.game.cfg); },
     next() { S.level++; S.state = 'menu'; S.game = null; briefing(); },
     first() { S.orders = 0; S.level = 0; S.state = 'menu'; S.game = null; briefing(); },
@@ -758,7 +759,8 @@
     const foe = me && me.st === 'fly' && !paused && !S.local ? nearestFoe(g, me, 1300) : null;
     DF.Audio.foeEngine(foe && foe.d < 900 ? { d: foe.d, p: foe.dx / 500, v: foe.p.v, closing: -((foe.p.vx - me.vx) * foe.dx + (foe.p.vy - me.vy) * foe.dy) / Math.max(1, foe.d) } : null, g.era);
     if (foe || (me && me.warn) || S.local) S.fightT = nowMs;
-    DF.Audio.music(paused ? null : g.over ? 'menu' : nowMs - (S.fightT || 0) < 5000 ? 'fight' : 'calm', g.era);
+    const boss = me && g.targets.some((q) => q.kind === 'giant' && !q.gone && Math.abs(DF.dx(me.x, q.x)) < 2200);
+    DF.Audio.music(paused ? null : g.over ? 'menu' : boss ? 'boss' : nowMs - (S.fightT || 0) < 5000 ? 'fight' : 'calm', g.era);
     // kokpitové tóny: varování před raketou, zamykání cíle
     let ck = null;
     if (!paused && !g.over) {
@@ -933,6 +935,12 @@
     if (S.logged) return S.logged;
     return (S.logged = Pr.logFlight(g, S.viewSlots[0]));
   }
+  // po prohře: náhodná rada a nabídka lehčí obtížnosti
+  function lossTip() {
+    const list = t('over.tips'), key = (n) => t(DF.Touch.on ? 'tip.aceTouch' : 'tip.aceKey', { n });
+    return `<p class="sub">${t('over.tip')}${list[Math.floor(Math.random() * list.length)].replace(/\{a(\d)\}/g, (m, n) => key(n))}</p>`;
+  }
+  const easierBtn = (diff) => (S.mode === 'online' || diff === 'easy' ? '' : `<button data-act="easier">${t('over.easier', { diff: t('diff.' + DF.DIFFS[DF.DIFFS.indexOf(diff) - 1]) })}</button>`);
   const teamScore = (g) => g.slots.reduce((n, sl) => n + (sl.score || 0), 0);
   // note: proč hra skončila (odešel druhý hráč)
   function showOver(g, note) {
@@ -960,8 +968,9 @@
         sub = `<p class="sub">${win ? DF.ordersName(g.cfg.orders) : t('over.noPlanes')}</p>`;
         if (win) sub += (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + (g.over.lost || []).map((k) => `<p class="sub">${t('goal.lost.' + k, { target: DF.targetName('airship', S.era) })}</p>`).join('');
         body = scoreLine(prev);
+        if (!win) body += lossTip();
         if (win && today && Pr.setDay(S.era, diff, score)) body += `<p class="promo">${t('ord.point')}</p>`;
-        btns = win ? `<button class="primary" data-act="orders" data-other>${t('ord.other')}</button><button data-act="retry">${t('over.again')}</button>` : `<button class="primary" data-act="retry">${t('over.retry')}</button><button data-act="orders" data-other>${t('ord.other')}</button>`;
+        btns = win ? `<button class="primary" data-act="orders" data-other>${t('ord.other')}</button><button data-act="retry">${t('over.again')}</button>` : `<button class="primary" data-act="retry">${t('over.retry')}</button>${easierBtn(diff)}<button data-act="orders" data-other>${t('ord.other')}</button>`;
       } else {
         // rekordy a medaile patří sólovým letům, postup v kampani se počítá i ve dvou
         const last = S.level >= DF.LEVELS.length - 1, prev = g.coop ? 0 : Pr.best(S.era, S.level, diff);
@@ -982,7 +991,8 @@
         } else {
           head = `<div class="big lose">${t('over.lost')}</div>`;
           sub = `<p class="sub">${t('over.noPlanes')}</p>`;
-          btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>`;
+          body += lossTip();
+          btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>${easierBtn(diff)}`;
         }
       }
       if (g.coop) body += `<p class="sub">${g.slots.map((sl, i) => t('over.mate', { who: t('hud.p' + (i + 1)), n: sl.score || 0, k: sl.kills || 0 })).join('<br>')}</p>`;

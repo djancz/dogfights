@@ -71,7 +71,7 @@
 
   // ------------------------------------------------------------ hudba
   // Skládá se za běhu po šestnáctinách: osmitaktový postup akordů, basa, plocha, motiv z tónů akordu a bicí.
-  // Nálada: 'menu' (klid), 'calm' (let), 'fight' (nepřítel blízko); střídá se vždy na začátku doby.
+  // Nálada: 'menu' (klid), 'calm' (let), 'fight' (nepřítel blízko), 'boss' (obr: těžší a hlubší boj); střídá se vždy na začátku doby.
   const SONGS = {
     // root = tónika (MIDI), prog = [posun základního tónu, mollový?], bpm podle nálady
     1: { root: 50, bpm: { menu: 80, calm: 100, fight: 116 }, lead: 'sawtooth', cut: 1500, march: true,
@@ -133,21 +133,23 @@
     const bar = Math.floor(step / 16) % 8, st = step % 16;
     const [off, minor] = song.prog[bar];
     const root = song.root + off, chord = [0, minor ? 3 : 4, 7];
-    const fight = mood === 'fight', menu = mood === 'menu';
+    const boss = mood === 'boss', fight = mood === 'fight' || boss, menu = mood === 'menu';
+    if (boss && st % 8 === 0) { note('sawtooth', root - 12, t, s16 * 7, 0.075, 360, 0.02); note('sawtooth', root - 5, t, s16 * 7, 0.05, 420, 0.02); } // dunivá kvinta v basu
     if (st === 0) for (let i = 0; i < 3; i++) note('sawtooth', root + chord[i] + (i ? 0 : 12), t, s16 * 16.4, menu ? 0.046 : 0.022, menu ? 620 : 520, 0.35);
     // basa
     if (fight ? st % 2 === 0 : st % 8 === 0) note('triangle', root - 12 + (fight && st % 8 === 6 ? 7 : 0), t, s16 * (fight ? 1.8 : 6), fight ? 0.17 : 0.15, 420);
     // motiv: v boji zní každé druhé čtyřtaktí, jinak ho nese jen polovina hlasitosti
-    const sing = fight ? Math.floor(step / 64) % 2 === 1 : menu ? true : Math.floor(step / 64) % 2 === 0;
+    const sing = boss ? true : fight ? Math.floor(step / 64) % 2 === 1 : menu ? true : Math.floor(step / 64) % 2 === 0;
     if (sing) {
       const m = mus.motif[bar % 4], i = m.findIndex((q) => q[0] === st);
       if (i >= 0) {
         const deg = m[i][1], end = i + 1 < m.length ? m[i + 1][0] : 16;
-        note(menu ? 'triangle' : song.lead, root + 12 + chord[deg % 3] + 12 * Math.floor(deg / 3), t, s16 * (end - st) * 0.92, menu ? 0.1 : fight ? 0.05 : 0.036, song.cut, 0.03);
+        note(menu ? 'triangle' : song.lead, root + (boss ? 0 : 12) + chord[deg % 3] + 12 * Math.floor(deg / 3), t, s16 * (end - st) * 0.92, menu ? 0.1 : boss ? 0.07 : fight ? 0.05 : 0.036, song.cut, 0.03);
       }
     }
     // bicí
     if (menu) return;
+    if (boss && st % 4 === 0) drum('kick', t, st % 8 ? 0.26 : 0.4);
     if (song.march) { // vířivý bubínek
       if (st % 4 === 0) drum('snare', t, st % 8 === 4 ? 0.12 : 0.05);
       if (fight && (st === 10 || st === 11 || st === 14 || st === 15)) drum('snare', t, 0.05);
@@ -174,7 +176,7 @@
       if (mus.step % 4 === 0 && mus.cur !== mus.mood) mus.cur = mus.mood;
       if (mus.songEra !== mus.era) { mus.songEra = mus.era; mus.step = 0; mus.cur = mus.mood; mus.motif = makeMotif(31 * mus.era + 7); }
       const song = SONGS[mus.era] || SONGS[1];
-      const s16 = 60 / song.bpm[mus.cur] / 4;
+      const s16 = 60 / (song.bpm[mus.cur] || song.bpm.fight - 10) / 4;
       if (mus.on && !muted) playStep(song, mus.cur, mus.step, mus.t, s16);
       mus.t += s16; mus.step++;
     }

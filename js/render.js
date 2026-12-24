@@ -1277,6 +1277,9 @@
 
   function vol(x, y) { let d = Infinity; eachCam((c) => { d = Math.min(d, Math.hypot(dx(c.x, x), y - c.y)); }); return clamp(1 - d / 2400, 0, 1); }
 
+  // vibrace ovladače: online hráč má vždy první gamepad; klidný režim je vypíná spolu s otřesy obrazu
+  const rumble = (viewSlots, slot, k, ms) => { if (!calm) DF.Input.rumble(viewSlots.length > 1 ? slot : 0, k, ms); };
+
   R.consumeEvents = function (g, viewSlots) {
     const A = DF.Audio;
     const evs = g.events; g.events = [];
@@ -1296,7 +1299,7 @@
           fx.flash(e.x, e.y, 16); addLight(e.x, e.y, 90, 0.16);
           for (let i = 0; i < 6; i++) fx.smoke(e.x + (Math.random() - 0.5) * 14, e.y + (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 34, (Math.random() - 0.5) * 34, 6 + Math.random() * 6, 1.5 + Math.random(), 0.95);
           if (v > 0.35) A.flak(v * 0.45); break;
-        case 'hit': hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e)) A.hitMark(); for (const s of (e.on && viewSlots) || []) if (g.humanPlane && (g.humanPlane(s) || {}).id === e.on) { A.hurt(); hurt[s] = 1; shake = Math.max(shake, 4); } break;
+        case 'hit': hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e)) A.hitMark(); for (const s of (e.on && viewSlots) || []) if (g.humanPlane && (g.humanPlane(s) || {}).id === e.on) { A.hurt(); hurt[s] = 1; shake = Math.max(shake, 4); rumble(viewSlots, s, 0.35, 90); } break;
         case 'score': // body se ukážou přímo u zničeného cíle
           if (!mine(e)) break;
           popups.push({ x: e.x, y: e.y - 26, text: e.pts ? '+' + e.pts + (e.mult > 1 ? ' ×' + e.mult : '') : '+1', t: 0, big: e.pts >= 250 || e.mult >= 3, wing: !!e.wing, slot: e.slot });
@@ -1323,6 +1326,7 @@
         case 'goal': if (DF.Hud) DF.Hud.banner(DF.t(`goal.${e.ok ? 'won' : 'lost'}.${e.goal}`, { target: DF.targetName('airship', era), era }), e.ok ? '#b8e08a' : '#ff8a6a'); A.goal(!!e.ok); break;
         case 'down': {
           A.down(v);
+          for (const s of viewSlots || []) if (g.humanPlane && (g.humanPlane(s) || {}).id === e.id) rumble(viewSlots, s, 1, 420);
           // odlétající kusy potahu a křídel v barvách letounu
           const p = g.planes && g.planes.find((q) => q.id === e.id);
           const sp = p && DF.paintSpec(p.type, p.paint);

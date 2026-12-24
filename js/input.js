@@ -242,6 +242,12 @@
     pausePressed() { const v = DF.Touch.pausePressed() || edge.pause; edge.pause = false; return v; },
     anyPressed() { const v = edge.any; edge.any = false; return v; },
     held(code) { return down.has(code); },
+    // zavibruje gamepad hráče (slot 0/1), na telefonu telefon; k = síla 0–1
+    rumble(slot, k, ms) {
+      const gp = pads()[slot] || (slot ? null : pads()[1]), act = gp && gp.vibrationActuator;
+      if (act && act.playEffect) act.playEffect('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.7 }).catch(() => { /* gamepad to neumí */ });
+      else if (DF.Touch.on && navigator.vibrate) navigator.vibrate(ms * 0.4);
+    },
     // klikl hráč do obrazu, i když myší nelétá? (jednou, kvůli nápovědě)
     mouseTried() { const v = mouse.used && ctrl !== 'mouse'; mouse.used = false; return v; },
     clearEdges() {

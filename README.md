@@ -33,7 +33,7 @@ Esc = pause, M = sound, N = music. The volume of both and the screen shake can b
 
 **Gamepad:** left stick up/down turns (up = anticlockwise; in pilot mode it pitches, LB flips) · RT/LT throttle · A fire · X bomb ·
 B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
-Local play: 1st gamepad = player 1, 2nd gamepad = player 2.
+Local play: 1st gamepad = player 1, 2nd gamepad = player 2. Gamepads that support it vibrate when you are hit (off together with the screen shake).
 
 **Mouse:** pick *Mouse* in the *Controls* or pause menu. The plane flies towards the cursor · left button fire · right button bomb · wheel (or W/S) throttle ·
 wheel click (or R) missile; flares, afterburner and aces stay on the keyboard. At one keyboard player 1 has the mouse and player 2 the arrow keys.
