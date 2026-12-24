@@ -1,45 +1,8 @@
-/* Mise: bot proletí každou z nich ve všech érách a stav hry musí celou dobu dávat smysl */
+/* Pravidla misí: výhra, stejný průběh se stejným semínkem, rozmístění cílů, výcvik a chování botů */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { DT, loadGame, autopilot, name } = require('./helpers');
-
-const SECONDS = 75;
-const PLANE = { 1: 'camel', 2: 'spit', 3: 'f16' };
-const MATE = { 1: 'dri', 2: 'zero', 3: 'su27' };
-const LISTS = { planes: 40, bullets: 600, bombs: 120, missiles: 60, flares: 200, smokes: 400, pickups: 12, turrets: 60, targets: 20 };
-
-function checkState(g, at) {
-  for (const k in LISTS) {
-    assert.ok(g[k].length <= LISTS[k], `${at}: ${g[k].length} ${k}`);
-    for (const o of g[k]) assert.ok(Number.isFinite(o.x + o.y), `${at}: ${k} at ${o.x}, ${o.y}`);
-  }
-  for (const p of g.planes) assert.ok(Number.isFinite(p.a + p.v + p.hp + p.vx + p.vy) && p.hp <= p.maxhp + 0.01, `${at}: plane ${p.type} hp ${p.hp}/${p.maxhp}`);
-  for (const s of g.slots) assert.ok(Number.isFinite(s.kills) && s.lives >= 0 && s.hits <= s.shots && (s.score == null || s.score >= 0), `${at}: ${JSON.stringify(s)}`);
-}
-
-function fly(cfg, { seconds = SECONDS, skill, DF = loadGame() } = {}) {
-  const g = new DF.Game(cfg), at = name(cfg);
-  for (let i = 0; i < seconds / DT && g.overT < 3; i++) {
-    g.step(DT, autopilot(DF, g, skill));
-    g.events.length = 0;
-    if (i % 30 === 0) checkState(g, `${at} at ${g.t.toFixed(1)} s`);
-  }
-  return g;
-}
-
-for (const era of [1, 2, 3]) {
-  test(`campaign, era ${era}`, () => {
-    const { LEVELS, DIFFS } = loadGame();
-    LEVELS.forEach((lv, level) => fly({ mode: 'bots', era, level, diff: DIFFS[level % 3], seed: 1 + level, players: [{ type: PLANE[era] }] }));
-  });
-  test(`special orders, Survival, co-op and duel, era ${era}`, () => {
-    for (let seed = 1; seed <= 8; seed++) fly({ mode: 'bots', era, orders: seed, seed, diff: 'normal', players: [{ type: PLANE[era] }] }, { seconds: 45 });
-    fly({ mode: 'bots', era, survival: true, diff: 'normal', seed: 5, players: [{ type: PLANE[era] }] }, { seconds: 150 });
-    fly({ mode: 'bots', era, level: 7, diff: 'normal', seed: 5, players: [{ type: PLANE[era] }, { type: PLANE[era] }] });
-    const g = fly({ mode: 'versus', era, target: 3, wings: 1, seed: 9, players: [{ type: PLANE[era] }, { type: MATE[era] }] }, { seconds: 240 });
-    assert.ok(g.slots[0].kills + g.slots[1].kills > 0, 'nobody was shot down in the duel');
-  });
-}
+const { DT, loadGame } = require('./helpers');
+const { PLANE, fly } = require('./fly');
 
 test('the first mission can be won and the same seed plays out the same', () => {
   const cfg = () => ({ mode: 'bots', era: 1, level: 0, diff: 'easy', seed: 3, players: [{ type: 'camel' }] });

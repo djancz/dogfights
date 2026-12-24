@@ -12,7 +12,7 @@
 ## Build, Test, and Development Commands
 
 - `npm ci` installs the locked `ws` dependency.
-- `npm test` runs the automated tests with the test runner built into Node (version 20 or newer), in about 20 seconds.
+- `npm test` runs the automated tests with the test runner built into Node (version 20 or newer), in about 10 seconds.
 - `node server.js` serves the game at `http://localhost:8080` and enables online play. Use `PORT=8091 node server.js` to change the port.
 - Open `index.html` directly for play against bots or local two-player play. The browser scripts run without a build step.
 

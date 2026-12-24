@@ -16,8 +16,8 @@ function loadGame({ seed = 7, store = {}, language = 'en-US' } = {}) {
   math.random = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x80000000; };
   const window = {};
   const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
-  const ctx = vm.createContext({ window, Math: math, localStorage, navigator: { language }, console });
-  for (const f of SIM) vm.runInContext(read(`js/${f}.js`), ctx, { filename: `js/${f}.js` });
+  // skript jako funkce s vlastními „globálními“ proměnnými: na rozdíl od vm.createContext nezpomaluje každé Math.cos
+  for (const f of SIM) vm.compileFunction(read(`js/${f}.js`), ['window', 'Math', 'localStorage', 'navigator'], { filename: `js/${f}.js` })(window, math, localStorage, { language });
   return window.DF;
 }
 
