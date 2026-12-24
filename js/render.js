@@ -44,9 +44,28 @@
     R.resize();
   };
   const MAX_PIXELS = 5.2e6; // ~1600×1000 při DPR 2 nebo 1920×1080 při DPR 1,6
+  // Kvalita obrazu: když počítač nestíhá, sníží se rozlišení plátna (stránka ho roztáhne zpět na celé okno).
+  const FRAME_SLOW = 1 / 42; // s – pomalejší snímky než tohle už jsou při letu znát
+  const MIN_SCALE = 0.66; // pod tímhle rozlišením už nejsou čitelné ukazatele
+  let quality = 1, slowT = 0, frameAvg = 1 / 60, trial = null, giveUp = false;
+  R.watchSpeed = function (dt) { // volá se každý snímek letu se skutečnou délkou snímku
+    if (giveUp) return;
+    frameAvg += (Math.min(dt, 0.1) - frameAvg) * 0.05;
+    if (trial) { // pomohlo poslední snížení? Když brzdí procesor, rozlišení nepomůže – vrátit a dál nezkoušet
+      if ((trial.t += dt) < 2.5) return;
+      if (frameAvg > trial.avg * 0.93) { quality = trial.quality; giveUp = true; R.resize(); }
+      trial = null; slowT = 0;
+      return;
+    }
+    slowT = frameAvg > FRAME_SLOW ? slowT + dt : 0;
+    if (slowT < 2 || R.dpr <= MIN_SCALE) return;
+    trial = { t: 0, avg: frameAvg, quality };
+    quality *= Math.max(0.8, MIN_SCALE / R.dpr);
+    R.resize();
+  };
   R.resize = function () {
     const w = window.innerWidth, h = window.innerHeight;
-    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (w * h))));
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (w * h)))) * quality;
     canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     FW = w; FH = h; R.dpr = dpr;

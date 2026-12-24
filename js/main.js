@@ -591,6 +591,7 @@
     let dt = (now - last) / 1000; last = now;
     dt = Math.min(dt, 0.1);
     const g = S.game;
+    if (g && S.state === 'play' && !document.hidden && g.t > 1.5) R.watchSpeed(dt);
     // vítězství proti botům: okamžik posledního sestřelu na chvíli zpomalit
     const real = dt;
     if (g && g.mode === 'bots' && g.over && g.over.win && !g.training && S.state === 'play') {
