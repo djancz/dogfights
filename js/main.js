@@ -623,7 +623,7 @@
     if (!c.players.every((p) => p && okType(p.type, c.era))) return null;
     const same = PLANES[c.players[0].type].side === PLANES[c.players[1].type].side;
     const base = { era: c.era, players: c.players.map((p) => ({ type: p.type, paint: okPaint(p.paint) })),
-      theme: typeof c.theme === 'string' && Object.prototype.hasOwnProperty.call(DF.THEMES, c.theme) ? c.theme : 'day', seed: num(c.seed, 0, 1e9) };
+      theme: typeof c.theme === 'string' && Object.prototype.hasOwnProperty.call(DF.THEMES, c.theme) ? c.theme : 'day', seed: num(c.seed, 0, 1e9), match: num(c.match, 0, 1e9) };
     if (c.mode === 'bots') {
       if (!same || !DF.DIFFS.includes(c.diff)) return null;
       if (c.survival) return Object.assign(base, { mode: 'bots', survival: true, diff: c.diff });
@@ -666,6 +666,7 @@
       if (cfg && g && g.cfg.remote && g.over && !S.overShown) showOver(g); // výsledek, který se nestihl ukázat, se aspoň zapíše
       if (cfg) startGame(Object.assign(cfg, { remote: true, online: true }), 1);
     } else if (d.k === 'in' && S.role === 'host') {
+      if (S.game && d.m !== S.game.cfg.match) return; // opožděná zpráva z minulé hry by v nové vystřelila
       const i = cleanInput(d.i);
       if (!i) return;
       d.i = i;
@@ -675,6 +676,7 @@
     } else if ((d.k === 'snap' || d.k === 'end') && S.role === 'guest') {
       if (S.game && S.game.cfg.remote && S.game.applySnapshot(d.s)) {
         S.lastSnap = performance.now();
+        if (d.k === 'end' && d.shown) S.hostDone = true; // hostitel už ukázal výsledek
         if (S.game.over) settle(S.game); // skrytá karta nekreslí, ale výsledek zapsat musí
         if (document.hidden || S.game.events.length > 400) S.game.events = []; // skrytá karta nekreslí: po návratu nepřehrávat staré efekty
       }
@@ -686,6 +688,7 @@
     const players = [player(0), { type: S.guestType, paint: S.guestPaint }];
     const cfg = S.coop ? Object.assign(missionCfg(S.surv), { players, online: true })
       : { mode: 'versus', era: S.era, target: S.target, wings: S.wings, players, theme: randTheme(), online: true, seed: randSeed() };
+    cfg.match = S.match = (S.match || 0) + 1;
     DF.Net.relay({ k: 'start', cfg });
     startGame(cfg, 0);
   }
@@ -703,7 +706,7 @@
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
     if (cfg.level != null) S.level = cfg.level;
-    S.state = 'play'; S.overShown = false; S.overT = 0; S.logged = null; S.pending = {}; S.sentIn = {}; S.party = 0; S.camInit = false; S.slowT = null; S.fightT = 0;
+    S.state = 'play'; S.overShown = false; S.overT = 0; S.hostDone = false; S.logged = null; S.pending = {}; S.sentIn = {}; S.party = 0; S.camInit = false; S.slowT = null; S.fightT = 0;
     S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
     S.stalled = false;
     R.setViews(1);
@@ -812,13 +815,12 @@
         const pend = S.pending || (S.pending = {});
         for (const k of ['flip', 'missile', 'flare']) if (inp[k]) pend[k] = true;
         if (inp.ace) pend.ace = inp.ace;
-        for (const k of ['fire', 'bomb']) if (inp[k]) pend[k] = true;
-        if (netSendT <= 0 && !ended) {
+        // stisk i puštění zbraně odejde hned, ne až s další pravidelnou zprávou: krátký stisk se neztratí a dlouhý se neprotáhne
+        const fire = !!inp.fire, bomb = !!inp.bomb, last = S.sentIn || {}, turn = fire !== !!last.fire || bomb !== !!last.bomb;
+        if ((netSendT <= 0 || turn) && !ended) {
           netSendT = Math.max(0, netSendT + 1 / 30); // zachovat přesah – 30 zpráv/s nezávisle na Hz displeje
-          // stisk kratší než mezera mezi zprávami se pošle dodatečně; konec dlouhého stisku se ale neprotahuje, jinak by spadla puma navíc
-          const sent = S.sentIn || {}, fire = inp.fire || (!!pend.fire && !sent.fire), bomb = inp.bomb || (!!pend.bomb && !sent.bomb);
           S.sentIn = { fire, bomb };
-          DF.Net.relay({ k: 'in', i: { rot: inp.rot, turn: inp.turn, pitch: inp.pitch, thr: inp.thr, fire, bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare, ace: pend.ace || 0 } });
+          DF.Net.relay({ k: 'in', m: g.cfg.match, i: { rot: inp.rot, turn: inp.turn, pitch: inp.pitch, thr: inp.thr, fire, bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare, ace: pend.ace || 0 } });
           S.pending = {};
         }
         // bez snapshotu déle než 1,5 s: neextrapolovat donekonečna, ukázat výpadek
@@ -884,8 +886,8 @@
 
     // konec hry
     if (g.over) settle(g);
-    if (g.over && g.cfg.remote) S.overT += dt; // host čeká na výsledek stejně dlouho jako hostitel
-    if (g.over && !S.overShown && (g.cfg.remote ? S.overT : g.overT) > 2.2) { S.overShown = true; showOver(g); }
+    if (g.over && g.cfg.remote) S.overT += real; // host ukáže výsledek zároveň s hostitelem; kdyby se ten odmlčel, nejpozději za 7 s
+    if (g.over && !S.overShown && (g.cfg.remote ? S.hostDone || S.overT > 7 : g.overT > 2.2)) { S.overShown = true; showOver(g); }
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
 
@@ -1100,7 +1102,7 @@
   // note: proč hra skončila (odešel druhý hráč)
   function showOver(g, note) {
     S.state = 'over';
-    if (g.cfg.online && S.role === 'host' && DF.Net.connected()) DF.Net.relay({ k: 'end', s: g.snapshot() }); // výsledek server nezahodí ani pomalému spojení
+    if (g.cfg.online && S.role === 'host' && DF.Net.connected()) DF.Net.relay({ k: 'end', s: g.snapshot(), shown: true }); // výsledek server nezahodí ani pomalému spojení
     const online = !!g.cfg.online, alone = online && !S.role, diff = g.cfg.diff; // obtížnost hry: host má vlastní nastavení
     const me = S.viewSlots[0];
     let html;

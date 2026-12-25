@@ -74,7 +74,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   each of these is worth 1000 points, and so is bringing our own bomber through mission 6. Failing only costs the bonus; the mission goes on.
 - **Wingman:** from mission 4 an ally flies with you and mostly goes after whoever is attacking you. You get half the points for its kills.
   In missions 8, 9, 10 and 12 a new one arrives with the next wave if the first is shot down.
-- **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar; a missile already in flight loses you too. The same goes for the enemy.
+- **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar, unless an enemy is right next to you; a missile already in flight loses you too. The same goes for the enemy.
 - **Bombers** defend themselves with a gunner who cannot see below the plane – attack from underneath.
 - **Quick kills:** another kill within 6 seconds earns bonus points.
 - **Planes:** six per era, three on each side, with their own speed, agility, armour and weapons. Enemy waves mix the types.

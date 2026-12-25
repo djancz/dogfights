@@ -8,6 +8,15 @@ const SIM = ['data', 'i18n', 'progress', 'game', 'training', 'ai']; // skripty, 
 const DT = 1 / 60;
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
+// Skript jako funkce s vlastními „globálními“ proměnnými: na rozdíl od vm.createContext nezpomaluje každé Math.cos.
+// Přeloží se jednou, každá hra pak dostane vlastní kopii jeho stavu.
+const compiled = new Map();
+function script(file, names) {
+  const key = file + names;
+  if (!compiled.has(key)) compiled.set(key, vm.compileFunction(read(file), names, { filename: file }));
+  return compiled.get(key);
+}
+
 // Samostatná kopie hry s vlastním úložištěm. Náhoda je daná semínkem, takže každý běh dopadne stejně.
 function loadGame({ seed = 7, store = {}, language = 'en-US' } = {}) {
   let s = seed;
@@ -16,8 +25,7 @@ function loadGame({ seed = 7, store = {}, language = 'en-US' } = {}) {
   math.random = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x80000000; };
   const window = {};
   const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
-  // skript jako funkce s vlastními „globálními“ proměnnými: na rozdíl od vm.createContext nezpomaluje každé Math.cos
-  for (const f of SIM) vm.compileFunction(read(`js/${f}.js`), ['window', 'Math', 'localStorage', 'navigator'], { filename: `js/${f}.js` })(window, math, localStorage, { language });
+  for (const f of SIM) script(`js/${f}.js`, ['window', 'Math', 'localStorage', 'navigator'])(window, math, localStorage, { language });
   return window.DF;
 }
 
@@ -37,4 +45,4 @@ function autopilot(DF, g, skill = 0.75) {
 // popis nastavení hry do hlášení o chybě
 const name = (cfg) => JSON.stringify(cfg, (k, v) => (k === 'players' ? v.map((p) => p.type).join('+') : v));
 
-module.exports = { ROOT, SIM, DT, read, loadGame, autopilot, name };
+module.exports = { ROOT, SIM, DT, read, script, loadGame, autopilot, name };

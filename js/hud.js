@@ -231,7 +231,7 @@
   function trainPanel(ctx, tr, w) {
     const x = w / 2 - TRAIN_W / 2, y = trainTop(tr.g, w), step = tr.step;
     ctx.font = `16px ${FONT}`;
-    const lines = step ? wrap(ctx, L('tr.step.' + step + (tr.lost && ringSeen ? 'Aim' : ''), markKeys(trainKeys())), TRAIN_W - 60) : [];
+    const lines = step ? wrap(ctx, L('tr.step.' + step + (ringSeen ? 'Aim' : ''), markKeys(trainKeys())), TRAIN_W - 60) : [];
     trainH = 84 + Math.max(0, lines.length - 2) * 21;
     plate(ctx, x, y, TRAIN_W, trainH, 0.86);
     if (!step) { ctx.font = `24px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#b8e08a'; ctx.fillText(L('tr.good'), w / 2, y + 50); return; }
@@ -350,12 +350,13 @@
       if (q.n > 1) q.label += ' ×' + q.n;
       q.half = q.label ? Math.max(28, ctx.measureText(q.label).width / 2) + 6 : 14; // popisek celý na obrazovce
     }
+    const touch = DF.Touch.on && !local ? 240 / v.hk : 0; // šířka pruhu s tlačítky zbraní vpravo dole, kam šipky ani popisky nesmí
     for (const side of ['l', 'r', 't', 'b']) { // rozestupy podél okraje: svisle podle výšky, vodorovně podle šířky popisků
       const vert = side === 'l' || side === 'r', ax = vert ? 'y' : 'x', gap = (p, q) => (vert ? 40 : p.half + q.half);
       const aces = vert && local && slots.includes(side === 'l' ? 0 : 1); // v rohu dole leží ikony es
       const under = side === 't' && g.mode === 'bots' && !local ? (jet ? 306 : wingOf(g) ? 206 : 0) : 0; // řada zbývajících letounů a wingman vlevo
       const lo = side === 'l' ? topL : side === 'r' ? topR : split && !lower && side === 't' ? 262 : Math.max(box.l, under);
-      const hi = vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : split && lower && side === 't' ? w - 262 : box.r;
+      const hi = touch && side === 'b' ? w - touch : vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : split && lower && side === 't' ? w - 262 : box.r;
       let list = arrows.filter((q) => q.side === side).sort((p, q) => p[ax] - q[ax]);
       const need = () => list.reduce((sum, q, i) => sum + (i ? gap(list[i - 1], q) : 0), 0);
       while (list.length > 1 && need() > hi - lo) { const last = list.reduce((p, q) => (q.prio > p.prio || (q.prio === p.prio && q.d > p.d) ? q : p)); last.off = true; list = list.filter((q) => q !== last); }
@@ -363,9 +364,8 @@
       for (let i = 1; i < list.length; i++) list[i][ax] = Math.max(list[i][ax], list[i - 1][ax] + gap(list[i - 1], list[i]));
       for (let i = list.length - 1, max = hi; i >= 0; i--) { list[i][ax] = Math.max(lo, Math.min(list[i][ax], max)); if (i) max = list[i][ax] - gap(list[i - 1], list[i]); }
     }
-    if (DF.Touch.on && !local) for (const q of arrows) { // uhnout tlačítkům zbraní vpravo dole a ikonám es dole
-      const side = 196 / v.hk, high = (jet ? 270 : 125) / v.hk, up = (DF.Touch.aceBottom + DF.Touch.aceSize) / v.hk;
-      if (q.side === 'b') { q.x = Math.min(q.x, w - side - q.half); q.y -= up; } else if (q.side === 'r' && q.y > y1 - high) q.x = w - side - q.half;
+    if (touch) for (const q of arrows) { // uhnout i ikonám es dole a tlačítkům zbraní vpravo
+      if (q.side === 'b') q.y -= (DF.Touch.aceBottom + DF.Touch.aceSize) / v.hk; else if (q.side === 'r' && q.y > y1 - (jet ? 270 : 125) / v.hk) q.x = w - touch;
     }
     for (const q of arrows) {
       if (q.off) continue;
@@ -402,10 +402,11 @@
   }
 
   // výcvik: kroužek v místě, kam má mířit příď, spojený s cílem
-  let ringSeen = false; // naposledy kreslený kroužek byl v obraze: jen pak na něj smí odkazovat rada
+  let ringSeen = false; // kroužek je právě vidět: jen pak na něj smí odkazovat rada
   function aimRing(v) {
     const tr = v.g.training, at = tr && tr.aim;
-    if (!at) { if (!tr || !tr.lost) ringSeen = false; return; }
+    ringSeen = false;
+    if (!at) return;
     const { ctx } = v, a = v.wts(at.x, at.y), b = v.wts(tr.st.p.x, tr.st.p.y);
     ringSeen = a.x > 10 && a.x < v.w - 10 && a.y > topPad && a.y < v.h - 10;
     for (const [col, w] of [['rgba(18,13,8,0.6)', 5], ['#ffd36a', 2.2]]) {

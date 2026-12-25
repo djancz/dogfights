@@ -61,7 +61,7 @@
       'ctl.notes': '<b>Aces</b>Loop: a full circle. Turnabout: you fly the other way. Smoke: enemies cannot see through it. Roll: you dodge bullets for a moment.|' +
         '<b>Low speed</b>When the speed turns amber, the plane is about to lose lift. Add throttle and point the nose down.|' +
         '<b>Missiles</b>Keep the enemy in your sights until the frame turns red. Against a missile use flares and a hard turn.|' +
-        '<b>Clouds</b>Inside a cloud nobody can see you or lock on to you. The same goes for the enemy.|' +
+        '<b>Clouds</b>Inside a cloud nobody can see you or lock on to you unless they are right next to you. The same goes for the enemy.|' +
         '<b>Score</b>Kills without being hit raise the multiplier up to ×5. Every 5000 points earns an extra plane.',
 
       // éra
@@ -412,7 +412,7 @@
       'ctl.notes': '<b>Esa</b>Přemet: celá smyčka. Obrat: letíte opačným směrem. Kouř: nepřátelé přes něj nevidí. Výkrut: chvíli uhýbáte střelám.|' +
         '<b>Nízká rychlost</b>Když rychlost zežloutne, letoun brzy ztratí vztlak. Přidejte plyn a zamiřte nosem dolů.|' +
         '<b>Rakety</b>Držte nepřítele v zaměřovači, dokud rámeček nezčervená. Proti raketě pomohou světlice a prudká zatáčka.|' +
-        '<b>Mraky</b>V mraku vás nikdo nevidí ani nezaměří. Totéž platí pro nepřítele.|' +
+        '<b>Mraky</b>V mraku vás nikdo nevidí ani nezaměří, pokud není těsně u vás. Totéž platí pro nepřítele.|' +
         '<b>Skóre</b>Sestřely bez jediného zásahu zvyšují násobič až na ×5. Za každých 5000 bodů je letoun navíc.',
 
       'era.title': 'Vyberte éru',

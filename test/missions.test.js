@@ -57,11 +57,11 @@ test('training shows where to aim only within range and accepts only the gun', (
       for (let i = 0; i < seconds / DT; i++) { Object.assign(me, { x: 4000, y: -1000, a: 0, ammo: 100 }); Object.assign(foe, { x: 4000 + d, y: -1000 - up, a: 0, hp: foe.maxhp }); g.step(DT, [{ fire: true }]); }
     };
     fly(1300, 0, 5);
-    assert.ok(!tr.aim && !tr.lost, `era ${era}: advice without a ring`);
+    assert.ok(!tr.aim, `era ${era}: a ring out of range`);
     fly(330, 150, 5);
-    assert.ok(tr.aim && tr.lost, `era ${era}: no advice after many misses`);
+    assert.ok(tr.aim, `era ${era}: no ring after many misses`);
     fly(330, 0, 1);
-    assert.ok(!tr.aim && !tr.lost, `era ${era}: advice stays after a hit`);
+    assert.ok(!tr.aim, `era ${era}: the ring stays after a hit`);
     for (const src of ['missile', undefined]) g.damage(foe, 999, me.id, src);
     assert.equal(foe.st, 'fly', `era ${era}: another weapon counts`);
     g.damage(foe, 999, me.id, 'gun'); g.step(DT, [{}]);

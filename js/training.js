@@ -58,14 +58,13 @@
       prog(g, me, inp, dt, st) { if (me.man) st.used.add(me.man.k); return st.used.size / 2; },
     },
     duel: { // po delší sérii mimo se ukáže, kam mířit; s prvním zásahem pomůcka zmizí
-      start(g, me, st) { drone(g, me, st, 'gun'); st.hits = g.slots[0].hits; st.shots = g.slots[0].shots; st.miss = st.advice = 0; },
+      start(g, me, st) { drone(g, me, st, 'gun'); st.hits = g.slots[0].hits; st.shots = g.slots[0].shots; st.miss = 0; },
       prog(g, me, inp, dt, st) {
         const sl = g.slots[0], at = st.p.st === 'fly' ? DF.leadPoint(me, st.p) : null;
         if (at) st.miss += sl.shots - st.shots; // rány mimo dostřel se nepočítají, na ně kroužek neporadí
         if (sl.hits > st.hits) st.miss = 0;
         st.hits = sl.hits; st.shots = sl.shots;
         st.aim = st.miss >= MISSES ? at : null;
-        st.advice = st.aim ? 1 : st.miss >= MISSES ? st.advice - dt : 0; // text rady neproblikává, když cíl na okamžik vyletí z dostřelu
         return shotDown(g, me, st) ? 1 : 0.9 * (1 - st.p.hp / st.p.maxhp);
       },
     },
@@ -103,9 +102,8 @@
     }
     // název právě plněného kroku; null = pochvala mezi kroky
     get step() { return this.wait > 0 && this.i > 0 ? null : this.list[Math.min(this.i, this.list.length - 1)]; }
-    // pomůcka pro míření: bod před cvičným letounem, nebo null; lost = hráč se zatím netrefil a má číst radu ke kroužku
+    // pomůcka pro míření: bod před cvičným letounem, nebo null
     get aim() { return (this.step === 'duel' && this.st && this.st.aim) || null; }
-    get lost() { return this.step === 'duel' && !!this.st && this.st.advice > 0; }
     update(dt, inp) {
       const g = this.g, me = g.humanPlane(0);
       if (g.over || !me || me.st !== 'fly') return;

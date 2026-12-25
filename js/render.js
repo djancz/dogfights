@@ -2391,7 +2391,7 @@
       ctx.globalAlpha = alpha;
       tiled(k, LP, (ox) => {
         for (let i = 0; i < 3; i++) {
-          const x = ox + (i + 0.5) * LP / 3 + Math.sin(time * 0.05 * k + i * 2.1) * 60 + (time * drift) % (LP / 3), y = sy(-alt - 46 * hash(i * 3.7 + LP) + Math.sin(time * 0.21 + i * 1.7) * 9);
+          const x = ox + (i + 0.5) * LP / 3 + Math.sin(time * 0.05 * k + i * 2.1) * 60 + (time * drift) % LP, y = sy(-alt - 46 * hash(i * 3.7 + LP) + Math.sin(time * 0.21 + i * 1.7) * 9);
           ctx.drawImage(puff, VW / 2 + (x - wide / 2) * z, y - high / 2 * z, wide * z, high * z);
         }
       });

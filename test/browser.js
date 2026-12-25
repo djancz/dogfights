@@ -1,10 +1,13 @@
 /* Falešný prohlížeč: spustí celou hru i s menu, HUD a kreslením v Node. Obraz nevzniká, ale výjimka nebo NaN v kreslení test shodí. */
-const vm = require('vm');
-const { read } = require('./helpers');
+const { read, script } = require('./helpers');
 
 const SCRIPTS = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
 
-// kontext plátna: každé volání projde, jen čísla musí být skutečná
+const METHODS = new Set(('arc arcTo beginPath bezierCurveTo clearRect clip closePath createImageData createLinearGradient createPattern createRadialGradient drawImage ellipse fill fillRect fillText getImageData ' +
+  'getLineDash lineTo measureText moveTo putImageData quadraticCurveTo rect resetTransform restore rotate roundRect save scale setLineDash setTransform stroke strokeRect strokeText transform translate').split(' '));
+const PROPS = new Set('direction fillStyle filter font globalAlpha globalCompositeOperation imageSmoothingEnabled imageSmoothingQuality lineCap lineDashOffset lineJoin lineWidth miterLimit shadowBlur shadowColor shadowOffsetX shadowOffsetY strokeStyle textAlign textBaseline'.split(' '));
+
+// kontext plátna: zná jen skutečné metody a vlastnosti a hlásí neplatná čísla i argumenty, které by prohlížeč odmítl
 function fakeContext(canvas, note) {
   const image = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(1, Math.floor(w) * Math.floor(h) * 4)) });
   const paint = () => ({ addColorStop(at, color) { if (!(at >= 0 && at <= 1) || /NaN|undefined/.test(color)) note(`addColorStop(${at}, ${color})`); }, setTransform() {} });
@@ -14,13 +17,23 @@ function fakeContext(canvas, note) {
   };
   const check = (name, args) => { for (const a of args) if ((typeof a === 'number' && !Number.isFinite(a)) || (typeof a === 'string' && /NaN|undefined/.test(a))) note(`${name}(${args.map((q) => (typeof q === 'object' ? typeof q : q)).join(', ')})`); };
   const props = {}, calls = {};
+  const strict = { // co skutečné plátno odmítne výjimkou
+    arc: ([, , r]) => r >= 0, ellipse: ([, , a, b]) => a >= 0 && b >= 0, arcTo: ([, , , , r]) => r >= 0, createRadialGradient: ([, , a, , , b]) => a >= 0 && b >= 0,
+    drawImage: ([img]) => img instanceof Element && img.tagName === 'CANVAS' && img.width > 0 && img.height > 0, putImageData: ([img]) => !!img && !!img.data, createPattern: ([img]) => img instanceof Element,
+  };
   return new Proxy(props, {
     get(o, k) {
-      if (k in o) return o[k];
-      return calls[k] || (calls[k] = (...args) => { check(k, args); return typeof special[k] === 'function' ? special[k](...args) : undefined; });
+      if (k in o || typeof k === 'symbol') return o[k];
+      if (k === 'canvas') return canvas;
+      if (!METHODS.has(k)) { if (!PROPS.has(k)) note(`unknown canvas member ${k}`); return undefined; }
+      return calls[k] || (calls[k] = (...args) => {
+        check(k, args);
+        if (args.includes(undefined) || (strict[k] && !strict[k](args))) note(`${k} refused: ${args.map((q) => (q && typeof q === 'object' ? q.constructor.name : q)).join(', ')}`);
+        return typeof special[k] === 'function' ? special[k](...args) : undefined;
+      });
     },
     has: () => true,
-    set(o, k, v) { check(k + ' =', [v]); o[k] = v; return true; },
+    set(o, k, v) { check(k + ' =', [v]); if (!PROPS.has(k)) note(`unknown canvas property ${k}`); o[k] = v; return true; },
   });
 }
 
@@ -65,12 +78,13 @@ class Element {
   remove() {} focus() {} scrollIntoView() {} scrollBy() {}
 }
 
-// Bitmapy hor, mraků a země se počítají po pixelech a trvají sekundy. Na jejich obsahu tu nezáleží: každý malíř proběhne jednou.
+// Bitmapy hor, mraků a země se počítají po pixelech a trvají sekundy. Na jejich obsahu tu nezáleží:
+// každý malíř proběhne jednou pro každou podobu (druh, zasněžení), různá semínka, rozměry a barvy se neopakují.
 const painted = {};
-const once = (name, paint) => (...args) => painted[name] || (painted[name] = paint(...args));
+const once = (name, paint) => (...args) => { const key = name + args.map((a) => JSON.stringify(a, (k, v) => (typeof v === 'number' ? 0 : typeof v === 'string' && /\d/.test(v) ? 'colour' : v))).join(); return painted[key] || (painted[key] = paint(...args)); };
 
-// spustí hru; search = parametry v adrese, store = uložený postup
-function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 7 } = {}) {
+// spustí hru; search = parametry v adrese, store = uložený postup, paint = opravdu počítat bitmapy krajiny (jinak prázdné plátno)
+function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 7, paint = false } = {}) {
   const problems = [], frames = [], timers = [];
   let now = 1000, s = seed;
   const page = { note: (what) => { if (problems.length < 20 && !problems.includes(what)) problems.push(what); } };
@@ -88,8 +102,8 @@ function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 
     DOMMatrix: class { constructor() { this.e = this.f = 0; } }, Path2D: class { constructor() { return fakeContext(null, page.note); } }, matchMedia: window.matchMedia,
   };
   for (const f of SCRIPTS) {
-    vm.compileFunction(read(f), Object.keys(scope), { filename: f })(...Object.values(scope));
-    if (f === 'js/paint.js') for (const k in window.DF.Paint) if (k.startsWith('make')) window.DF.Paint[k] = once(k, window.DF.Paint[k]);
+    script(f, Object.keys(scope))(...Object.values(scope));
+    if (f === 'js/paint.js') for (const k in window.DF.Paint) if (k.startsWith('make')) window.DF.Paint[k] = paint ? once(k, window.DF.Paint[k]) : () => { const canvas = new Element('canvas', page); return k === 'makeRange' ? { canvas, scale: 1, w: 300, h: 150, base: 100 } : canvas; };
   }
   return {
     DF: window.DF, S: window.__df, ui, hint, problems, store,

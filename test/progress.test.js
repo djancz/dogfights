@@ -51,3 +51,15 @@ test('damaged storage reads as an empty one', () => {
   assert.ok(Number.isFinite(Progress.rank().pts));
   assert.equal(Progress.paint(), 'std');
 });
+
+test('progress saved by another tab is never overwritten by unsaved older progress', () => {
+  let full = true;
+  const data = {}, first = new Proxy(data, { set(o, k, v) { if (full) throw new Error('full'); o[k] = v; return true; } });
+  const a = loadGame({ store: first }).Progress, b = loadGame({ store: data }).Progress;
+  a.award(1, 0, 1);
+  assert.equal(b.award(1, 1, 7), 7); // druhá karta mezitím uloží svoje medaile
+  full = false;
+  a.award(1, 0, 2);
+  assert.equal(b.medals(1, 1), 7);
+  assert.equal(b.medals(1, 0), 2);
+});

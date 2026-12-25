@@ -14,7 +14,7 @@ module.exports = (lang) => test(`a walk through the menus and results, ${lang}`,
     assert.ok(!BROKEN.test(ui.innerHTML) && !BROKEN.test(game.hint.textContent), at);
     if (S.state === 'play') {
       game.run(3);
-      if (rnd() < 0.4) { S.game.over = S.game.mode === 'bots' ? { win: rnd() < 0.6 && !S.game.survival, wave: 3, t: S.game.t, bonus: 0, lost: rnd() < 0.3 ? ['scout'] : [] } : { winner: rnd() < 0.5 ? 0 : 1 }; if (S.game.training) S.game.over = { win: true, training: true }; game.run(260); } else { game.key('Escape'); game.run(2); }
+      if (rnd() < 0.4) { S.game.over = S.game.mode === 'bots' ? { win: rnd() < 0.6 && !S.game.survival, wave: 3, t: S.game.t, bonus: 0, lost: rnd() < 0.3 ? ['scout'] : [] } : { winner: rnd() < 0.5 ? 0 : 1 }; if (S.game.training) S.game.over = { win: true, training: true }; game.run(80, 45); } else { game.key('Escape'); game.run(2); }
       assert.notEqual(S.state, 'play', at);
       continue;
     }
