@@ -23,7 +23,7 @@
   const RAID = { load: 5, passes: 2 }; // nálet na frontu: pum na přelet a kolik přeletů
   const FOES = { easy: 2, normal: 3, hard: 4 }, SUPPLY = { easy: 1.18, normal: 1, hard: 0.8 }; // stíhaček ve vzduchu a násobek prodlevy nepřátelských posil
 
-  DF.frontTerrain = (seed) => DF.setTerrain(1 + seed % 997, [[(F.hq[0] + F.hq[1]) / 2, 3700]], { x: 0, w: 4300 });
+  DF.frontTerrain = (seed, land) => DF.setTerrain(1 + seed % 997, [[(F.hq[0] + F.hq[1]) / 2, 3700]], { x: 0, w: 4300 }, land);
 
   G.setupFront = function (side) {
     const mid = (F.hq[0] + F.hq[1]) / 2;

@@ -105,7 +105,8 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 ## Grafika
 Vše je kreslené procedurálně, bez obrázků: malované pásy hor (šum, osvětlení svahů, sníh, lesy, opar) se generují
 při startu mise (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní mise mají sníh a sněžení.
-Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami a třpytem. V bouři prší, blýská se a hřmí. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
+Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami, třpytem a loděmi. Kromě polí uvidíte podzimní lesy, poušť se stolovými horami a karavanami
+a ostrovy s palmami a majáky. V zimní noci svítí polární záře, v poušti zuří písečné bouře a stáda utíkají před nízko letícím letounem. V bouři prší, blýská se a hřmí. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
 výbuchy osvětlují okolí, sestřelení piloti vyskakují na padácích a po bojích zůstávají krátery a sloupy kouře. Na letadlech je vidět poškození.
 Hudba i zvuky se skládají za běhu (`js/audio.js`), hudba přitvrdí, když je nepřítel blízko.
 

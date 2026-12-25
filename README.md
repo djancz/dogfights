@@ -105,7 +105,8 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 ## Graphics
 Everything is drawn procedurally, with no images: painted mountain ranges (noise, slope lighting, snow, forests, haze) are generated
 when a mission starts (`js/paint.js`), planes are shaded with light from above, and winter missions have snow and snowfall.
-Every mission has its own terrain with fields, forests, a road and rivers, some have a stretch of sea with waves and glitter. Storms bring rain, lightning and thunder. Clouds take their colour from the time of day, searchlights look
+Every mission has its own terrain with fields, forests, a road and rivers, some have a stretch of sea with waves, glitter and boats. Besides fields there are autumn woods, a desert with
+table mountains and caravans, and islands with palms and lighthouses. Winter nights have an aurora, the desert has sandstorms, and herds run away from low-flying planes. Storms bring rain, lightning and thunder. Clouds take their colour from the time of day, searchlights look
 for planes at night, explosions light up their surroundings, pilots bail out on parachutes, and fights leave craters and columns of smoke behind. Planes show their damage.
 Music and sounds are synthesised on the fly (`js/audio.js`); the music picks up when an enemy is near.
 

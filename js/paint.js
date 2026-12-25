@@ -41,7 +41,7 @@
 
   /**
    * Malovaný pás krajiny (opakuje se horizontálně).
-   * o: { w, amp, seed, cells, ridged, rock, grass, forest, snow, haze, hazeK, snowLine, treeLine, light, sun, trees, snowy }
+   * o: { w, amp, seed, cells, ridged, mesa, rock, grass, forest, snow, haze, hazeK, snowLine, treeLine, light, sun, trees, snowy }
    * Vrací { canvas, scale, w, h, base } – canvas v poloviční velikosti (scale = 2), base = y úpatí v px pásu (1:1).
    */
   function makeRange(o) {
@@ -69,6 +69,7 @@
         let n = ridge(x, 0.5 + k);
         if (o.ridged) { n = 1 - Math.abs(2 * n - 1); n = Math.pow(n, 1.6); } // ostré štíty
         else n = clamp((n - 0.2) / 0.6, 0, 1);
+        if (o.mesa) { const q = n * 3, f = q - Math.floor(q); n = (Math.floor(q) + Math.pow(f, 7)) / 3; } // stolové hory: plošiny a strmé srázy
         H[u] = (0.08 + 0.92 * n) * a;
       }
       const S2 = new Float32Array(cw);
@@ -116,6 +117,7 @@
       const tl = tl0;
       if (rel < tl) col = mixc(forest, grass, clamp((n - 0.35) * 2.2, 0, 1));
       else col = mixc(grass, rock, clamp((rel - tl) * 4, 0, 1));
+      if (o.mesa) { const band = Math.sin(above * 0.42 + n * 2.4 + k * 2) * 0.5 + 0.5; col = mixc(col, mixc(rock, [96, 52, 40], 0.55), clamp(rel * 2.2, 0, 1) * band * 0.5); } // vrstvy usazenin
       const sl = (o.snowLine == null ? 2 : o.snowLine) + (st - 0.5) * 0.3 + Math.abs(slope) * 0.5 - edge * 0.05;
       let c = [col[0] * light, col[1] * light, col[2] * light];
       // sníh: stinné svahy do modra; měkký přechod na sněhové čáře
@@ -290,6 +292,15 @@
     return cv;
   }
 
+  // svislý pruh polární záře: dole ostrý zelený lem, nahoru do modra a fialova do ztracena
+  function makeAurora() {
+    const cv = document.createElement('canvas'); cv.width = 16; cv.height = 256;
+    const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+    for (const [at, c] of [[0, 'rgba(120,70,190,0)'], [0.3, 'rgba(110,90,200,0.22)'], [0.62, 'rgba(60,190,160,0.55)'], [0.9, 'rgba(120,255,170,1)'], [1, 'rgba(90,240,150,0)']]) gr.addColorStop(at, c);
+    g.fillStyle = gr; g.fillRect(0, 0, 16, 256);
+    return cv;
+  }
+
   // měkká záře (výbuchy, světla) jako bitmapa
   function makeGlow(c0, c1) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
@@ -299,7 +310,7 @@
     return cv;
   }
 
-  // strom jako bitmapa 96×128 (pata uprostřed dole): 'leaf' | 'conifer' | 'bush'
+  // strom jako bitmapa 96×128 (pata uprostřed dole): 'leaf' | 'conifer' | 'bush' | 'palm' | 'cactus'
   function makeTree(seed, kind, col, snowy) {
     const cv = document.createElement('canvas'); cv.width = 96; cv.height = 128;
     const g = cv.getContext('2d'), r = DF.rng(seed), c = rgb(col);
@@ -312,6 +323,21 @@
         g.fillStyle = tone(1.05 + i * 0.05); g.beginPath(); g.moveTo(48, y - h); g.lineTo(44, y - 3); g.lineTo(48 - w, y); g.fill();
         if (snowy) { g.fillStyle = 'rgba(244,248,252,0.9)'; g.beginPath(); g.moveTo(48, y - h); g.lineTo(48 + w * 0.55, y - h * 0.42); g.lineTo(48, y - h * 0.55); g.lineTo(48 - w * 0.75, y - h * 0.26); g.fill(); }
       }
+    } else if (kind === 'palm') {
+      g.clearRect(0, 0, 96, 128); const lean = (r() - 0.5) * 22, top = 34 + r() * 8;
+      g.strokeStyle = '#7a5f40'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(48 - lean * 0.5, 127); g.quadraticCurveTo(48 - lean * 0.6, 80, 48 + lean * 0.5, top); g.stroke();
+      g.strokeStyle = 'rgba(40,26,14,0.4)'; g.lineWidth = 1.4; g.beginPath(); for (let y = 120; y > top + 6; y -= 7) { const x = 48 - lean * 0.5 + lean * Math.pow((127 - y) / (127 - top), 1.6); g.moveTo(x - 3, y); g.lineTo(x + 3, y - 2); } g.stroke();
+      const X = 48 + lean * 0.5;
+      for (let i = 0; i < 11; i++) { // listy: oblouky se zpeřením
+        const a = -Math.PI + (i + 0.5) / 11 * Math.PI * 1.24 - 0.38, L = 30 + r() * 9, ex = X + Math.cos(a) * L, ey = top + Math.sin(a) * L * 0.62 + 16, mx = X + Math.cos(a) * L * 0.6, my = top + Math.sin(a) * L * 0.75 - 7;
+        for (const [w, k, dy] of [[7, 0.6, 2], [4.4, 1, 0], [1.6, 1.4, -1.4]]) { g.strokeStyle = tone(k); g.lineWidth = w; g.beginPath(); g.moveTo(X, top + dy); g.quadraticCurveTo(mx, my + dy, ex, ey + dy); g.stroke(); }
+      }
+      g.fillStyle = '#6b4a26'; for (const x of [-3, 2, 5]) { g.beginPath(); g.arc(X + x, top + 5, 3, 0, TAU); g.fill(); }
+    } else if (kind === 'cactus') {
+      g.clearRect(0, 0, 96, 128); g.lineCap = 'round';
+      const arm = (x0, y0, side, h) => { g.moveTo(x0, y0); g.quadraticCurveTo(x0 + side * 17, y0, x0 + side * 17, y0 - 12); g.lineTo(x0 + side * 17, y0 - h); };
+      const a1 = 26 + r() * 14, a2 = 24 + r() * 18, y1 = 96 - r() * 12, y2 = 88 - r() * 18;
+      for (const [w, k, d] of [[13, 0.7, 1.4], [10, 1, 0], [3, 1.35, -2.6]]) { g.strokeStyle = tone(k); g.lineWidth = w; g.beginPath(); g.moveTo(48 + d, 126); g.lineTo(48 + d, 46); g.stroke(); g.lineWidth = w * 0.72; g.beginPath(); arm(48 + d, y1, 1, a1); arm(48 + d, y2, -1, a2); g.stroke(); }
     } else {
       const cy = kind === 'bush' ? 108 : 52, ry = kind === 'bush' ? 14 : 38, rx = kind === 'bush' ? 32 : 32, n = kind === 'bush' ? 9 : 16;
       const blobs = []; for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()); blobs.push([48 + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q, (kind === 'bush' ? 8 : 12) + r() * 6]); }
@@ -323,5 +349,5 @@
     return cv;
   }
 
-  DF.Paint = { makeRange, makeGroundTile, makeCloud, makeCirrus, makeRays, makeGlow, makeTree, mixc, rgb };
+  DF.Paint = { makeRange, makeGroundTile, makeCloud, makeCirrus, makeRays, makeAurora, makeGlow, makeTree, mixc, rgb };
 })();

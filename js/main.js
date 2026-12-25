@@ -32,6 +32,7 @@
   const t = DF.t;
   const Pr = DF.Progress;
   const ERAS = [1, 2, 3];
+  const any = (a) => a[Math.floor(Math.random() * a.length)]; // náhodný prvek
 
   try { const v = localStorage.getItem('df_diff'); if (DF.DIFFS.includes(v)) S.diff = v; } catch (e) { /* nic */ }
 
@@ -39,7 +40,7 @@
   let demo = { planes: [], turrets: [], bullets: [], bombs: [], slots: [], events: [] }; // než se připraví krajina
   const DEMO_LOW = -430; // tak nízko kamera začíná, aby byla vidět krajina; za bojem vystoupá jen kousek, dokud je aspoň někdo v obraze
   function initDemo(era, theme) {
-    const any = (a) => a[Math.floor(Math.random() * a.length)], ch = DF.PLAYER_CHOICES[era];
+    const ch = DF.PLAYER_CHOICES[era];
     demo = new DF.Game({ mode: 'versus', era, theme, target: 1e9, wings: 2, seed: randSeed(), players: [{ type: any(ch[0]) }, { type: any(ch[1]) }] });
   }
   function updateDemo(dt) {
@@ -51,6 +52,8 @@
     for (const p of demo.planes) if (p.st === 'fly') { const d = DF.dx(c, p.x); if (Math.abs(d) < 2600) { x += d; y += p.y; n++; if (p.y > top) seen = true; } }
     R.setCamera(DF.wrapX(R.cam.x + (n ? x / n : 0) * Math.min(1, dt * 14)), n ? R.cam.y + (DF.clamp(y / n + 140, seen ? high : -2400, DEMO_LOW) - R.cam.y) * Math.min(1, dt * 9) : DEMO_LOW, z, dt);
   }
+  // hlavní nabídka má při každém načtení stránky jinou krajinu a denní dobu
+  const MENU = any([{ theme: 'day', land: 'fields' }, { theme: 'day', land: 'desert' }, { theme: 'day', land: 'isles' }, { theme: 'sunset', land: 'autumn' }, { theme: 'day', land: 'autumn' }]);
   // Příprava krajiny trvá asi půl sekundy: nejdřív ukázat obrazovku menu, krajinu dopočítat hned po ní.
   let bgJob = 0;
   function setBackgroundLater(...a) {
@@ -62,7 +65,7 @@
     bgJob++;
     R.setViews(1);
     initDemo(era, theme); // nastaví i krajinu podle semínka souboje, proto první
-    if (mission) DF.missionTerrain(mission.seed, 3000, mission.lv, era); else DF.setTerrain(0);
+    if (mission) DF.missionTerrain(mission.seed, 3000, mission.lv, era); else DF.setTerrain(0, null, null, theme === MENU.theme ? MENU.land : 'fields');
     R.setScene(era, theme);
     R.snapCamera(4100, DEMO_LOW, R.baseZoom() * 0.86);
   }
@@ -187,7 +190,7 @@
 
   function mainMenu() {
     S.state = 'menu'; S.game = null; S.tally = [0, 0];
-    setBackground(S.era, 'day');
+    setBackground(S.era, MENU.theme);
     $hint.textContent = '';
     const rk = Pr.rank(), go = goButton();
     ui(`<h1>DOGFIGHTS<small>${t('menu.subtitle')}</small></h1>
@@ -358,7 +361,7 @@
   const frontText = () => `<p class="brief-text">${t('fr.brief')}</p><ul class="brief-tasks">${t('fr.tasks').split('|').map((s) => `<li>${s}</li>`).join('')}</ul>`;
   function frontBriefing() {
     const coop = coopOn(), best = Pr.front(S.era, S.diff, coop), won = DF.DIFFS.some((d) => Pr.front(S.era, d).share > 50);
-    setBackgroundLater(S.era, 'day');
+    setBackgroundLater(S.era, MENU.theme);
     ui(`<div class="brief">
         <div class="brief-lv">${DF.eraName(S.era)} · ${t('diff.' + S.diff)}</div>
         <h2 class="brief-name">${t('fr.name')}</h2>
@@ -460,7 +463,7 @@
       pickEra();
     },
     era(d) {
-      S.era = +d.era; setBackgroundLater(S.era, 'day');
+      S.era = +d.era; setBackgroundLater(S.era, MENU.theme);
       hist.push(() => pickEra());
       pickPlane(0, null);
     },
@@ -518,7 +521,7 @@
     },
     target(d) {
       S.target = +d.n; S.tally = [0, 0];
-      if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, wings: S.wings, players: [player(0), player(1)], theme: randTheme(), seed: randSeed() });
+      if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, wings: S.wings, players: [player(0), player(1)], ...randScene(), seed: randSeed() });
       else createRoom();
     },
     onlineHost() { S.role = 'host'; S.mode = 'online'; hist.push(onlineMenu); pickEra(); },
@@ -544,7 +547,7 @@
     first() { S.orders = 0; S.front = false; S.level = 0; S.state = 'menu'; S.game = null; briefing(); },
     levels() {
       if (S.mode === 'online' && S.code) { hist.length = 0; hist.push(onlineHostLobby); } // letoun už se měnit nedá, spoluhráč má vybráno
-      S.state = 'menu'; S.game = null; levelSelect(); setBackground(S.era, 'day');
+      S.state = 'menu'; S.game = null; levelSelect(); setBackground(S.era, MENU.theme);
     },
   };
 
@@ -557,9 +560,14 @@
   // strana druhého hráče: spoluhráč letí za tu mou, soupeř za opačnou
   const mateSide = () => (S.coop ? PLANES[S.types[0]].side : 1 - PLANES[S.types[0]].side);
   const missionCfg = (survival) => Object.assign({ mode: 'bots', era: S.era, diff: S.diff, players: coopOn() ? [player(0), player(1)] : [player(0)] },
-    survival ? { survival: true, theme: randTheme(), seed: randSeed() } : S.front ? { front: true, theme: randTheme(), seed: randSeed() } : S.orders ? { orders: S.orders, seed: S.orders, gen: DF.GEN } : { level: S.level });
+    survival ? { survival: true, ...randScene(), seed: randSeed() } : S.front ? { front: true, ...randScene(), seed: randSeed() } : S.orders ? { orders: S.orders, seed: S.orders, gen: DF.GEN } : { level: S.level });
   const player = (slot) => ({ type: S.types[slot], paint: S.paints[slot] });
-  const randTheme = () => ['day', 'dawn', 'fog', 'overcast', 'sunset', 'dusk'][Math.floor(Math.random() * 6)];
+  // náhodné počasí a krajina; stránka protihráče ve starší verzi zná jen původní
+  function randScene() {
+    if (S.mode === 'online' && S.guestGen < DF.GEN) return { theme: any(['day', 'dawn', 'fog', 'overcast', 'sunset', 'dusk']) };
+    const theme = any(['day', 'day', 'dawn', 'fog', 'overcast', 'sunset', 'dusk', 'winter', 'sand', 'aurora']);
+    return { theme, land: theme === 'sand' ? 'desert' : DF.THEMES[theme].snow ? 'fields' : any(['fields', 'autumn', 'desert'].concat(S.front ? [] : 'isles')) };
+  }
 
   // ------------------------------------------------------------ online
   function leaveOnlineQuiet() { DF.Net.close(); S.joining = false; S.role = null; S.peer = false; S.guestType = null; S.code = ''; }
@@ -640,7 +648,7 @@
     if (!c.players.every((p) => p && okType(p.type, c.era))) return null;
     const same = PLANES[c.players[0].type].side === PLANES[c.players[1].type].side;
     const base = { era: c.era, players: c.players.map((p) => ({ type: p.type, paint: okPaint(p.paint) })),
-      theme: typeof c.theme === 'string' && Object.prototype.hasOwnProperty.call(DF.THEMES, c.theme) ? c.theme : 'day', seed: num(c.seed, 0, 1e9), match: num(c.match, 0, 1e9) };
+      theme: typeof c.theme === 'string' && Object.prototype.hasOwnProperty.call(DF.THEMES, c.theme) ? c.theme : 'day', land: DF.LANDS.includes(c.land) ? c.land : 'fields', seed: num(c.seed, 0, 1e9), match: num(c.match, 0, 1e9) };
     if (c.mode === 'bots') {
       if (!same || !DF.DIFFS.includes(c.diff)) return null;
       if (c.survival) return Object.assign(base, { mode: 'bots', survival: true, diff: c.diff });
@@ -675,7 +683,7 @@
       if (![1, 2, 3].includes(d.era) || !okType(d.hostType, d.era)) return;
       S.era = d.era; S.mode = 'online'; S.coop = !!d.coop; S.room = cleanRoom(d);
       S.types[0] = d.hostType;
-      setBackground(S.era, 'day');
+      setBackground(S.era, MENU.theme);
       S.pickSlot = 1;
       hist.length = 0; hist.push(() => acts.leaveOnline());
       pickPlane(1, mateSide());
@@ -710,7 +718,7 @@
     if (!S.peer || !S.guestType || oldPage()) { onlineHostLobby(); return; }
     const players = [player(0), { type: S.guestType, paint: S.guestPaint }];
     const cfg = S.coop ? Object.assign(missionCfg(S.surv), { players, online: true })
-      : { mode: 'versus', era: S.era, target: S.target, wings: S.wings, players, theme: randTheme(), online: true, seed: randSeed() };
+      : { mode: 'versus', era: S.era, target: S.target, wings: S.wings, players, ...randScene(), online: true, seed: randSeed() };
     cfg.match = S.match = (S.match || 0) + 1;
     DF.Net.relay({ k: 'start', cfg });
     startGame(cfg, 0);
@@ -1229,10 +1237,10 @@
       S.era = era;
       const type = q.get('plane') || DF.PLAYER_CHOICES[era][0][0];
       if (q.get('auto') === 'coop') { S.mode = 'local'; S.coop = true; S.types = [type, q.get('plane2') || type]; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame(missionCfg(q.get('level') == null)); }
-      else if (q.get('auto') === 'front') { S.mode = 'bots'; S.types[0] = type; S.front = true; if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame(Object.assign(missionCfg(), q.get('theme') ? { theme: q.get('theme') } : {}, q.get('seed') ? { seed: +q.get('seed') } : {})); }
+      else if (q.get('auto') === 'front') { S.mode = 'bots'; S.types[0] = type; S.front = true; if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame(Object.assign(missionCfg(), q.get('theme') ? { theme: q.get('theme'), land: q.get('land') || 'fields' } : {}, q.get('seed') ? { seed: +q.get('seed') } : {})); }
       else if (q.get('auto') === 'orders') { S.mode = 'bots'; S.types[0] = type; S.orders = +(q.get('seed') || DF.today()); startGame(missionCfg()); }
       else if (q.get('auto') === 'bots') { S.mode = 'bots'; S.types[0] = type; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame({ mode: 'bots', era, level: S.level, diff: S.diff, players: [{ type }] }); }
-      else { S.mode = 'local'; startGame({ mode: 'versus', era, target: 3, wings: +(q.get('wings') || 0), players: [{ type }, { type: q.get('plane2') || DF.PLAYER_CHOICES[era][1][0] }], theme: q.get('theme') || 'day' }); }
+      else { S.mode = 'local'; startGame({ mode: 'versus', era, target: 3, wings: +(q.get('wings') || 0), players: [{ type }, { type: q.get('plane2') || DF.PLAYER_CHOICES[era][1][0] }], theme: q.get('theme') || 'day', land: q.get('land') || 'fields' }); }
       return;
     }
     mainMenu();

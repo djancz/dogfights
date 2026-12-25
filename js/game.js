@@ -119,6 +119,7 @@
      * mode 'bots' místo mise z kampaně (level) umí i survival:true (nekonečné vlny), training:true (výcvik)
      * a orders: semínko mise složené náhodně (DF.orders); front:true = bitva o frontu (front.js)
      * v souboji ('versus') wings = kolik wingmanů má každý hráč; jejich sestřely se počítají jemu
+     * land = ráz krajiny mimo mise kampaně (DF.LANDS)
      * dva hráči v players = kooperace: stejná strana, společná zásoba letounů
      * remote = true -> klient online hry (nesimuluje, jen přijímá snapshoty)
      */
@@ -165,11 +166,12 @@
       this.nextLife = LIFE_EVERY;
       this.goals = []; // vedlejší cíle za bonus: { k: 'scout' | 'base' | 'front' | 'escort', st: 'open' | 'won' | 'lost' }
       this.home = null; // naše základna
-      if (cfg.front) DF.frontTerrain(cfg.seed || 1);
+      if (cfg.front) DF.frontTerrain(cfg.seed || 1, cfg.land);
       else if (cfg.mode === 'bots' && !cfg.survival && !cfg.training) DF.missionTerrain(DF.missionSeed(cfg), 3000, this.levelDef, cfg.era);
       else {
         const s = (cfg.seed || 1234) % 997;
-        DF.setTerrain(1 + s, [[3000, 200], [5200, 200]], s % 3 === 1 ? { x: 9300, w: 4200 } : null); // třetina náhodných krajin má moře
+        const isles = [{ x: 9300, w: 4200 }, { x: 1200, w: 1900 }, { x: 4100, w: 1100 }];
+        DF.setTerrain(1 + s, [[3000, 200], [5200, 200]], cfg.land === 'isles' ? isles : s % 3 === 1 ? isles[0] : null, cfg.land); // třetina náhodných krajin má moře
       }
       this.clouds = this.makeClouds((cfg.seed || 1234) + (cfg.level || 0) * 77);
       if (!cfg.remote) this.setup();
