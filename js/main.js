@@ -215,12 +215,22 @@
       ? `<tr><td>${t('ctl.turn')}</td><td>${k('↑', '↓')} ${or} ${k('W', 'S')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
          <tr><td>${t('ctl.throttle')}</td><td>${k('→', '←')} ${or} ${k('D', 'A')}</td><td>${k('D', 'A')}</td><td>${k('→', '←')}</td></tr>
          <tr><td>${t('ctl.fire')}</td><td>${k(sp)} / ${k('F')}</td><td>${k('F')} / ${k(sp)}</td><td>${k('Enter')}</td></tr>
-         <tr><td>${t('ctl.bomb')}</td><td>${k('Shift')} / ${k('E')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>`
+         <tr><td>${t('ctl.bomb')}</td><td>${k('E')} / ${k('Shift')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>`
       : `<tr><td>${t('ctl.pitch')}</td><td>${k('W', 'S')} ${or} ${k('↑', '↓')}</td><td>${k('W', 'S')}</td><td>${k('↑', '↓')}</td></tr>
          <tr><td>${t('ctl.throttle')}</td><td>${k('D', 'A')} ${or} ${k('→', '←')}</td><td>${k('D', 'A')}</td><td>${k('→', '←')}</td></tr>
          <tr><td>${t('ctl.fire')}</td><td>${k(sp)} / ${k('F')}</td><td>${k('F')} / ${k(sp)}</td><td>${k('Enter')}</td></tr>
          <tr><td>${t('ctl.bomb')}</td><td>${k('E')} / ${k('B')}</td><td>${k('E')}</td><td>${k('/')}</td></tr>
          <tr><td>${t('ctl.flip')}</td><td>${k('Q')} / ${k('Shift')}</td><td>${k('Q')}</td><td>${t('ctl.rshift', { k: k('Shift') })}</td></tr>`;
+    const notes = t('ctl.notes').split('|'), opts = `<div class="opts">${sndSeg('controls')}${langSeg('controls')}</div>
+      <div class="btns"><button data-act="mainMenu">${t('btn.back')}</button></div>`;
+    const list = (a) => `<div class="notes">${a.map((s) => `<p>${s}</p>`).join('')}</div>`;
+    if (DF.Touch.on) { // na telefonu tlačítka na obrazovce místo kláves
+      const b = t('ctl.touch').split('|');
+      ui(`<h2>${t('ctl.title')}</h2><p class="sub">${t('ctl.touchDesc')}</p>
+        <div class="touch-keys">${b.map((s, i) => (i % 2 ? '' : `<span><kbd>${s}</kbd> ${b[i + 1]}</span>`)).join('')}</div>
+        <p class="sub">${t('ctl.touchAces')}</p>${list(notes.slice(1))}${opts}`, { cls: 'controls' });
+      return;
+    }
     ui(`<h2>${t('ctl.title')}</h2>
       ${ctrlSeg('controls')}
       <p class="sub">${t(`ctl.${ctrl}Desc`)}</p>
@@ -233,10 +243,7 @@
         <tr><td>${t('ctl.ab')}</td><td>${k('Z')} ${t('ctl.hold')}</td><td>${k('Z')}</td><td>${k('Num 0')} / ${k('AltGr')}</td></tr>
         <tr><td>${t('ctl.pause')}</td><td colspan="3">${k('Esc')} / ${k('M')} / ${k('N')}</td></tr>
       </table>
-      <p class="sub">${t('ctl.pad', { stick: t(rot ? 'ctl.padRot' : 'ctl.padPilot') })}</p>
-      <p class="sub">${t('ctl.notes')}</p>
-      <div class="opts">${sndSeg('controls')}${langSeg('controls')}</div>
-      <div class="btns"><button data-act="mainMenu">${t('btn.back')}</button></div>`, { cls: 'controls' });
+      ${list([t('ctl.pad', { stick: t(rot ? 'ctl.padRot' : 'ctl.padPilot') }), ...notes])}${opts}`, { cls: 'controls' });
   }
 
   // deník pilota: součty, rekordy a galerie nepřátelských es

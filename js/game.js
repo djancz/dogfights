@@ -543,10 +543,10 @@
       }
       if (lv.airship) {
         // letí k frontě (k místu startu); rychlý AWACS to bere delší cestou kolem světa. left = kolik mu zbývá
-        const x = wrapX(hx + W * 0.33);
+        const x = wrapX(hx + W * 0.33), calm = lv.home ? 0.65 : 1; // když má hráč zároveň bránit letiště, letí k frontě pomaleji
         const t = era === 3
-          ? { kind: 'airship', w: 150, h: 46, vx: 95, hp: 50, left: W * 0.67 }
-          : { kind: 'airship', w: 340, h: 84, vx: era === 1 ? -28 : -33, hp: era === 1 ? 60 : 70, left: W * 0.33 };
+          ? { kind: 'airship', w: 150, h: 46, vx: 95 * calm, hp: 50, left: W * 0.67 }
+          : { kind: 'airship', w: 340, h: 84, vx: (era === 1 ? -28 : -33) * calm, hp: era === 1 ? 60 : 70, left: W * 0.33 };
         this.goals.push({ k: 'front', st: 'open' });
         Object.assign(t, { id: this.nextId++, x, y: -1150 - r() * 150, by: 0, side, dead: false, ph: r() * 6, maxhp: t.hp });
         t.by = t.y;

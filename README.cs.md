@@ -23,7 +23,7 @@ V menu *Ovládání* lze přepnout na klasické **pilotní** (W zvedá nos z poh
 | Otáčení ⟲ / ⟳ | ↑ / ↓ nebo W / S | W / S | ↑ / ↓ |
 | Plyn + / − | → / ← nebo D / A | D / A | → / ← |
 | Střelba | Mezerník / F | F | Enter |
-| Bomba | Shift / E | E | / |
+| Bomba | E / Shift | E | / |
 | Esa 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 / 7 8 9 0 |
 | Raketa (moderní) | R | R | ' |
 | Světlice (moderní) | C | C | ; |

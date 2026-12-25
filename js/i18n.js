@@ -52,14 +52,17 @@
       'ctl.or': 'or',
       'ctl.rshift': 'right {k}',
       'key.space': 'Space', 'key.mouse': 'cursor', 'key.lmb': 'left button', 'key.rmb': 'right button', 'key.wheel': 'wheel', 'key.mmb': 'wheel click',
-      'ctl.pad': '<b>Gamepad:</b> left stick {stick} · RT/LT throttle · A fire · X bomb · B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause',
+      'ctl.pad': '<b>Gamepad</b>left stick {stick} · RT/LT throttle · A fire · X bomb · B missile · Y flares · RB afterburner · d-pad aces in the order ↑ → ↓ ← · Start pause',
+      'ctl.touchDesc': 'Put your left thumb anywhere on the left half and point where the plane should fly. The farther from the centre, the more throttle.',
+      'ctl.touch': '✹|fire (hold)|●|bomb|➤|missile (modern)|✺|flares (modern)|»|afterburner (hold)|II|pause',
+      'ctl.touchAces': 'The icons at the bottom are the aces: loop, turnabout, smoke screen, roll.',
       'ctl.padRot': 'up/down turns',
       'ctl.padPilot': 'up/down pitch · LB flip',
-      'ctl.notes': '<b>Aces:</b> loop = a full loop · turnabout = half a loop and flying the other way · smoke screen = enemies cannot see you through it · roll = dodge bullets for a moment.<br>' +
-        'A damaged plane turns worse and sinks towards the ground. A streak of kills without being hit raises the score multiplier (up to ×5); every 5000 points earns an extra life.<br>' +
-        'A missile only homes in on a locked target – keep the enemy in your sights until the frame turns red. Flares and a hard turn beat a missile.<br>' +
-        'Inside a cloud neither fighters nor guns can see you and missiles cannot lock on – the same goes for the enemy.<br>' +
-        'At low speed the plane loses lift – add throttle and point the nose down. The world wraps around past the horizon.',
+      'ctl.notes': '<b>Aces</b>Loop: a full circle. Turnabout: you fly the other way. Smoke: enemies cannot see through it. Roll: you dodge bullets for a moment.|' +
+        '<b>Low speed</b>When the speed turns amber, the plane is about to lose lift. Add throttle and point the nose down.|' +
+        '<b>Missiles</b>Keep the enemy in your sights until the frame turns red. Against a missile use flares and a hard turn.|' +
+        '<b>Clouds</b>Inside a cloud nobody can see you or lock on to you. The same goes for the enemy.|' +
+        '<b>Score</b>Kills without being hit raise the multiplier up to ×5. Every 5000 points earns an extra plane.',
 
       // éra
       'era.title': 'Choose an era',
@@ -139,7 +142,7 @@
       'net.err.full': 'The room is full.',
       'net.err.rate': 'Too many attempts – wait a minute and try again.',
       'tip.two': '{a} (player 1) or {b} (player 2)', 'tip.aceTwo': 'player 1: {n}, player 2: Num {n}',
-      'tip.bombRot': 'Shift or E', 'tip.bombTouch': 'the ● button', 'tip.bombMouse': 'the right button', 'tip.aceKey': 'key {n}', 'tip.aceTouch': 'icon {n} at the bottom', 'tip.bombPilot': 'E',
+      'tip.bombRot': 'E', 'tip.bombTouch': 'the ● button', 'tip.bombMouse': 'the right button', 'tip.aceKey': 'key {n}', 'tip.aceTouch': 'icon {n} at the bottom', 'tip.bombPilot': 'E',
       'net.err.connect': 'Could not connect to the server.',
       'on.stalled': 'Connection interrupted – waiting for the other player…',
 
@@ -277,7 +280,7 @@
       'hint.p2Rot': 'Player 2: ↑/↓ turn · →/← throttle · Enter · / · Num 1–4',
       'hint.p2Pilot': 'Player 2: ↑ ↓ ← → · Enter · / · Shift · Num 1–4',
       'hint.p2Jet': " · ' missile · ; flares · Num0 AB",
-      'hint.rot': '↑/↓ turn · →/← throttle · Space fire · Shift/E bomb · 1–4 aces',
+      'hint.rot': '↑/↓ turn · →/← throttle · Space fire · E bomb · 1–4 aces',
       'hint.pilot': 'W/S pitch · A/D throttle · Space fire · E bomb · Q flip · 1–4 aces',
       'hint.mouse': 'Cursor = direction · wheel or W/S throttle · left button fire · right button bomb · 1–4 aces',
       'hint.mouseOff': 'Want to fly with the mouse? Switch it on in the pause menu (Esc) or under Controls.',
@@ -400,14 +403,17 @@
       'ctl.or': 'nebo',
       'ctl.rshift': '{k} vpravo',
       'key.space': 'Mezerník', 'key.mouse': 'kurzor', 'key.lmb': 'levé tlačítko', 'key.rmb': 'pravé tlačítko', 'key.wheel': 'kolečko', 'key.mmb': 'stisk kolečka',
-      'ctl.pad': '<b>Gamepad:</b> levá páčka {stick} · RT/LT plyn · A střelba · X bomba · B raketa · Y světlice · RB přídavné spalování · d-pad esa (↑ přemet, → obrat, ↓ kouř, ← výkrut) · Start pauza',
+      'ctl.pad': '<b>Gamepad</b>levá páčka {stick} · RT/LT plyn · A střelba · X bomba · B raketa · Y světlice · RB přídavné spalování · d-pad esa v pořadí ↑ → ↓ ← · Start pauza',
+      'ctl.touchDesc': 'Levý palec položte kamkoli do levé poloviny a ukažte, kam má letoun letět. Čím dál od středu, tím víc plynu.',
+      'ctl.touch': '✹|střelba (držet)|●|bomba|➤|raketa (moderní)|✺|světlice (moderní)|»|přídavné spalování (držet)|II|pauza',
+      'ctl.touchAces': 'Ikony dole jsou esa: přemet, obrat, kouřová clona, výkrut.',
       'ctl.padRot': 'nahoru/dolů otáčí',
       'ctl.padPilot': 'nahoru/dolů náklon · LB převrátit',
-      'ctl.notes': '<b>Esa:</b> přemet = smyčka · obrat = půl smyčky a let opačným směrem · kouřová clona = nepřátelé vás za ní nevidí · výkrut = chvíli uhýbáte střelám.<br>' +
-        'Poškozený letoun hůř zatáčí a táhne k zemi. Série sestřelů bez zásahu zvyšuje násobič skóre (až ×5), za každých 5000 bodů je letoun navíc.<br>' +
-        'Raketa se navede jen na zamčený cíl – držte nepřítele v zaměřovači, dokud rámeček nezčervená. Na raketu platí světlice a prudká zatáčka.<br>' +
-        'V mraku vás nevidí stíhači ani děla a rakety vás nezaměří – totéž platí pro nepřítele.<br>' +
-        'Při nízké rychlosti letoun ztratí vztlak – přidejte plyn a zamiřte nosem dolů. Za horizont se svět zacykluje.',
+      'ctl.notes': '<b>Esa</b>Přemet: celá smyčka. Obrat: letíte opačným směrem. Kouř: nepřátelé přes něj nevidí. Výkrut: chvíli uhýbáte střelám.|' +
+        '<b>Nízká rychlost</b>Když rychlost zežloutne, letoun brzy ztratí vztlak. Přidejte plyn a zamiřte nosem dolů.|' +
+        '<b>Rakety</b>Držte nepřítele v zaměřovači, dokud rámeček nezčervená. Proti raketě pomohou světlice a prudká zatáčka.|' +
+        '<b>Mraky</b>V mraku vás nikdo nevidí ani nezaměří. Totéž platí pro nepřítele.|' +
+        '<b>Skóre</b>Sestřely bez jediného zásahu zvyšují násobič až na ×5. Za každých 5000 bodů je letoun navíc.',
 
       'era.title': 'Vyberte éru',
       'era.sub.bots': 'Hra proti botům – 12 misí, zvláštní rozkazy a Přežití',
@@ -482,7 +488,7 @@
       'net.err.full': 'Místnost je plná.',
       'net.err.rate': 'Příliš mnoho pokusů – chvíli počkejte a zkuste to znovu.',
       'tip.two': '{a} (hráč 1) nebo {b} (hráč 2)', 'tip.aceTwo': 'hráč 1: {n}, hráč 2: Num {n}',
-      'tip.bombRot': 'Shift nebo E', 'tip.bombTouch': '●', 'tip.bombMouse': 'pravého tlačítka', 'tip.aceKey': 'klávesa {n}', 'tip.aceTouch': '{n}. ikona dole', 'tip.bombPilot': 'E',
+      'tip.bombRot': 'E', 'tip.bombTouch': '●', 'tip.bombMouse': 'pravého tlačítka', 'tip.aceKey': 'klávesa {n}', 'tip.aceTouch': '{n}. ikona dole', 'tip.bombPilot': 'E',
       'net.err.connect': 'Spojení se serverem se nezdařilo.',
       'on.stalled': 'Spojení přerušeno – čekám na druhého hráče…',
 
@@ -616,7 +622,7 @@
       'hint.p2Rot': 'Hráč 2: ↑/↓ otáčení · →/← plyn · Enter · / · Num 1–4',
       'hint.p2Pilot': 'Hráč 2: ↑ ↓ ← → · Enter · / · Shift · Num 1–4',
       'hint.p2Jet': " · ' raketa · ; světlice · Num0 AB",
-      'hint.rot': '↑/↓ otáčení · →/← plyn · Mezerník střelba · Shift/E bomba · 1–4 esa',
+      'hint.rot': '↑/↓ otáčení · →/← plyn · Mezerník střelba · E bomba · 1–4 esa',
       'hint.pilot': 'W/S náklon · A/D plyn · Mezerník střelba · E bomba · Q převrátit · 1–4 esa',
       'hint.mouse': 'Kurzor = směr · kolečko nebo W/S plyn · levé tlačítko střelba · pravé tlačítko bomba · 1–4 esa',
       'hint.mouseOff': 'Chcete létat myší? Zapnete ji v pauze (Esc) nebo v nabídce Ovládání.',

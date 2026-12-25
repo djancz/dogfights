@@ -287,7 +287,7 @@
   const hudScale = () => { const sz = R.size(), k = Math.min(sz.w / 1000, sz.h / (DF.Touch.on ? 520 : 600)); return k < 1 ? Math.max(0.45, k) : clamp(Math.min(sz.w / 1440, sz.h / 810), 1, 2.6); };
   const COL = {
     ally: { arrow: 'rgba(110,190,120,0.85)', text: '#9fd6a4', dot: '#8fd69a' },
-    foe: { arrow: 'rgba(220,80,60,0.9)', text: '#f0a08a', dot: '#e5634c' },
+    foe: { arrow: 'rgba(238,78,56,0.95)', text: '#ffb5a0', dot: '#f0593f' },
   };
 
   // Pohled jednoho hráče (nebo obou, když mají společný obraz): panely, esa, šipky k cílům mimo obraz.
@@ -363,11 +363,17 @@
       for (let i = 1; i < list.length; i++) list[i][ax] = Math.max(list[i][ax], list[i - 1][ax] + gap(list[i - 1], list[i]));
       for (let i = list.length - 1, max = hi; i >= 0; i--) { list[i][ax] = Math.max(lo, Math.min(list[i][ax], max)); if (i) max = list[i][ax] - gap(list[i - 1], list[i]); }
     }
+    if (DF.Touch.on && !local) for (const q of arrows) { // uhnout tlačítkům zbraní vpravo dole a ikonám es dole
+      const side = 196 / v.hk, high = (jet ? 270 : 125) / v.hk, up = (DF.Touch.aceBottom + DF.Touch.aceSize) / v.hk;
+      if (q.side === 'b') { q.x = Math.min(q.x, w - side - q.half); q.y -= up; } else if (q.side === 'r' && q.y > y1 - high) q.x = w - side - q.half;
+    }
     for (const q of arrows) {
       if (q.off) continue;
       ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.fillStyle = q.col;
-      if (q.kind === 'base') { ctx.fillRect(-6, -6, 12, 12); ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(6, -6); ctx.lineTo(6, 6); ctx.fill(); }
-      else { const s = q.kind === 'target' ? 1.12 : 1; ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-4 * s, 0); ctx.lineTo(-8 * s, 9 * s); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(18,13,8,0.75)'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); // tmavý obrys: červená šipka se na rudém nebi jinak ztratí
+      if (q.kind === 'base') { ctx.moveTo(-6, -6); ctx.lineTo(6, -6); ctx.lineTo(14, 0); ctx.lineTo(6, 6); ctx.lineTo(-6, 6); }
+      else { const s = q.kind === 'target' ? 1.12 : 1; ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-4 * s, 0); ctx.lineTo(-8 * s, 9 * s); }
+      ctx.closePath(); ctx.stroke(); ctx.fill();
       ctx.restore();
       if (q.label) text(ctx, q.label, clamp(q.x, q.half, w - q.half), q.side === 'b' ? q.y - 14 : q.y + 24, 11, q.labelCol, 'center');
     }
@@ -438,7 +444,8 @@
       ctx.fill(); ctx.stroke();
       ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff6dc'; ctx.fillText(String(p.slot + 1), q.x, y + 2); return;
     }
-    ctx.globalAlpha = 0.75; ctx.fillStyle = c.dot; ctx.beginPath(); ctx.moveTo(q.x - 5.5, y - 6); ctx.lineTo(q.x + 5.5, y - 6); ctx.lineTo(q.x, y + 1.5); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.85; ctx.fillStyle = c.dot; ctx.strokeStyle = 'rgba(18,13,8,0.7)'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(q.x - 5.5, y - 6); ctx.lineTo(q.x + 5.5, y - 6); ctx.lineTo(q.x, y + 1.5); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.globalAlpha = 1;
     if (c !== COL.foe || p.hp >= p.maxhp || p.ace) return; // eso má vlastní velký ukazatel
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(q.x - 14, y - 11, 28, 4);
     ctx.fillStyle = c.dot; ctx.fillRect(q.x - 13, y - 10, 26 * clamp(p.hp / p.maxhp, 0, 1), 2);

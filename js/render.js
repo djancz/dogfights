@@ -880,7 +880,7 @@
     const night = theme.night;
     for (let wx = 8; wx < w - 8; wx += 14) {
       for (let wy = 10; wy < h - 8; wy += 17) {
-        ctx.fillStyle = night && hash(wk(x) + wx + wy) > 0.65 ? '#f2c76a' : '#2d2b2a';
+        ctx.fillStyle = night && hash(wk(x) + wx + wy) > 0.65 ? '#f2c76a' : 'rgba(44,44,52,0.55)'; // tlumeně, ať domy nepřebijí cíle mise
         ctx.fillRect(X + wx * z, Y - (wy + 9) * z, 6 * z, 9 * z);
       }
     }
