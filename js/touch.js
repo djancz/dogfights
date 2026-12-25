@@ -67,7 +67,7 @@
     read() {
       if (!on || !root) return null;
       const d = stick ? Math.hypot(stick.dx, stick.dy) : 0;
-      const out = { aim: d > 12 ? Math.atan2(stick.dy, stick.dx) : null, power: Math.max(0.3, Math.min(1, d / R)), fire: held.fire != null, bomb: held.bomb != null, ab: held.ab != null, missile: edge.missile, flare: edge.flare, ace: edge.ace };
+      const out = { aim: d > 12 ? Math.atan2(stick.dy, stick.dx) : null, power: stick ? Math.max(0.3, Math.min(1, d / R)) : null, fire: held.fire != null, bomb: held.bomb != null, ab: held.ab != null, missile: edge.missile, flare: edge.flare, ace: edge.ace };
       edge.missile = edge.flare = false; edge.ace = 0;
       return out;
     },

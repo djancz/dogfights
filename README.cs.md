@@ -60,9 +60,10 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každá má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Žlutá šipka **CÍL** ukazuje směr.
+  Kulomety vzducholodi nestřílejí skrz její trup: shora vás ohrozí jen horní, zdola jen dolní.
 - **Průzkum (11. mise):** proleťte nízko vyznačenými rámečky nad čtyřmi nepřátelskými tábory, dokud necvakne závěrka, a snímky dovezte domů. Bojovat nemusíte.
 - **Obr (12. mise):** na naše letiště letí obří čtyřmotorový letoun s vlastními střeleckými věžemi. Trup má pancéřovaný, dokud mu nevyřadíte všechny motory;
-  s každým ztraceným motorem letí pomaleji a níž.
+  s každým ztraceným motorem letí pomaleji a níž a zbyde mu o dvě pumy méně. Nepoškozený zničí letiště hned prvním náletem.
 - **Vlny a obtížnost:** nepřátelé přilétají ve vlnách a na hráče útočí naráz nejvýš dva (na lehkou jen jeden), ostatní krouží opodál.
   Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů, palbu děl i počet letounů; rekordy se vedou pro každou zvlášť.
   Po odražené vlně spadne poškozenému hráči bedna s opravou (na těžkou jen při velkém poškození) a hned po návratu v novém letounu útočí jen jeden nepřítel.

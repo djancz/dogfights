@@ -109,6 +109,9 @@
     ctx.fillStyle = col || '#f1e8cf'; ctx.fillText(s, x, y);
   }
 
+  // kolik metrů ukazuje výškoměr a vzdálenost cíle na jednotku světa: proudové letouny bojují v širším prostoru
+  const metres = (g) => (g.era === 3 ? 2 : 0.5);
+
   function panel(ctx, g, plane, slotIdx, x, y, label, align) {
     const w = 210;
     const right = align === 'right';
@@ -129,7 +132,7 @@
       text(ctx, L('hud.ammo'), px, y + 60, 11, '#c9bd98');
       bar(ctx, px + 48, y + 51, w - 48, 10, plane.ammo / 120, plane.ammo < 20 ? '#c9422f' : '#e0c36a');
       const kmh = Math.round(plane.v * (sp.kmh || 0.9));
-      const alt = Math.max(0, Math.round(-plane.y * (sp.jet ? 2 : 0.5)));
+      const alt = Math.max(0, Math.round(-plane.y * metres(g)));
       text(ctx, `${kmh} km/h   ${alt} m`, px, y + 80, 12, plane.stalled ? '#ff7a5a' : '#f1e8cf');
       if (sp.bombs > 0) { // bomby jako ikonky
         for (let i = 0; i < sp.bombs; i++) {
@@ -215,18 +218,20 @@
   }
 
   // výcvik: štítek s právě plněným krokem a jeho postupem
-  const TRAIN_W = 640, TRAIN_H = 84;
+  const TRAIN_W = 640;
+  let trainH = 84; // roste s počtem řádků (náhradní písmo bývá širší)
   // v úzkém okně by štítek zakryl rakety a světlice v panelu proudového letounu – tam leží až pod ním
   const trainTop = (g, w) => (g.era === 3 && w / 2 - TRAIN_W / 2 < 250 ? 160 : 122);
   function trainPanel(ctx, tr, w) {
     const x = w / 2 - TRAIN_W / 2, y = trainTop(tr.g, w), step = tr.step;
-    plate(ctx, x, y, TRAIN_W, TRAIN_H, 0.86);
-    if (!step) { ctx.font = `24px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#b8e08a'; ctx.fillText(L('tr.good'), w / 2, y + 50); return; }
-    text(ctx, `${tr.i + 1} / ${tr.list.length}`, w / 2 - 142, y + TRAIN_H - 11, 13, '#c9a860', 'right');
     ctx.font = `16px ${FONT}`;
-    const lines = wrap(ctx, L('tr.step.' + step, markKeys(trainKeys())), TRAIN_W - 60);
+    const lines = step ? wrap(ctx, L('tr.step.' + step, markKeys(trainKeys())), TRAIN_W - 60) : [];
+    trainH = 84 + Math.max(0, lines.length - 2) * 21;
+    plate(ctx, x, y, TRAIN_W, trainH, 0.86);
+    if (!step) { ctx.font = `24px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#b8e08a'; ctx.fillText(L('tr.good'), w / 2, y + 50); return; }
+    text(ctx, `${tr.i + 1} / ${tr.list.length}`, w / 2 - 142, y + trainH - 11, 13, '#c9a860', 'right');
     lines.forEach((s, i) => keyText(ctx, s, w / 2, y + (lines.length > 1 ? 28 : 38) + i * 21, 16));
-    bar(ctx, w / 2 - 130, y + TRAIN_H - 19, 260, 8, tr.prog, '#b8e08a');
+    bar(ctx, w / 2 - 130, y + trainH - 19, 260, 8, tr.prog, '#b8e08a');
   }
   // názvy kláves (nebo tlačítek gamepadu) do textů výcviku
   function trainKeys() {
@@ -300,15 +305,15 @@
       const kx = (box.r - box.l) / 2 / Math.max(1, Math.abs(vx)), ky = (box.b - box.t) / 2 / Math.max(1, Math.abs(vy)), k = Math.min(kx, ky);
       arrows.push({ x: cx + vx * k, y: cy + vy * k, a: Math.atan2(vy, vx), side: kx < ky ? (vx < 0 ? 'l' : 'r') : (vy < 0 ? 't' : 'b'), kind, col, label, labelCol });
     };
-    const shared = slots.length > 1, me = g.humanPlane(slots[0]) || (v.coop ? g.humanPlane(1 - slots[0]) : null);
+    const shared = slots.length > 1, me = g.eyes(slots[0]), mine = (g.slots[slots[0]] || {}).side;
     for (const p of g.planes) {
       if (p.st !== 'fly') continue;
       const c = teamColor(v, p);
       if (!shared && me && p.id === me.id) { if (local) planeMark(v, p, c, y0, y1); continue; }
-      if (c === COL.foe && (!v.duel || split) && g.inCloud(p)) continue; // v mraku o něm nevíme
+      if (p.side !== mine && (!v.duel || split) && g.hidden(p)) continue; // v mraku o něm nevíme
       planeMark(v, p, c, y0, y1);
       const mate = v.coop && p.slot >= 0 ? L(!local ? 'hud.mate' : p.slot ? 'hud.p2' : 'hud.p1') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
-      addArrow(p.x, p.y, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) / 2) + ' m' : '', c.text);
+      addArrow(p.x, p.y, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) * metres(g)) + ' m' : '', c.text);
     }
     for (const b of g.bases || []) {
       if (b.dead) continue;
@@ -351,7 +356,7 @@
     // vlastní letoun v mraku: nepřítel ho nevidí
     for (const s of slots) {
       const p = g.humanPlane(s);
-      if (p && p.st === 'fly' && g.inCloud(p)) { const q = wts(p.x, p.y); text(ctx, L('hud.hidden'), q.x, q.y + 52, 12, '#e6eef5', 'center'); }
+      if (p && p.st === 'fly' && g.hidden(p)) { const q = wts(p.x, p.y); text(ctx, L('hud.hidden'), q.x, q.y + 52, 12, '#e6eef5', 'center'); }
     }
     // oznámení o novém letounu
     for (const s of slots) {
@@ -436,7 +441,7 @@
     const { ctx, g, w } = v;
     const rw = Math.min(520, w * 0.42), rh = 40, rx = w / 2 - rw / 2;
     plate(ctx, rx - 6, ry - 4, rw + 12, rh + 8, 0.7);
-    const ref = g.humanPlane(slots[0]) || (slots.length > 1 ? g.humanPlane(slots[1]) : null);
+    const ref = g.eyes(slots[0]) || (slots.length > 1 ? g.humanPlane(slots[1]) : null);
     const cxw = ref ? ref.x : R.cam.x, rng = DF.W / 2;
     ctx.strokeStyle = 'rgba(240,230,200,0.12)'; ctx.beginPath(); ctx.moveTo(rx + rw / 2 + 0.5, ry); ctx.lineTo(rx + rw / 2 + 0.5, ry + rh); ctx.stroke();
     const rpos = (x, y) => [rx + rw / 2 + (dx(cxw, x) / rng) * (rw / 2), ry + rh - 4 - clamp((-y / 2600), 0, 1) * (rh - 8)];
@@ -466,7 +471,7 @@
     }
     for (const p of g.planes) {
       if (p.st === 'gone') continue;
-      if (p.st === 'fly' && (v.duel ? v.split : teamColor(v, p) === COL.foe) && g.inCloud(p)) continue; // rozdělený souboj má radar společný: v mraku na něm není nikdo
+      if (p.st === 'fly' && (v.duel ? v.split : teamColor(v, p) === COL.foe) && g.hidden(p)) continue; // rozdělený souboj má radar společný: v mraku na něm není nikdo
       const [px, py] = rpos(p.x, p.y);
       const big = PLANES[p.type].cls === 'bomber';
       ctx.fillStyle = p.st === 'wreck' ? '#888' : teamColor(v, p).dot;
@@ -484,13 +489,13 @@
     const { ctx, g, w, h } = v;
     let ace = null, bd = 3400;
     for (const s of slots) {
-      const me = g.humanPlane(s);
+      const me = g.eyes(s);
       if (me) for (const p of g.planes) if (p.ace && p.st === 'fly') { const d = Math.hypot(dx(me.x, p.x), p.y - me.y); if (d < bd) { bd = d; ace = p; } }
     }
     if (g.over) return;
-    const W = 340, x = w / 2 - W / 2, hidden = !!ace && g.inCloud(ace);
+    const W = 340, x = w / 2 - W / 2, hidden = !!ace && g.hidden(ace);
     let y = h - 86 - (DF.Touch.on && !v.local ? (DF.Touch.aceBottom + 60) / v.hk : 0);
-    const big = g.targets.find((t) => t.kind === 'giant' && !t.dead && slots.some((s) => { const me = g.humanPlane(s); return me && Math.abs(dx(me.x, t.x)) < 3400; }));
+    const big = g.targets.find((t) => t.kind === 'giant' && !t.dead && slots.some((s) => { const me = g.eyes(s); return me && Math.abs(dx(me.x, t.x)) < 3400; }));
     if (big) { // obr: výdrž trupu a běžící motory; dokud běží, je trup pancéřovaný
       const n = g.enginesLeft(big), all = DF.GIANTS[g.era].engines.length;
       plate(ctx, x, y, W, 44, 0.86);
@@ -529,7 +534,7 @@
         ctx, g, w, h, hk, split, local: opts.local, coop: g.coop, duel: opts.local && !g.coop, mySide: (g.slots[slots[0]] || {}).side,
         wts: (x, y) => { const p = R.worldToScreen(x, y); p.x /= hk; p.y /= hk; return p; },
       };
-      topPad = split ? SPLIT_TOP[0] : g.training ? trainTop(g, w) + TRAIN_H : TOP;
+      topPad = split ? SPLIT_TOP[0] : g.training ? trainTop(g, w) + trainH : TOP;
       ctx.save();
       ctx.scale(hk, hk);
       if (split) for (const s of slots) { R.useView(s); drawView(v, [s], s * h / 2, (s + 1) * h / 2); }

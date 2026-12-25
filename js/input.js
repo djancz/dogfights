@@ -270,6 +270,7 @@
       edge.ace[0] = edge.ace[1] = edge.as = 0;
       edge.pause = false;
       mouse.missile = mouse.used = false; mouse.btn.fill(false); mouse.until = 0;
+      if (weapons) mouse.moved = false; // kurzor zůstal na tlačítku menu: letět rovně, dokud se myš nepohne
       for (const e of padEdge) for (const k in e) e[k] = false;
     },
   };

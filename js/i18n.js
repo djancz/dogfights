@@ -119,7 +119,6 @@
       'on.joinTitle': 'Join a game',
       'on.joinSub': 'Enter the four-character code from the host:',
       'on.join': 'Join',
-      'on.ready': 'Ready',
       'on.waitHost': 'Waiting for the host to start the game…',
       'on.leave': 'Leave',
       'on.connecting': 'Connecting to the server…',
@@ -135,23 +134,26 @@
       'net.err.noroom': 'Room does not exist.',
       'net.err.full': 'The room is full.',
       'net.err.rate': 'Too many attempts – wait a minute and try again.',
+      'tip.two': '{a} (player 1) or {b} (player 2)', 'tip.aceTwo': 'player 1: {n}, player 2: Num {n}',
       'tip.bombRot': 'Shift or E', 'tip.bombTouch': 'the ● button', 'tip.bombMouse': 'the right button', 'tip.aceKey': 'key {n}', 'tip.aceTouch': 'icon {n} at the bottom', 'tip.bombPilot': 'E',
       'net.err.connect': 'Could not connect to the server.',
       'on.stalled': 'Connection interrupted – waiting for the other player…',
 
       // obtížnost, vedlejší cíle, hlášky
       'diff.easy': 'Easy', 'diff.normal': 'Normal', 'diff.hard': 'Hard',
-      'diff.desc.easy': 'One attacker at a time, {n} planes, weaker hits.',
-      'diff.desc.normal': 'At most two attackers at a time, {n} planes.',
-      'diff.desc.hard': 'Sharper and tougher enemies, {n} planes, harder hits.',
+      'diff.desc.easy': 'One attacker at a time, at least {n} planes, weaker hits.',
+      'diff.desc.normal': 'At most two attackers at a time, at least {n} planes.',
+      'diff.desc.hard': 'Sharper and tougher enemies, at least {n} planes, harder hits.',
       'brief.bonus': 'Bonus {n} points: ',
-      'brief.goal.scout': 'shoot the scout down before it gets away.',
+      'brief.goal.scout': 'shoot the scout down before it gets away. If it escapes, the mission still counts, but without medals.',
       'brief.goal.base': 'keep our airfield standing under the bomber raid.',
       'brief.goal.front': (v) => `stop the ${v.era === 3 ? 'AWACS' : 'airship'} before it reaches the front.`,
       'brief.goal.escort': 'keep our bomber alive until the end of the mission.',
       'brief.wing': 'A wingman is flying with you.',
       'brief.ace': 'Enemy ace {name}: {trait}.',
       'brief.coop': 'There are two of you and you share the spare planes.', 'brief.coopMore': 'The first wave has one more fighter.',
+      'brief.coopPhotos': 'You share the photographs: either of you can take them and bring them home.',
+      'brief.planes': 'You have {n} planes for this mission.',
       'goal.scout.eta': 'Scout leaves in {s} s', 'goal.scout.run': 'The scout is getting away – catch it!',
       'goal.base.eta': 'Bomber over our base in {s} s · base {p}%', 'goal.base.ok': 'Our base {p}%',
       'goal.escort.ok': 'Our bomber {p}%', 'goal.won.escort': 'Bomber protected – bonus secured', 'goal.lost.escort': 'Our bomber was shot down – bonus lost, finish the bases yourself',
@@ -162,7 +164,7 @@
       'msg.wingDown': 'Your wingman was shot down', 'msg.wingIn': 'A new wingman has joined you',
       'msg.photo': (v) => `Photo taken – ${v.n} more to go`, 'msg.photoLast': 'All photos taken – fly home!',
       'msg.engine': (v) => `Engine destroyed – ${v.n} still running`, 'msg.engineLast': 'All engines out – the hull is open to your guns!',
-      'msg.aceIn': 'Enemy ace: {name}', 'msg.aceDown': '{name} shot down!',
+      'msg.aceIn': 'Enemy ace: {name}', 'msg.aceDown': '{name} shot down!', 'msg.aceGone': '{name} is out of the fight',
       'msg.combo': (v) => `${v.n === 2 ? 'Double kill' : v.n === 3 ? 'Triple kill' : v.n + ' kills in a row'} +${v.pts}`,
       'hud.aceHidden': 'hidden in a cloud',
       'over.ace': 'New in the logbook: {name}',
@@ -326,7 +328,8 @@
           tip: 'The bomber\'s gunner cannot see below – attack from underneath. Drop bombs with {bomb}: come in low and release just before the target.' },
         { name: 'Dusk',
           brief: 'At dusk {V} is approaching the front across the sea. It must not get through – destroy {Vj} along with its escort.',
-          tip: 'Attack from behind and above, where the onboard guns cannot reach. A bomb or a missile does the most damage.' },
+          tip: 'From above only the top gunner can reach you, from below only the lower one – level with the hull both of them fire. A bomb does the most damage.',
+          tip3: 'Its only gun is under the belly, so attack from above. A missile or a bomb does the most damage.' },
         { name: 'Blizzard',
           brief: 'Our bomber is flying through a snowstorm to destroy two enemy bases. Keep the fighters off it – and if it goes down, finish the job yourself.',
           tip: 'Enemies go for the bomber first. Stay close to it and shoot down whoever gets on its tail.' },
@@ -347,7 +350,7 @@
           tip: 'Fly through the marked frame until the shutter clicks – with less throttle one pass is enough. Clouds hide you from the fighters.' },
         { name: 'The Giant',
           brief: 'The enemy has sent {G} against our airfield. Its hull is armoured, so knock out all the engines first and then finish it off.',
-          tip: 'Every engine you destroy slows it down and forces it lower. A bomb dropped on its back damages several engines at once.' },
+          tip: 'Every engine you destroy slows it down and leaves it fewer bombs for our airfield. A bomb dropped on its back damages several engines at once.' },
       ],
     },
 
@@ -452,7 +455,6 @@
       'on.joinTitle': 'Připojit se do hry',
       'on.joinSub': 'Zadejte čtyřmístný kód od hostitele:',
       'on.join': 'Připojit',
-      'on.ready': 'Připraveno',
       'on.waitHost': 'Čekám, až hostitel zahájí hru…',
       'on.leave': 'Odejít',
       'on.connecting': 'Připojuji se k serveru…',
@@ -468,22 +470,25 @@
       'net.err.noroom': 'Místnost neexistuje.',
       'net.err.full': 'Místnost je plná.',
       'net.err.rate': 'Příliš mnoho pokusů – chvíli počkejte a zkuste to znovu.',
+      'tip.two': '{a} (hráč 1) nebo {b} (hráč 2)', 'tip.aceTwo': 'hráč 1: {n}, hráč 2: Num {n}',
       'tip.bombRot': 'Shift nebo E', 'tip.bombTouch': '●', 'tip.bombMouse': 'pravého tlačítka', 'tip.aceKey': 'klávesa {n}', 'tip.aceTouch': '{n}. ikona dole', 'tip.bombPilot': 'E',
       'net.err.connect': 'Spojení se serverem se nezdařilo.',
       'on.stalled': 'Spojení přerušeno – čekám na druhého hráče…',
 
       'diff.easy': 'Lehká', 'diff.normal': 'Normální', 'diff.hard': 'Těžká',
-      'diff.desc.easy': (v) => `Útočí jen jeden nepřítel naráz, ${v.n} ${csPl(v.n, 'letoun', 'letouny', 'letounů')}, slabší zásahy.`,
-      'diff.desc.normal': (v) => `Naráz útočí nejvýš dva nepřátelé, ${v.n} ${csPl(v.n, 'letoun', 'letouny', 'letounů')}.`,
-      'diff.desc.hard': (v) => `Přesnější a odolnější nepřátelé, ${v.n} ${csPl(v.n, 'letoun', 'letouny', 'letounů')}, silnější zásahy.`,
+      'diff.desc.easy': (v) => `Útočí jen jeden nepřítel naráz, aspoň ${v.n} ${csPl(v.n, 'letoun', 'letouny', 'letounů')}, slabší zásahy.`,
+      'diff.desc.normal': (v) => `Naráz útočí nejvýš dva nepřátelé, aspoň ${v.n} ${csPl(v.n, 'letoun', 'letouny', 'letounů')}.`,
+      'diff.desc.hard': (v) => `Přesnější a odolnější nepřátelé, aspoň ${v.n} ${csPl(v.n, 'letoun', 'letouny', 'letounů')}, silnější zásahy.`,
       'brief.bonus': 'Bonus {n} bodů: ',
-      'brief.goal.scout': 'sestřelte průzkumníka, než uletí.',
+      'brief.goal.scout': 'sestřelte průzkumníka, než uletí. Když unikne, mise se počítá, ale bez medailí.',
       'brief.goal.base': 'ubraňte naše letiště před náletem.',
       'brief.goal.front': (v) => `zastavte ${v.era === 3 ? 'AWACS' : 'vzducholoď'}, než doletí k frontě.`,
       'brief.goal.escort': 'ochraňte náš bombardér až do konce mise.',
       'brief.wing': 'Letí s vámi wingman.',
       'brief.ace': 'Nepřátelské eso {name}: {trait}.',
       'brief.coop': 'Letíte ve dvou a letouny navíc máte společné.', 'brief.coopMore': 'V první vlně je o stíhačku víc.',
+      'brief.coopPhotos': 'Snímky máte společné: vyfotit je i dovézt domů může kterýkoli z vás.',
+      'brief.planes': (v) => `Na tuto misi máte ${v.n} ${csPl(v.n, 'letoun', 'letouny', 'letounů')}.`,
       'goal.scout.eta': 'Průzkumník odletí za {s} s', 'goal.scout.run': 'Průzkumník prchá – dožeňte ho!',
       'goal.base.eta': 'Bombardér nad naší základnou za {s} s · základna {p} %', 'goal.base.ok': 'Naše základna {p} %',
       'goal.escort.ok': 'Náš bombardér {p} %', 'goal.won.escort': 'Bombardér ubráněn – bonus zajištěn', 'goal.lost.escort': 'Náš bombardér je sestřelený – bonus propadl, základny dokončete sami',
@@ -494,7 +499,7 @@
       'msg.wingDown': 'Wingman byl sestřelen', 'msg.wingIn': 'Připojil se k vám nový wingman',
       'msg.photo': (v) => `Vyfoceno – ${csPl(v.n, 'zbývá', 'zbývají', 'zbývá')} ${v.n} ${csPl(v.n, 'místo', 'místa', 'míst')}`, 'msg.photoLast': 'Všechno vyfoceno – leťte domů!',
       'msg.engine': (v) => `Motor zničen – ještě ${csPl(v.n, 'běží', 'běží', 'jich běží')} ${v.n}`, 'msg.engineLast': 'Motory stojí – trup už pancíř nechrání!',
-      'msg.aceIn': 'Nepřátelské eso: {name}', 'msg.aceDown': 'Sestřelené eso: {name}!',
+      'msg.aceIn': 'Nepřátelské eso: {name}', 'msg.aceDown': 'Sestřelené eso: {name}!', 'msg.aceGone': 'Vyřazené eso: {name}',
       'msg.combo': (v) => `${v.n === 2 ? 'Dva sestřely' : v.n === 3 ? 'Tři sestřely' : v.n + ' ' + csPl(v.n, 'sestřel', 'sestřely', 'sestřelů')} rychle po sobě +${v.pts}`,
       'hud.aceHidden': 'skrývá se v mraku',
       'over.ace': 'Nově v deníku: {name}',
@@ -652,7 +657,8 @@
           tip: 'Střelec bombardéru nevidí pod sebe – útočte zespodu. Bombu shodíte pomocí {bomb}: přileťte nízko a pusťte ji kousek před cílem.' },
         { name: 'Soumrak',
           brief: 'Za soumraku se přes moře k frontě blíží {V}. Nesmí doletět – zničte {Vj} i s doprovodem.',
-          tip: 'Útočte zezadu a shora, kam palubní kulomety nedostřelí. Bomba nebo raketa způsobí největší škodu.' },
+          tip: 'Shora vás ohrožuje jen horní střelec, zdola jen dolní – ve stejné výšce střílejí oba. Největší škodu způsobí bomba.',
+          tip3: 'Jediný kulomet má pod břichem, útočte proto shora. Největší škodu způsobí raketa nebo bomba.' },
         { name: 'Vánice',
           brief: 'Náš bombardér letí vánicí zničit dvě nepřátelské základny. Držte stíhače dál od něj – a kdyby ho sestřelili, dokončete práci sami.',
           tip: 'Nepřátelé jdou nejdřív po bombardéru. Držte se u něj a sestřelte každého, kdo se mu pověsí za ocas.' },
@@ -673,7 +679,7 @@
           tip: 'Leťte vyznačeným rámečkem, dokud necvakne závěrka – s ubraným plynem stačí jeden průlet. V mracích vás stíhači neuvidí.' },
         { name: 'Obr',
           brief: 'Na naše letiště míří {G}. Trup chrání pancíř, proto nejdřív vyřaďte všechny motory a pak letoun dorazte.',
-          tip: 'S každým zničeným motorem obr zpomalí a klesne níž. Bomba shozená na jeho hřbet poškodí několik motorů naráz.' },
+          tip: 'S každým zničeným motorem obr zpomalí a na naše letiště mu zbyde méně pum. Bomba shozená na jeho hřbet poškodí několik motorů naráz.' },
       ],
     },
   };
@@ -709,7 +715,14 @@
   DF.sideName = (era, s) => DF.t(`side.${era}.${s}`);
   DF.levelName = (i) => lvl(i).name;
   DF.levelBrief = (i, era) => lvl(i).brief.replace(/\{(\w+)\}/g, (m, k) => DF.t(`term.${k}.${era}`));
-  DF.levelTip = (i, ctrl) => { const tip = lvl(i).tip; return tip === 'ctrl' ? DF.t('tip.ctrl' + ctrl) : tip.replace('{bomb}', DF.t('tip.bomb' + ctrl)).replace(/\{ace(\d)\}/, (m, n) => DF.t(ctrl === 'Touch' ? 'tip.aceTouch' : 'tip.aceKey', { n })); }; // ctrl: 'Rot' | 'Pilot' | 'Mouse' | 'Touch'
+  // ctrl: 'Rot' | 'Pilot' | 'Mouse' | 'Touch'; two = dva hráči u jedné klávesnice, každý má svoje klávesy
+  DF.levelTip = (i, ctrl, era, two) => {
+    const l = lvl(i), tip = l['tip' + era] || l.tip;
+    if (tip === 'ctrl') return two ? DF.t('hint.p1' + ctrl) + '<br>' + DF.t(ctrl === 'Pilot' ? 'hint.p2Pilot' : 'hint.p2Rot') : DF.t('tip.ctrl' + ctrl);
+    const bomb = two ? DF.t('tip.two', { a: ctrl === 'Mouse' ? DF.t('tip.bombMouse') : 'E', b: '/' }) : DF.t('tip.bomb' + ctrl);
+    const ace = (n) => DF.t(two ? 'tip.aceTwo' : ctrl === 'Touch' ? 'tip.aceTouch' : 'tip.aceKey', { n });
+    return tip.replace('{bomb}', bomb).replace(/\{ace(\d)\}/, (m, n) => ace(n));
+  };
   // krycí jméno zvláštního rozkazu podle semínka
   DF.ordersName = (seed) => { const r = DF.rng(seed * 13 + 3), pick = (k) => { const a = DF.t(k).split(','); return a[Math.floor(r() * a.length)]; }; return DF.t('ord.op', { a: pick('ord.a'), b: pick('ord.b') }); };
   DF.targetName = (kind, era) => DF.t(`target.${kind}.${era}`);

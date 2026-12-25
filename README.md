@@ -60,9 +60,10 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
 - **Missions with briefings:** every mission has an objective and a tip. Besides planes you destroy observation balloons
   (radar aerostats in the modern era), an airship (AWACS), a supply train, ground bases and warships at sea. The yellow **TARGET** arrow shows the way.
+  The guns of an airship cannot fire through its hull: from above only the top one can reach you, from below only the lower one.
 - **Reconnaissance (mission 11):** fly low through the marked frames over four enemy camps until the camera shutter clicks, then bring the photos home. Fighting is optional.
 - **The Giant (mission 12):** a huge four-engined aircraft with its own gun turrets heads for our airfield. Its hull is armoured until you knock out all the engines;
-  every lost engine makes it slower and lower.
+  every lost engine makes it slower and lower and leaves it two bombs fewer. Undamaged, it destroys the airfield in its first pass.
 - **Waves and difficulty:** enemies arrive in waves and at most two attack the player at once (only one on easy); the others circle nearby.
   Easy, normal and hard change the strength of enemies, hits and gunfire and the number of planes; best scores are kept separately for each.
   After beating a wave a damaged player gets a repair crate (on hard only when badly hit), and right after you return in a new plane only one enemy attacks.

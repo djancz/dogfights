@@ -186,7 +186,7 @@
     resume() { init(); if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume(); },
     toggleMute() { // M: ztiší všechno
       muted = !muted;
-      if (!muted && !vol.sound) { vol.sound = VOL; applyVol(); } // znovu zapnutý zvuk musí být slyšet
+      if (!muted && !vol.sound && !(vol.music && mus.on)) { vol.sound = VOL; applyVol(); } // znovu zapnutý zvuk musí být slyšet; ztišené efekty při hrající hudbě jsou ale volba hráče
       if (master) master.gain.value = muted ? 0 : MASTER;
       for (const e of [eng, jet, foe]) if (e) for (const k of ['g', 'og']) if (e[k]) e[k].gain.value = 0;
       return muted;
