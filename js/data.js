@@ -182,7 +182,7 @@
   DF.LEVELS = [
     { theme: 'day', waves: [[['light', 1, 0.12]]], aa: 0, scout: true, par: [30, 30, 30] },
     { theme: 'winter', waves: [[['light', 2, 0.22]]], aa: 0, par: [60, 60, 50] },
-    { theme: 'fog', waves: [[['light', 2, 0.32]], [['std', 1, 0.32]]], aa: 0, balloons: 2, par: [105, 90, 115] },
+    { theme: 'fog', waves: [[['light', 2, 0.26]], [['std', 1, 0.28]]], aa: 0, balloons: 2, spare: 1, par: [105, 90, 115] },
     { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: 1, par: [100, 80, 75] },
     { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, sea: true, wing: 1, spare: 1, par: [150, 130, 75] },
     { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 2, 0.55], ['light', 1, 0.5]]], aa: 2, sam: 1, bases: 2, escort: true, wing: 1, par: [100, 90, 85] },
