@@ -2389,12 +2389,13 @@
     const puff = tintedPuff(214);
     for (const [k, LP, wide, high, alt, alpha, drift] of [[0.75, 1700, 900, 190, 210, 0.46, 9], [1, 1300, 760, 150, 90, 0.54, 16]]) {
       ctx.globalAlpha = alpha;
-      tiled(k, LP, (ox) => {
+      const off = cam.ux * k, reach = VW / 2 / z + wide; // chuchvalec zůstává ve své dlaždici, kreslí se i ty, které do obrazu zasahují jen okrajem
+      for (let n = Math.floor((off - reach) / LP); n * LP < off + reach; n++) {
         for (let i = 0; i < 3; i++) {
-          const x = ox + (i + 0.5) * LP / 3 + Math.sin(time * 0.05 * k + i * 2.1) * 60 + (time * drift) % LP, y = sy(-alt - 46 * hash(i * 3.7 + LP) + Math.sin(time * 0.21 + i * 1.7) * 9);
+          const at = (i + 0.5) * LP / 3 + Math.sin(time * 0.05 * k + i * 2.1) * 60 + time * drift, x = n * LP - off + ((at % LP) + LP) % LP, y = sy(-alt - 46 * hash(i * 3.7 + LP) + Math.sin(time * 0.21 + i * 1.7) * 9);
           ctx.drawImage(puff, VW / 2 + (x - wide / 2) * z, y - high / 2 * z, wide * z, high * z);
         }
-      });
+      }
     }
     ctx.globalAlpha = 1;
   }

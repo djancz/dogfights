@@ -666,7 +666,7 @@
       if (cfg && g && g.cfg.remote && g.over && !S.overShown) showOver(g); // výsledek, který se nestihl ukázat, se aspoň zapíše
       if (cfg) startGame(Object.assign(cfg, { remote: true, online: true }), 1);
     } else if (d.k === 'in' && S.role === 'host') {
-      if (S.game && d.m !== S.game.cfg.match) return; // opožděná zpráva z minulé hry by v nové vystřelila
+      if (S.game && d.m !== undefined && d.m !== S.game.cfg.match) return; // opožděná zpráva z minulé hry by v nové vystřelila (starší verze hry číslo neposílá)
       const i = cleanInput(d.i);
       if (!i) return;
       d.i = i;
@@ -676,7 +676,7 @@
     } else if ((d.k === 'snap' || d.k === 'end') && S.role === 'guest') {
       if (S.game && S.game.cfg.remote && S.game.applySnapshot(d.s)) {
         S.lastSnap = performance.now();
-        if (d.k === 'end' && d.shown) S.hostDone = true; // hostitel už ukázal výsledek
+        if (d.k === 'end' && (d.shown || !S.game.cfg.match)) S.hostDone = true; // hostitel už ukázal výsledek (starší verze posílá zprávu až s ním)
         if (S.game.over) settle(S.game); // skrytá karta nekreslí, ale výsledek zapsat musí
         if (document.hidden || S.game.events.length > 400) S.game.events = []; // skrytá karta nekreslí: po návratu nepřehrávat staré efekty
       }
@@ -757,7 +757,7 @@
   function unpause() { S.state = 'play'; clearUi(); DF.Input.clearEdges(true); } // co se zmáčklo v pauze, se nesmí provést
 
   // ------------------------------------------------------------ herní smyčka
-  let last = performance.now(), netSendT = 0, snapT = 0;
+  let last = performance.now(), netSendT = 0, edgeT = 0, snapT = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     let dt = (now - last) / 1000; last = now;
@@ -811,13 +811,14 @@
         // klient: odeslat vstup, extrapolovat
         const inp = DF.Input.read('single')[0];
         if (neutral) Object.assign(inp, NEUTRAL); else steer(inp, g.humanPlane(S.viewSlots[0]));
-        netSendT -= dt;
+        netSendT -= dt; edgeT -= dt;
         const pend = S.pending || (S.pending = {});
         for (const k of ['flip', 'missile', 'flare']) if (inp[k]) pend[k] = true;
         if (inp.ace) pend.ace = inp.ace;
         // stisk i puštění zbraně odejde hned, ne až s další pravidelnou zprávou: krátký stisk se neztratí a dlouhý se neprotáhne
-        const fire = !!inp.fire, bomb = !!inp.bomb, last = S.sentIn || {}, turn = fire !== !!last.fire || bomb !== !!last.bomb;
+        const fire = !!inp.fire, bomb = !!inp.bomb, last = S.sentIn || {}, turn = edgeT <= 0 && (fire !== !!last.fire || bomb !== !!last.bomb);
         if ((netSendT <= 0 || turn) && !ended) {
+          if (turn) { edgeT = 1 / 50; netSendT = 0; } // nejvýš 50 stisků za sekundu, server má limit; řízení se tím nesmí zdržet
           netSendT = Math.max(0, netSendT + 1 / 30); // zachovat přesah – 30 zpráv/s nezávisle na Hz displeje
           S.sentIn = { fire, bomb };
           DF.Net.relay({ k: 'in', m: g.cfg.match, i: { rot: inp.rot, turn: inp.turn, pitch: inp.pitch, thr: inp.thr, fire, bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare, ace: pend.ace || 0 } });

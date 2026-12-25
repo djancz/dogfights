@@ -52,6 +52,15 @@ test('damaged storage reads as an empty one', () => {
   assert.equal(Progress.paint(), 'std');
 });
 
+test('unsaved progress survives a moment when the storage cannot even be read', () => {
+  const data = { df_prog_1: '3' };
+  let broken = false;
+  const { Progress } = loadGame({ store: new Proxy(data, { get(o, k) { if (broken) throw new Error('blocked'); return o[k]; }, has: () => true, set() { throw new Error('full'); } }) });
+  Progress.setDone(1, 4);
+  for (broken of [true, false]) assert.equal(Progress.done(1), 4);
+  assert.equal(Progress.unsaved(), true);
+});
+
 test('progress saved by another tab is never overwritten by unsaved older progress', () => {
   let full = true;
   const data = {}, first = new Proxy(data, { set(o, k, v) { if (full) throw new Error('full'); o[k] = v; return true; } });

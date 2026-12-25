@@ -49,16 +49,36 @@ test('the guest keeps a won mission even when the host leaves at that moment', a
   assert.ok(JSON.parse(guest.store.df_log).flights === 1);
 });
 
-test('a late message from the last match does not fire in the rematch', async () => {
+test('a late message from the last match does not fire in the rematch and the guest can play on', async () => {
   const { host, guest, step } = await room({ coop: false });
   calm(host.S.game); step(30); guest.input = { fire: true, bomb: true }; step(4);
-  const late = JSON.stringify({ k: 'in', m: guest.S.game.cfg.match, i: { rot: true, fire: true, bomb: true } });
+  const late = { k: 'in', m: guest.S.game.cfg.match, i: { rot: true, fire: true, bomb: true } };
   host.S.game.slots[0].kills = 3; for (let i = 0; i < 400 && host.S.state !== 'over'; i++) step();
-  host.click('[data-act="retry"]'); guest.inbox.length = 0; guest.input = {}; host.inbox = [late];
-  calm(host.S.game); host.on.relay({ d: JSON.parse(host.inbox.pop()) }); host.run(5);
+  host.click('[data-act="retry"]'); guest.input = {}; host.inbox.length = 0;
+  calm(host.S.game); host.on.relay({ d: late }); step(6);
   const p = host.S.game.humanPlane(1);
   assert.equal(host.S.game.slots[1].shots, 0);
   assert.equal(p.bombs, host.DF.PLANES[p.type].bombs);
+  assert.equal(guest.S.state, 'play');
+  guest.input = { fire: true, bomb: true }; step(8);
+  assert.ok(host.S.game.slots[1].shots > 0 && p.bombs < host.DF.PLANES[p.type].bombs, 'the guest has no control in the rematch');
+});
+
+test('steering reaches the host quickly even after rapid firing, within the limit of the server', async () => {
+  const { host, guest, step } = await room({ coop: false, hz: 120 });
+  calm(host.S.game); step(20);
+  let sent = 0; const relay = guest.DF.Net.relay; guest.DF.Net.relay = (m) => { if (m.k === 'in') sent++; relay(m); };
+  for (let i = 0; i < 120; i++) { guest.input = { fire: i % 2 === 0 }; step(); }
+  assert.ok(sent < 100, `${sent} messages in a second`);
+  guest.input = { turn: 1 }; step(7); // 58 ms
+  assert.equal(host.S.remoteIn.turn, 1);
+});
+
+test('a player with an older version of the page can still play', async () => {
+  const { host, guest, step } = await room({ coop: false }), old = guest.DF.Net.relay;
+  guest.DF.Net.relay = (m) => { const q = Object.assign({}, m); delete q.m; old(q); };
+  calm(host.S.game); step(10); guest.input = { fire: true, turn: 1 }; step(20);
+  assert.ok(host.S.game.slots[1].shots > 0 && host.S.remoteIn.turn === 1);
 });
 
 test('a press of the bomb button drops the same number of bombs for the host and the guest', async () => {

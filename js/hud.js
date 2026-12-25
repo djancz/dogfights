@@ -350,13 +350,14 @@
       if (q.n > 1) q.label += ' ×' + q.n;
       q.half = q.label ? Math.max(28, ctx.measureText(q.label).width / 2) + 6 : 14; // popisek celý na obrazovce
     }
-    const touch = DF.Touch.on && !local ? 240 / v.hk : 0; // šířka pruhu s tlačítky zbraní vpravo dole, kam šipky ani popisky nesmí
+    // na telefonu: šířka pruhu s tlačítky zbraní vpravo dole a výška řady es dole, kam šipky ani popisky nesmí
+    const touch = DF.Touch.on && !local ? 240 / v.hk : 0, low = touch ? (DF.Touch.aceBottom + DF.Touch.aceSize) / v.hk : 0;
     for (const side of ['l', 'r', 't', 'b']) { // rozestupy podél okraje: svisle podle výšky, vodorovně podle šířky popisků
       const vert = side === 'l' || side === 'r', ax = vert ? 'y' : 'x', gap = (p, q) => (vert ? 40 : p.half + q.half);
       const aces = vert && local && slots.includes(side === 'l' ? 0 : 1); // v rohu dole leží ikony es
       const under = side === 't' && g.mode === 'bots' && !local ? (jet ? 306 : wingOf(g) ? 206 : 0) : 0; // řada zbývajících letounů a wingman vlevo
       const lo = side === 'l' ? topL : side === 'r' ? topR : split && !lower && side === 't' ? 262 : Math.max(box.l, under);
-      const hi = touch && side === 'b' ? w - touch : vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : split && lower && side === 't' ? w - 262 : box.r;
+      const hi = touch && side === 'b' ? w - touch : touch && side === 'r' ? box.b - low - 40 : vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : split && lower && side === 't' ? w - 262 : box.r;
       let list = arrows.filter((q) => q.side === side).sort((p, q) => p[ax] - q[ax]);
       const need = () => list.reduce((sum, q, i) => sum + (i ? gap(list[i - 1], q) : 0), 0);
       while (list.length > 1 && need() > hi - lo) { const last = list.reduce((p, q) => (q.prio > p.prio || (q.prio === p.prio && q.d > p.d) ? q : p)); last.off = true; list = list.filter((q) => q !== last); }
@@ -365,7 +366,7 @@
       for (let i = list.length - 1, max = hi; i >= 0; i--) { list[i][ax] = Math.max(lo, Math.min(list[i][ax], max)); if (i) max = list[i][ax] - gap(list[i - 1], list[i]); }
     }
     if (touch) for (const q of arrows) { // uhnout i ikonám es dole a tlačítkům zbraní vpravo
-      if (q.side === 'b') q.y -= (DF.Touch.aceBottom + DF.Touch.aceSize) / v.hk; else if (q.side === 'r' && q.y > y1 - (jet ? 270 : 125) / v.hk) q.x = w - touch;
+      if (q.side === 'b') q.y -= low; else if (q.side === 'r' && q.y > y1 - (jet ? 270 : 125) / v.hk) q.x = w - touch;
     }
     for (const q of arrows) {
       if (q.off) continue;
