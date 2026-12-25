@@ -35,19 +35,30 @@ test('the battle ends at a headquarters, by the clock, or without planes', () =>
   // těsný výsledek: procenta nesmí odporovat tomu, kdo vyhrál
   const close = (d) => { const { DF, g } = battle(1); g.endFront(0.5 + d); return [g.over.win, g.over.front, DF.Progress.setFront(1, 'normal', g.over.front, 0).first]; };
   assert.deepEqual([close(0.003), close(0), close(-0.003)], [[true, 51, true], [false, 49, false], [false, 49, false]]);
+  // velitelství padne až od 96 %, vypršení času o něm mluvit nesmí
+  const share = (v) => { const { g } = battle(1); g.endFront(v); return g.over.front; };
+  assert.deepEqual([0.955, 0.96, 0.045, 0.04].map(share), [95, 96, 5, 4]);
+  // poslední letoun havaroval těsně před koncem: bitvu nezachrání ani území
+  const late = battle(1); late.g.line.x += 300; late.g.slots[0].lives = 1; late.g.t = late.DF.FRONT.time - 1; { const p = late.g.humanPlane(0); p.inv = 0; p.y = late.DF.terrain(p.x) + 30; }
+  for (let i = 0; i < 6 / DT && !late.g.over; i++) { late.g.step(DT, [{}]); }
+  assert.deepEqual([late.g.over.win, late.g.over.front || 0], [false, 0]);
   const { DF, g } = battle(1); g.slots[0].lives = 1;
   for (let i = 0; i < 10 / DT && !g.over; i++) { const p = g.humanPlane(0); if (p) { p.inv = 0; p.y = DF.terrain(p.x) + 30; } g.step(DT, [{}]); }
   assert.ok(g.over && !g.over.win && !g.over.front, JSON.stringify(g.over));
 });
 
+// hráč se ničeho nedotkne: letoun letí sám rovně, dokud ho nesestřelí
 test('without the player our army slowly loses, every battle ends and nothing piles up', () => {
   const ends = [];
   for (const era of [1, 2, 3]) {
     const { DF, g } = battle(era, { diff: era === 1 ? 'hard' : 'normal' }); let most = 0, foes = 0;
-    run(g, DF.FRONT.time + 5, () => { most = Math.max(most, g.targets.length); foes = Math.max(foes, g.planes.filter((p) => p.st === 'fly').length); });
+    for (let i = 0; i < (DF.FRONT.time + 5) / DT && !g.over; i++) {
+      g.step(DT, [{}]); g.events.length = 0;
+      most = Math.max(most, g.targets.length); foes = Math.max(foes, g.planes.filter((p) => p.st === 'fly').length);
+    }
     assert.ok(g.over && g.t <= DF.FRONT.time + 1, `era ${era}: no result`);
     assert.ok(most <= 40 && foes <= 14, `era ${era}: ${most} vehicles, ${foes} planes`);
-    ends.push(g.over.front);
+    ends.push(g.over.front || 0);
   }
-  assert.ok(ends.reduce((a, b) => a + b) / 3 < 49 && Math.min(...ends) > 12, `the battles end at ${ends} %`);
+  assert.ok(Math.max(...ends) < 48, `the battles end at ${ends} %`);
 });

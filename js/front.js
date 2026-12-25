@@ -1,7 +1,7 @@
 /* Dogfights – Bitva o frontu: dvě letky a pozemní vojsko se přetahují o frontovou linii. Rozšiřuje DF.Game (cfg.front).
  *
- * Mezi naším a nepřátelským velitelstvím leží fronta (line.x). Obě strany k ní posílají vozidla; kdo jich má na místě víc,
- * ten frontu posouvá. Hráč pomáhá pumami i střelbou, ničí nepřátelský sklad (bez něj nejezdí posily) a chrání vlastní.
+ * Mezi naším a nepřátelským velitelstvím leží fronta (line.x). Obě strany k ní posílají vozidla; kdo je na místě silnější
+ * (tank platí za dva náklaďáky), ten frontu posouvá. Hráč pomáhá pumami i střelbou, ničí nepřátelský sklad (bez něj nejezdí posily) a chrání vlastní.
  * Vyhrává, kdo dotlačí frontu k velitelství druhého, po vypršení času ten, kdo drží větší část území.
  */
 (function () {
@@ -19,16 +19,18 @@
   const SPEED = 82; // vozidla na cestě k frontě
   const GAP = 46, NEAR = 78, ROWS = 5; // rozestupy u fronty, vzdálenost prvního od ní a kolik vozidel naráz bojuje
   const MAX = 9; // vozidel jedné strany
+  const HQ = 0.96; // s takovým podílem území padne nepřátelské velitelství
   const WEIGHT = { truck: 1, tank: 2 }, HIT = { truck: 0.9, tank: 2.2 };
   const RAID = { load: 5, passes: 2 }; // nálet na frontu: pum na přelet a kolik přeletů
-  const FOES = { easy: 2, normal: 3, hard: 4 }, SUPPLY = { easy: 1.08, normal: 1, hard: 0.8 }; // stíhaček ve vzduchu a násobek prodlevy nepřátelských posil
-  const EDGE = 1.2; // o kolik lépe střílí nepřátelské vojsko: bez hráčovy pomoci naši o něco prohrávají
+  const FOES = { easy: 2, normal: 3, hard: 4 }, SUPPLY = { easy: 1, normal: 1, hard: 0.8 }; // stíhaček ve vzduchu a násobek prodlevy nepřátelských posil
+  const EDGE = { 1: 1.2, 2: 1.4, 3: 1.65 }; // o kolik lépe střílí nepřátelské vojsko: bez hráčovy pomoci naši prohrávají; v pozdějších érách toho hráč svede víc
+  const AIM = { easy: 0.88, normal: 1, hard: 1 }; // totéž podle obtížnosti
 
   DF.frontTerrain = (seed, land) => DF.setTerrain(1 + seed % 997, [[(F.hq[0] + F.hq[1]) / 2, 3700]], { x: 0, w: 4300 }, land);
 
   G.setupFront = function (side) {
     const mid = (F.hq[0] + F.hq[1]) / 2;
-    this.line = { x: mid, supply: [6, 6], raid: [70, 38], fly: [], wait: 0, seen: 0.5 };
+    this.line = { x: mid, supply: [6, 6], raid: [70, 46], fly: [], wait: 0, seen: 0.5 };
     this.goals.push({ k: 'line', st: 'open' });
     [side, 1 - side].forEach((s, i) => {
       const dir = i ? -1 : 1, hq = F.hq[i];
@@ -90,7 +92,8 @@
     this.stepFrontAir(dt);
     const share = this.frontShare();
     if (Math.abs(share - L.seen) > 0.1) { this.event('line', L.x, terrain(L.x) - 60, 1, { ok: share > L.seen ? 1 : 0, p: Math.round(share * 100) }); L.seen = share; }
-    if (share >= 0.96 || share <= 0.04 || this.t >= F.time) this.endFront(share);
+    if (this.slots.every((q) => q.waiting && q.lives <= 0)) return; // poslední letoun je pryč: bitva je prohraná, i kdyby zrovna vypršel čas
+    if (share >= HQ || share <= 1 - HQ || this.t >= F.time) this.endFront(share);
   };
   // jakou část území držíme (0–1)
   G.frontShare = function () { return clamp((this.line.x - F.hq[0] - 260) / (F.hq[1] - F.hq[0] - 520), 0, 1); };
@@ -98,7 +101,8 @@
     const win = share > 0.5;
     if (win) for (const sl of this.slots) sl.score += Math.round(2000 * share / this.slots.length);
     const p = Math.round(share * 100);
-    this.over = { win, front: win ? Math.max(51, p) : clamp(p, 1, 49) }; this.overT = 0; // těsný výsledek se nesmí zaokrouhlit na 50 %
+    // procenta nesmí odporovat výsledku: 50 % není výhra ani prohra a 96 % (4 %) znamená dobyté velitelství
+    this.over = { win, front: win ? clamp(p, 51, share >= HQ ? 100 : 95) : clamp(p, share <= 1 - HQ ? 1 : 5, 49) }; this.overT = 0;
   };
 
   G.troops = function (i) { const ours = this.slots[0].side; return this.targets.filter((t) => !t.dead && this.isVehicle(t) && (t.side === ours) === !i); };
@@ -119,7 +123,7 @@
       if (!q) return;
       this.event('shot', t.x + dir * 22, t.y - 15, 0.6, { id: 0 });
       this.event('dust', q.x - dir * (6 + this.rand() * 26), q.y, 1);
-      this.damageTarget(q, HIT[t.kind] * (i ? EDGE : 1), 0);
+      this.damageTarget(q, HIT[t.kind] * (i ? EDGE[this.era] * (AIM[this.cfg.diff] || 1) : 1), 0);
     });
     return power;
   };
