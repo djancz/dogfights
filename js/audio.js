@@ -3,7 +3,8 @@
   const DF = window.DF;
   let ctx = null, master = null, sfx = null, noiseBuf = null, eng = null;
   let muted = false, cockpitT = 0, jet = null, foe = null, whizzT = 0;
-  const GUNS = { 1: [0.08, 2200, 420, 120], 2: [0.07, 2700, 520, 150], 3: [0.055, 3500, 700, 95] }; // rána podle éry: délka, šum od–do, tón těla (Hz)
+  // rána podle éry: délka, šum od–do, tón těla (Hz), hlasitost vlastního kulometu (změřená tak, aby nezanikla pod motorem a hudbou)
+  const GUNS = { 1: [0.08, 2200, 420, 120, 0.36], 2: [0.07, 2700, 520, 150, 0.34], 3: [0.055, 3500, 700, 95, 0.26] };
   let shotT = 0;
   const cough = { until: 0, next: 0 }; // vynechávání motoru těsně nad pádovou rychlostí
   const MASTER = 0.75;
@@ -228,8 +229,8 @@
     // own: vlastní kulomet má i tělo rány; cizí palba se zahušťuje jen do určité míry, aby ji nepřehlušila
     shot(vol, era, own) {
       if (!ctx) return;
-      const [dur, f0, f1, body] = GUNS[era] || GUNS[1];
-      if (own) { noise(dur, f0, f1, 0.16); tone(body, dur * 0.9, 0.07, 'triangle', body * 0.55); return; }
+      const [dur, f0, f1, body, loud] = GUNS[era] || GUNS[1];
+      if (own) { noise(dur, f0, f1, loud); tone(body, dur * 0.9, loud * 0.5, 'triangle', body * 0.55); return; }
       if (ctx.currentTime < shotT) return;
       shotT = ctx.currentTime + 0.045;
       noise(dur, f0 * 0.9, f1, 0.14 * vol);

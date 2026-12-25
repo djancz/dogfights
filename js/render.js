@@ -2275,6 +2275,7 @@
     drawTurrets(g);
     drawBases(g);
     drawTargets(g);
+    if (themeName === 'fog') drawFog();
     drawPickups(g);
 
     // stíny letadel na zemi
@@ -2376,6 +2377,27 @@
     ctx.restore();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
+
+  // Mlha při zemi: řídne do výšky a převalují se v ní chuchvalce. Kreslí se před krajinou, ale za letouny, aby v ní šlo bojovat.
+  const FOG_TOP = 470;
+  function drawFog() {
+    const z = cam.zoom, top = sy(-FOG_TOP), ground = sy(10);
+    if (top > VH) return;
+    const gr = ctx.createLinearGradient(0, top, 0, ground);
+    gr.addColorStop(0, 'rgba(214,220,221,0)'); gr.addColorStop(0.55, 'rgba(210,217,218,0.36)'); gr.addColorStop(1, 'rgba(206,213,214,0.72)');
+    ctx.fillStyle = gr; ctx.fillRect(0, top, VW, VH - top);
+    const puff = tintedPuff(214);
+    for (const [k, LP, wide, high, alt, alpha, drift] of [[0.75, 1700, 900, 190, 210, 0.46, 9], [1, 1300, 760, 150, 90, 0.54, 16]]) {
+      ctx.globalAlpha = alpha;
+      tiled(k, LP, (ox) => {
+        for (let i = 0; i < 3; i++) {
+          const x = ox + (i + 0.5) * LP / 3 + Math.sin(time * 0.05 * k + i * 2.1) * 60 + (time * drift) % (LP / 3), y = sy(-alt - 46 * hash(i * 3.7 + LP) + Math.sin(time * 0.21 + i * 1.7) * 9);
+          ctx.drawImage(puff, VW / 2 + (x - wide / 2) * z, y - high / 2 * z, wide * z, high * z);
+        }
+      });
+    }
+    ctx.globalAlpha = 1;
+  }
 
   // noc, bouře, mlha a zataženo: letoun na pozadí splývá
   const murky = () => !!(theme.night || theme.dark || themeName === 'fog');
