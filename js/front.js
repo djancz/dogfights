@@ -96,7 +96,8 @@
   G.endFront = function (share) {
     const win = share > 0.5;
     if (win) for (const sl of this.slots) sl.score += Math.round(2000 * share / this.slots.length);
-    this.over = { win, front: Math.max(1, Math.round(share * 100)) }; this.overT = 0;
+    const p = Math.round(share * 100);
+    this.over = { win, front: win ? Math.max(51, p) : clamp(p, 1, 49) }; this.overT = 0; // těsný výsledek se nesmí zaokrouhlit na 50 %
   };
 
   G.troops = function (i) { const ours = this.slots[0].side; return this.targets.filter((t) => !t.dead && this.isVehicle(t) && (t.side === ours) === !i); };

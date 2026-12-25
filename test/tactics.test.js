@@ -45,6 +45,23 @@ test('the plane waiting above defends itself when it is shot at', () => {
   assert.ok(!cover.ai.pair && cover.ai.engaged, 'the attacked plane still waits');
 });
 
+test('without the bomber the bases of mission 6 are weaker against the player', () => {
+  const DF = loadGame(), g = new DF.Game({ mode: 'bots', era: 1, level: 5, diff: 'normal', seed: 3, players: [{ type: 'camel' }] }), b = g.bases[0];
+  const hit = () => { const hp = b.hp; g.damageBase(b, 10, g.humanPlane(0).id); return hp - b.hp; }, before = hit();
+  g.killPlane(g.planes.find((p) => p.escort), 0, false); g.step(DT, [{}]);
+  assert.deepEqual([before, hit()], [10, 16]);
+});
+
+test('an older page of the host still ends mission 6 with the last fighter', () => {
+  const DF = loadGame(), strike = (cfg) => !!new DF.Game(Object.assign({ mode: 'bots', era: 1, level: 5, diff: 'normal', seed: 3, players: [{ type: 'camel' }, { type: 'camel' }], online: true }, cfg)).levelDef.strike;
+  assert.deepEqual([strike({}), strike({ remote: true, gen: 2 }), strike({ remote: true })], [true, true, false]);
+});
+
+test('two players meet one more fighter in the first wave of every mission but the first', () => {
+  const DF = loadGame(), foes = (level, two) => new DF.Game({ mode: 'bots', era: 2, level, diff: 'normal', seed: 3, players: two ? [{ type: 'spit' }, { type: 'spit' }] : [{ type: 'spit' }] }).foesLeft();
+  DF.LEVELS.forEach((lv, i) => assert.equal(foes(i, true) - foes(i, false), lv.scout ? 0 : 1, `mission ${i + 1}`));
+});
+
 test('mission 6 ends with the bases, whoever destroys them, and rewards a bomber that made it', () => {
   for (const era of [1, 2, 3]) for (const alive of [true, false]) {
     const DF = loadGame(), g = new DF.Game({ mode: 'bots', era, level: 5, diff: 'normal', seed: 3, players: [{ type: PLANE[era] }] }), at = `era ${era}, bomber ${alive ? 'alive' : 'lost'}`;

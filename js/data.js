@@ -212,6 +212,8 @@
   // parts = úkoly pro briefing [druh, počet], tier = náročnost 1–3
   // gen = verze obsahu: starší stránka u protihráče zná jen původní úkoly, proto se pro ni skládá mise bez nových
   DF.GEN = 2;
+  // Mise podle verze stránky hostitele: ve starší končila šestá mise až sestřelením všech stíhačů
+  DF.levelFor = (i, gen) => (gen < 2 && i === 5 ? Object.assign({}, DF.LEVELS[i], { strike: false }) : DF.LEVELS[i]);
   const NEW_THEMES = ['sand', 'aurora'], NEW_ORDERS = ['column', 'rescue'], ALONE = ['photos', 'escort', 'column', 'rescue']; // ALONE: úkoly, ke kterým se nepřidává druhý ani nálet
   DF.orders = (seed, era, gen = DF.GEN) => {
     const r = DF.rng(seed * 31 + era * 7 + 5), pick = (a) => a[Math.floor(r() * a.length)], int = (a, b) => a + Math.floor(r() * (b - a + 1));

@@ -80,7 +80,9 @@ test('patrols capture airmen at the announced time, a destroyed patrol nobody', 
     g.damageTarget(last, 1e3, 0); assert.equal(g.patrolEta(men[2]), null);
     wait(DF, g, eta[0] - 1.5); assert.ok(!men[0].dead);
     wait(DF, g, 3); assert.ok(men[0].gone && !men[1].dead && g.goals[0].st === 'lost', `era ${era}`);
+    const news = [], event = g.event; g.event = function (k, x, y, n, extra) { if (k === 'captured') news.push([extra.left, extra.ok]); return event.call(this, k, x, y, n, extra); };
     wait(DF, g, 90); assert.ok(men[1].gone && !men[2].dead && !g.over, `era ${era}: the third one had no patrol`);
+    assert.deepEqual(news, [[1, 0]], `era ${era}: the second capture is not announced`);
     const b = start(era, 14); quiet(b.g); wait(b.DF, b.g, 125);
     assert.deepEqual([b.g.over.win, b.g.over.why], [false, 'rescue'], `era ${era}`);
   }
@@ -91,5 +93,18 @@ test('all four aces of the era come in the last mission', () => {
     const { DF, g, me } = start(era, 15), seen = new Set();
     for (let i = 0; i < 260 / DT && !g.over; i++) { me.inv = 9; for (const p of g.planes) if (p.ace) { seen.add(p.ace); if (g.t % 20 < DT) g.damage(p, 1e3, me.id); } Object.assign(me, { x: 3000, y: -900, a: 0 }); g.step(DT, [{}]); g.events.length = 0; }
     assert.deepEqual([...seen].sort(), DF.eraAces(era).sort(), `era ${era}`);
+  }
+});
+
+test('the city arrow points at a standing district, for an online guest too', () => {
+  const cfg = { era: 1, level: 13, players: [{ type: 'camel' }, { type: 'camel' }], online: true };
+  for (const order of [[0, 1, 2, 4], [2, 1, 3, 0], [4, 3, 2, 1]]) {
+    const { g } = start(1, 13, cfg), guest = start(1, 13, Object.assign({ remote: true, gen: 2 }, cfg)).g;
+    for (const i of order) {
+      g.damageBase(g.blocks()[i], 1e3, 0); g.step(DT, [{}, {}]);
+      assert.ok(guest.applySnapshot(JSON.parse(JSON.stringify(g.snapshot()))));
+      assert.ok(!g.over && !g.home.dead && !guest.home.dead, `${order}: ruins after ${i}`);
+    }
+    assert.equal(guest.home.id, g.home.id);
   }
 });

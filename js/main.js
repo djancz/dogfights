@@ -274,7 +274,7 @@
     const two = S.mode !== 'bots', coop = coopOn();
     ui(`<h2>${t('era.title')}</h2>
       ${two ? `<div class="row seg">${[0, 1].map((c) => `<button class="${coop === !!c ? 'primary' : ''}" data-act="setCoop" data-c="${c}">${t(c ? 'era.coop' : 'era.duel')}</button>`).join('')}</div>` : ''}
-      <p class="sub">${t('era.sub.' + S.mode + (coop ? '.coop' : ''))}</p>
+      <p class="sub">${t('era.sub.' + S.mode + (coop ? '.coop' : ''), { n: DF.LEVELS.length })}</p>
       <div class="row">
         ${[['1914 – 1918', 'camel'], ['1939 – 1945', 'spit'], ['1990 – ' + (DF.lang === 'cs' ? 'dnes' : 'today'), 'f16']].map(([years, type], i) => `<div class="card era-card" data-act="era" data-era="${i + 1}"${i + 1 === S.era ? ' data-main' : ''}><h3>${years}</h3><canvas data-plane="${type}" data-paint="std"></canvas><b>${t(`era.${i + 1}.kind`)}</b>${t(`era.${i + 1}.desc`)}${S.mode === 'bots' ? `<p>${t('lv.done', { n: Pr.done(i + 1), total: DF.LEVELS.length })}</p>` : ''}</div>`).join('')}
       </div>
@@ -390,7 +390,7 @@
     const aces = lv.waves.flat().filter(([role]) => role === 'ace').map((q, i) => DF.eraAces(S.era)[lv.ace + i]);
     for (const id of aces) extra.push(t('brief.ace', { name: t('foe.' + id), trait: t('trait.' + DF.ACES[id].trait) }));
     if (coop) extra.push(t('brief.coop') + (lv.scout ? '' : ' ' + t('brief.coopMore'))); else if (lv.wing) extra.push(t('brief.wing'));
-    if (coop && lv.recon) extra.push(t('brief.coopPhotos'));
+    if (coop && lv.recon) extra.push(t(lv.rescue ? 'brief.coopAirmen' : 'brief.coopPhotos'));
     if (lv.spare) extra.push(t('brief.planes', { n: DF.DIFF[diff || S.diff].lives + lv.spare + (coop ? DF.COOP_LIVES : 0) }));
     return extra;
   }
@@ -565,7 +565,7 @@
   // strana druhého hráče: spoluhráč letí za tu mou, soupeř za opačnou
   const mateSide = () => (S.coop ? PLANES[S.types[0]].side : 1 - PLANES[S.types[0]].side);
   const missionCfg = (survival) => Object.assign({ mode: 'bots', era: S.era, diff: S.diff, players: coopOn() ? [player(0), player(1)] : [player(0)] },
-    survival ? { survival: true, ...randScene(), seed: randSeed() } : S.front ? { front: true, ...randScene(), seed: randSeed() } : S.orders ? { orders: S.orders, seed: S.orders, gen: DF.GEN } : { level: S.level });
+    survival ? { survival: true, ...randScene(), seed: randSeed() } : S.front ? { front: true, ...randScene(), seed: randSeed() } : S.orders ? { orders: S.orders, seed: S.orders, gen: DF.GEN } : { level: S.level, gen: DF.GEN });
   const player = (slot) => ({ type: S.types[slot], paint: S.paints[slot] });
   // náhodné počasí a krajina; stránka protihráče ve starší verzi zná jen původní
   function randScene() {
@@ -659,7 +659,7 @@
       if (c.survival) return Object.assign(base, { mode: 'bots', survival: true, diff: c.diff });
       if (c.front) return Object.assign(base, { mode: 'bots', front: true, diff: c.diff });
       if (okOrders(c.orders)) return Object.assign(base, { mode: 'bots', orders: c.orders, gen: okGen(c.gen), diff: c.diff });
-      return okLevel(c.level) ? Object.assign(base, { mode: 'bots', level: c.level, diff: c.diff }) : null;
+      return okLevel(c.level) ? Object.assign(base, { mode: 'bots', level: c.level, gen: okGen(c.gen), diff: c.diff }) : null;
     }
     return !same && [3, 5, 10].includes(c.target) ? Object.assign(base, { mode: 'versus', target: c.target, wings: [1, 2].includes(c.wings) ? c.wings : 0 }) : null;
   }
@@ -794,8 +794,9 @@
   window.addEventListener('popstate', () => {
     guarded = false;
     if (S.state === 'play') { if (S.game && !S.game.over) { S.state = 'pause'; S.pending = {}; pauseMenu(); } guardBack(); return; }
-    const b = ['resume', 'back', 'levels', 'leaveOnline', 'mainMenu', 'quit'].map((a) => $ui.querySelector(`[data-act="${a}"]`)).find(Boolean);
-    if (b) { b.click(); if (S.state === 'play') guardBack(); }
+    const b = ['resume', 'back', 'leaveOnline', 'levels', 'mainMenu', 'quit'].map((a) => $ui.querySelector(`[data-act="${a}"]`)).find(Boolean);
+    if (!b) { window.history.back(); return; } // hlavní nabídka: není kam se vrátit, tohle Zpět má opustit stránku
+    b.click(); if (S.state === 'play') guardBack();
   });
   // Ctrl (puma) spolu s W (otáčení) zavírá kartu a stránka to nesmí zakázat: aspoň se zeptat
   window.addEventListener('beforeunload', (e) => { if (S.state === 'play' && DF.Input.ctrlHeld()) { e.preventDefault(); e.returnValue = ''; } });
@@ -1143,6 +1144,8 @@
   }
   // čím mise skončila
   const winText = (g) => { const lv = g.levelDef; return lv.rescue ? 'over.rescue' : lv.recon ? 'over.recon' : lv.column ? 'over.column' : lv.city ? 'over.city' : 'over.targets'; };
+  // nesplněný vedlejší cíl ve výsledku; hláška za letu u některých ještě radí, co dál, proto mají vlastní text
+  const lostLine = (k) => `<p class="sub">${t((['escort', 'column', 'city'].includes(k) ? 'over.goal.' : 'goal.lost.') + k, { target: DF.targetName('airship', S.era) })}</p>`;
   const lossText = (g) => (g.over.why ? 'over.why.' + g.over.why : 'over.noPlanes');
   const easierBtn = (diff) => (S.mode === 'online' || diff === 'easy' ? '' : `<button data-act="easier">${t('over.easier', { diff: t('diff.' + DF.DIFFS[DF.DIFFS.indexOf(diff) - 1]) })}</button>`);
   const teamScore = (g) => g.slots.reduce((n, sl) => n + (sl.score || 0), 0);
@@ -1205,7 +1208,7 @@
         const win = !!g.over.win;
         head = `<div class="big ${win ? 'win' : 'lose'}">${t(win ? 'over.done' : 'over.lost')}</div>`;
         sub = `<p class="sub">${win ? DF.ordersName(g.cfg.orders) : t(lossText(g))}</p>`;
-        if (win) sub += (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + (g.over.lost || []).map((k) => `<p class="sub">${t('goal.lost.' + k, { target: DF.targetName('airship', S.era) })}</p>`).join('');
+        if (win) sub += (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + (g.over.lost || []).map(lostLine).join('');
         body = scoreLine(res.prev);
         if (!win) body += lossTip();
         if (res.point) body += `<p class="promo">${t('ord.point')}</p>`;
@@ -1216,8 +1219,7 @@
         if (g.over.win) {
           const lost = g.over.lost || [];
           // vedlejší cíle: získaný bonus a co se nepovedlo
-          const vars = { target: DF.targetName('airship', S.era) };
-          const bonusLine = (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + lost.map((k) => `<p class="sub">${t('goal.lost.' + k, vars)}</p>`).join('');
+          const bonusLine = (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + lost.map(lostLine).join('');
           const all = last && Pr.done(S.era) >= DF.LEVELS.length; // host online hry mohl letět rovnou poslední misi
           if (all) S.party = 14; // ohňostroj
           head = `<div class="big win">${t(last ? 'over.victory' : 'over.done')}</div>`;

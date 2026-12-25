@@ -11,6 +11,7 @@
   const SEEKER_GIMBAL = 1.25; // rad – větší úhel mimo osu = ztráta cíle
   const FLARE_CHANCE = 0.4;
   const SAM_RANGE = 2300;
+  const ALONE = 1.6; // násobek škod na základnách, když náš bombardér padl
   const BOMB_REGEN = 14, MISSILE_REGEN = 12, FLARE_REGEN = 7;
   const ACE_CD = [0, 7, 9, 16, 7]; // cooldown manévrů es 1–4 (s)
   const LIFE_EVERY = 5000; // život navíc každých n bodů
@@ -151,7 +152,7 @@
       this.taken = []; // zabraná místa na zemi [střed, půl šířky]
       this.rand = DF.rng((cfg.seed || 1234) + (cfg.level || 0) * 77);
       this.assist = true;
-      this.levelDef = cfg.mode === 'bots' ? (cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : cfg.front ? DF.FRONT : cfg.orders ? DF.orders(cfg.orders, cfg.era, cfg.remote ? cfg.gen || 1 : DF.GEN) : DF.LEVELS[cfg.level]) : null;
+      this.levelDef = cfg.mode === 'bots' ? (cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : cfg.front ? DF.FRONT : cfg.orders ? DF.orders(cfg.orders, cfg.era, cfg.remote ? cfg.gen || 1 : DF.GEN) : DF.levelFor(cfg.level, cfg.remote ? cfg.gen || 1 : DF.GEN)) : null;
       this.themeName = (this.levelDef && this.levelDef.theme) || cfg.theme || 'day';
       this.survival = cfg.survival ? { wave: 1 } : null;
       this.training = cfg.training ? new DF.Training(this) : null;
@@ -264,8 +265,8 @@
     // proti dvěma hráčům letí o stíhačku víc: v misi v první vlně, v Přežití v každé (průzkumník z první mise zůstává sám)
     coopWave(list, i) {
       if (!this.coop || this.levelDef.scout || (i && !this.survival)) return list;
-      let more = 1;
-      return list.map(([role, n, skill]) => (role === 'bomber' || role === 'ace' || !more-- ? [role, n, skill] : [role, n + 1, skill]));
+      const k = list.findIndex(([role]) => role !== 'bomber' && role !== 'ace');
+      return k < 0 ? list.concat([['light', 1, 0.5]]) : list.map(([role, n, skill], j) => [role, j === k ? n + 1 : n, skill]);
     }
 
     // vlna přiletí celá z jedné strany (dir) z místa mimo obraz; bombardér startuje dál a letí k naší základně
@@ -825,8 +826,8 @@
       this.stepTargets(dt);
       for (const b of this.bases) if (b.hitT > 0) b.hitT -= dt;
       this.collidePlanes(dt);
+      if (this.levelDef && this.levelDef.city) { this.cityHome(); this.stepLeavers(); }
       this.stepGoals(dt);
-      if (this.levelDef && this.levelDef.city) this.stepLeavers();
       if (this.cfg.front && !this.over) this.stepFront(dt);
       if (this.survival && !this.over) this.survivalClears(); // ještě před prohrou: bonus může přinést letoun navíc
       this.stepSlots(dt);
@@ -1241,6 +1242,8 @@
 
     damageBase(b, amt, owner) {
       if (b.dead || b.fixed || this.truce) return;
+      // bez doprovázeného bombardéru zbývá celá práce na hráče: jeho zásahy pak základně ublíží víc
+      if (!b.home && this.goals.some((q) => q.k === 'escort' && q.st === 'lost')) amt *= ALONE;
       b.hp -= amt;
       b.hitT = 0.25;
       if (b.hp <= 0) {
@@ -1730,7 +1733,7 @@
           this[k] = (s[k] || []).map((a, i) => unpack(MISSION[k], a, (k === 'goals' ? prev[i] : prev.find((o) => o.id === a[0])) || {}));
         }
         for (const q of this.goals) if (q.eta < 0) q.eta = null;
-        this.home = this.bases.find((b) => b.home) || null;
+        if (this.levelDef.city) this.cityHome(); else this.home = this.bases.find((b) => b.home) || null;
         if (this.cfg.front) this.syncFront();
         this.left = n(s.left);
         // celý seznam, ne jen událost: snapshot, ve kterém eso padlo, se mohl ztratit

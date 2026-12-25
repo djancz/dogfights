@@ -111,7 +111,7 @@
     if (t.prey != null) { // hlídka je u letce a dál už nic nedělá
       const a = this.targets.find((q) => q.id === t.prey);
       t.prey = 0;
-      if (a && !a.dead) { a.dead = a.gone = true; this.event('captured', a.x, a.y, 1, { left: this.airmen().filter((q) => !q.dead).length }); this.setGoal('rescue', false, a.x, a.y); }
+      if (a && !a.dead) { a.dead = a.gone = true; this.event('captured', a.x, a.y, 1, { left: this.airmen().filter((q) => !q.dead).length, ok: this.goals.some((q) => q.k === 'rescue' && q.st === 'open') ? 1 : 0 }); this.setGoal('rescue', false, a.x, a.y); } // ok: první zajatý, toho ohlásí ztracený bonus
     } else if (this.home && !this.home.dead && this.home.side !== t.side) { // kolona ostřeluje letiště
       t.cd -= dt;
       if (t.cd > 0) return;
@@ -160,7 +160,11 @@
   G.stepCityGoal = function (goal) {
     const up = this.blocks().filter((b) => !b.dead);
     if (up.length < CITY_KEEP) { const b = this.blocks().find((q) => q.dead); this.setGoal('city', false, b.x, b.y - 40); }
-    if (this.home.dead && up.length) this.home = up[Math.floor(up.length / 2)];
+  };
+  // „domov“ ve městě = prostřední stojící čtvrť: ukazuje na ni šipka a měří se k ní odpočet náletu; host online hry ji určí stejně
+  G.cityHome = function () {
+    const up = this.blocks().filter((b) => !b.dead);
+    if (up.length && !up.includes(this.home)) this.home = up[Math.floor(up.length / 2)];
   };
 
   // Čím je mise prohraná, i když hráč ještě má letouny: 'home' | 'city' | 'rescue' | null

@@ -84,3 +84,8 @@ test('progress saved by another tab is never overwritten by unsaved older progre
   assert.equal(b.medals(1, 1), 7);
   assert.equal(b.medals(1, 0), 2);
 });
+
+test('a strike flown with bombs only counts as an accurate one, a dogfight without a shot does not', () => {
+  const DF = loadGame(), acc = (level) => DF.Progress.judge({ era: 1, slots: [{ shots: 0 }], cfg: { level }, levelDef: DF.LEVELS[level], over: { t: 1 } }).find((q) => q.k === 'acc').ok;
+  assert.deepEqual([5, 12, 14, 1].map(acc), [true, true, true, false]);
+});

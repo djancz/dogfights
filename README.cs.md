@@ -61,7 +61,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing
   a výsledek napoví, která těsně unikla.
 - **Nepřátelská esa:** každá éra má čtyři pojmenovaná esa s vlastním zbarvením a stylem boje – jedno útočí čelně, druhé uhýbá manévry, třetí je odolné,
-  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7, 10, 12 a 16 a v každé páté vlně Přežití.
+  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7, 10, 12 a 16, v každé páté vlně Přežití, v některých zvláštních rozkazech a později i v Bitvě o frontu.
 - **Deník pilota:** (hlavní menu) součty a rekordy vašich letů a galerie sestřelených nepřátelských es.
 - **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku, za dosažení 5., 10. a 15. vlny v Přežití, za první vítězství na frontě v každé éře a za každý den se splněným rozkazem dne. Body zvyšují hodnost
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).

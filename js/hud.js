@@ -359,8 +359,8 @@
     }
     for (const q of g.targets || []) {
       if (q.dead || !g.needed(q)) { if (!q.dead && g.cfg.front && q.side !== mine) groundMark(v, q.x, q.y - q.h - 26, y0, y1); continue; }
-      const men = q.kind === 'airman', col = 'rgba(245,210,90,0.95)';
-      if (men) addArrow(q.x, q.y - 100, 0, 'target', g.patrolEta(q) < 20 ? 'rgba(255,120,80,0.95)' : col, L('hud.airman').toUpperCase() + patrolIn(g, q), '#f5d25a');
+      const men = q.kind === 'airman', eta = men ? g.patrolEta(q) : null, col = 'rgba(245,210,90,0.95)';
+      if (men) addArrow(q.x, q.y - 100, 0, 'target', eta != null && eta < 20 ? 'rgba(255,120,80,0.95)' : col, L('hud.airman').toUpperCase() + patrolIn(g, q), '#f5d25a');
       else goalArrow(q.x, q.kind === 'photo' ? q.y - 130 : q.dir ? q.y - 30 : q.y, DF.targetName(q.kind, g.era));
       if (q.dir) groundMark(v, q.x, q.y - q.h - 34, y0, y1);
     }

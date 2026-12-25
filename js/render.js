@@ -1500,6 +1500,7 @@
         case 'wingIn': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingIn'), '#9fd6a4'); break;
         case 'photo': fx.flash(e.x, e.y - 30, calm ? 60 : 150); addLight(e.x, e.y - 40, 260, 0.25); A.shutter(Math.max(0.3, v)); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.photo', { n: e.left }) : DF.t('msg.photoLast'), '#f5e6a8', 'photo'); break;
         case 'rescue': fx.ring(e.x, e.y - 60, 90); A.pickup(); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.rescue', { n: e.left }) : DF.t('msg.rescueLast'), '#b8e08a', 'photo'); break;
+        case 'captured': if (!e.ok && DF.Hud) DF.Hud.banner(DF.t(e.left ? 'msg.captured' : 'msg.capturedLast', { n: e.left }), '#ff8a6a', 'photo'); break;
         case 'engine': if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.engine', { n: e.left }) : DF.t('msg.engineLast'), e.left ? '#ffc65a' : '#b8e08a', 'engine'); if (!e.left) A.goal(true); break;
         case 'raid': if (DF.Hud) DF.Hud.banner(DF.t(e.ok ? 'fr.raidUs' : 'fr.raidFoe'), e.ok ? '#9fd6a4' : '#ffb27a', 'raid'); if (!e.ok) A.wave(); break;
         case 'depot': if (DF.Hud) DF.Hud.banner(DF.t((e.up ? !e.ok : e.ok) ? 'fr.depotFoe' + (e.up ? 'Up' : '') : 'fr.depotUs' + (e.up ? 'Up' : '')), e.ok ? '#b8e08a' : '#ff8a6a', 'depot'); if (!e.up) A.goal(!!e.ok); break;

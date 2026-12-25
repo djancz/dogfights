@@ -32,6 +32,9 @@ test('the battle ends at a headquarters, by the clock, or without planes', () =>
   assert.deepEqual([end((g) => { g.line.x = 8650; }).win, end((g) => { g.line.x = 3050; }).win], [true, false]);
   const held = end((g, DF) => { g.t = DF.FRONT.time - 1; g.line.x += 300; }), lost = end((g, DF) => { g.t = DF.FRONT.time - 1; g.line.x -= 300; });
   assert.ok(held.win && held.front > 50 && held.front < 70, JSON.stringify(held)); assert.ok(!lost.win && lost.front < 50 && lost.front > 30, JSON.stringify(lost));
+  // těsný výsledek: procenta nesmí odporovat tomu, kdo vyhrál
+  const close = (d) => { const { DF, g } = battle(1); g.endFront(0.5 + d); return [g.over.win, g.over.front, DF.Progress.setFront(1, 'normal', g.over.front, 0).first]; };
+  assert.deepEqual([close(0.003), close(0), close(-0.003)], [[true, 51, true], [false, 49, false], [false, 49, false]]);
   const { DF, g } = battle(1); g.slots[0].lives = 1;
   for (let i = 0; i < 10 / DT && !g.over; i++) { const p = g.humanPlane(0); if (p) { p.inv = 0; p.y = DF.terrain(p.x) + 30; } g.step(DT, [{}]); }
   assert.ok(g.over && !g.over.win && !g.over.front, JSON.stringify(g.over));

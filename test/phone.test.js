@@ -43,7 +43,7 @@ test('automatic fire is switched in the controls and remembered', () => {
 
 test('the Back button pauses the flight and walks back through the menus', () => {
   const { game, S } = phone('bots&level=0'), w = game.window; let guards = 0;
-  w.history = { pushState: () => { guards++; } };
+  let left = 0; w.history = { pushState: () => { guards++; }, back: () => { left++; } };
   const back = () => { w.dispatch('popstate'); game.run(2); };
   back(); assert.equal(S.state, 'pause'); assert.equal(guards, 1);
   back(); assert.equal(S.state, 'play'); assert.equal(guards, 2, 'the next Back would leave the page');
@@ -52,7 +52,7 @@ test('the Back button pauses the flight and walks back through the menus', () =>
   click('[data-mode="bots"]'); click('[data-era="1"]'); click('[data-act="plane"]'); assert.ok(game.ui.querySelector('[data-level="0"]'));
   back(); assert.ok(game.ui.querySelector('[data-act="plane"]')); back(); assert.ok(game.ui.querySelector('[data-era="1"]'));
   back(); assert.ok(game.ui.querySelector('[data-mode="bots"]'));
-  const before = guards; back(); assert.equal(guards, before, 'the main menu does not let the player leave');
+  const before = guards; assert.equal(left, 0); back(); assert.deepEqual([guards, left], [before, 1], 'the main menu does not let the player leave');
 });
 
 test('the game can be installed on a phone', () => {

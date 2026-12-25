@@ -61,7 +61,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
 - **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits
   and the result tells you which one you only just missed.
 - **Enemy aces:** every era has four named aces with their own paint and fighting style – one attacks head-on, another dodges with manoeuvres, one is tough
-  but clumsy and one hides in the clouds when damaged. They appear in missions 7, 10, 12 and 16 and in every fifth wave of Survival.
+  but clumsy and one hides in the clouds when damaged. They appear in missions 7, 10, 12 and 16, in every fifth wave of Survival, in some special orders and later in the Battle for the Front.
 - **Pilot's logbook:** (main menu) your totals and records and the gallery of enemy aces you have shot down.
 - **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook, for reaching waves 5, 10 and 15 in Survival, for the first win at the front in each era and for each day you carry out the orders of the day. Points raise your rank
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
