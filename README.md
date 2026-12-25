@@ -53,7 +53,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
   When you keep missing, a ring shows where to aim. A new player finds it as the first button of the main menu, later it is in the mission select.
 - **Continue:** the first button of the main menu takes you straight to your next mission with the plane you flew last.
 - **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the mission select; the best wave and score are saved.
-- **Battle for the Front:** two flights and two armies fight over a front line, solo or as co-op. Vehicles drive to the front from both sides and whoever has more of them there pushes it forward. Without your help our army slowly loses.
+- **Battle for the Front:** two flights and two armies fight over a front line, solo or as co-op. Vehicles drive to the front from both sides and whoever is stronger there pushes it forward (a tank counts as two trucks). Without your help our army slowly loses.
   Bomb and strafe the enemy ones, stop the bombers heading for the front and destroy the enemy depot, which cuts off their reinforcements for 45 seconds.
   You win at the enemy headquarters, or with more than half of the territory after five minutes. The first win in each era earns a point towards your rank.
 - **Special orders:** missions put together at random from targets, enemy waves, weather and terrain. The orders of the day are the same for everyone and earn a point

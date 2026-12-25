@@ -57,6 +57,18 @@ test('bombers fly over the city twice and leave, only a city in ruins loses the 
   }
 });
 
+test('the city is saved only after the last bombs have landed', () => {
+  for (const [level, standing, result] of [[13, 1, 'lost'], [13, 3, 'bonus'], [13, 5, 'won']]) {
+    const { DF, g, me } = start(2, level); quiet(g); g.turrets = [];
+    g.blocks().slice(standing).forEach((b) => g.damageBase(b, 1e3, 0)); const b = g.blocks()[0]; b.hp = 5;
+    g.bombs = [{ x: b.x, y: b.y - 420, vx: 0, vy: 60, side: 1 - me.side, owner: 0 }];
+    g.step(DT, [{}]); assert.ok(!g.over && g.foesLeft() === 0, `${standing} districts: over with a bomb in the air`);
+    wait(DF, g, 4, 8000); assert.ok(b.dead, 'the bomb missed');
+    assert.equal(g.over && g.over.win, result !== 'lost', `${standing} districts`);
+    if (result !== 'lost') assert.equal(g.over.bonus, result === 'won' ? 1000 : 0, `${standing} districts`);
+  }
+});
+
 test('airmen are picked up from low altitude and the mission ends at home', () => {
   for (const era of ERAS) {
     const { DF, g } = start(era, 14), men = g.airmen(); quiet(g); g.turrets = [];

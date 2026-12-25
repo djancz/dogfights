@@ -21,7 +21,9 @@
   const RANKS = [0, 5, 12, 22, 35, 52, 75, 100]; // body potřebné k hodnosti
 
   const done = (era) => DF.clamp(Math.floor(+get('df_prog_' + era)) || 0, 0, DF.LEVELS.length);
-  const medals = (era, lv) => (+get('df_medals_' + era)[lv] || 0) & 7;
+  // Medaile misí od třinácté mají vlastní klíč: stránka starší verze v jiné kartě při ukládání zahodí všechno za dvanáctou.
+  const OLD = 12;
+  const medals = (era, lv) => (lv < OLD ? +get('df_medals_' + era)[lv] || 0 : +get('df_medals2_' + era)[lv - OLD] || 0) & 7;
   const survKey = (era, diff, coop) => 'df_surv_' + era + sfx(diff) + (coop ? '_duo' : ''); // ve dvou má Přežití vlastní rekord
   // Bitva o frontu: největší dobytý podíl území (v %) a nejlepší skóre
   const frontKey = (era, diff, coop) => 'df_front_' + era + sfx(diff) + (coop ? '_duo' : '');
@@ -110,7 +112,7 @@
     award(era, lv, mask) {
       const old = medals(era, lv);
       const all = DF.LEVELS.map((l, i) => medals(era, i) | (i === lv ? mask : 0));
-      set('df_medals_' + era, all.join(''));
+      if (lv < OLD) set('df_medals_' + era, all.slice(0, OLD).join('')); else set('df_medals2_' + era, all.slice(OLD).join(''));
       return mask & ~old;
     },
     // { i: hodnost, pts, next: body do další (0 = nejvyšší), k: podíl cesty k další }

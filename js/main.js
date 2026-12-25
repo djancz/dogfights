@@ -326,7 +326,7 @@
     S.orders = 0;
     const lv = DF.LEVELS[S.level];
     setBackgroundLater(S.era, lv.theme, { seed: DF.missionSeed(S), lv });
-    const two = S.mode === 'local' && S.coop, tip = DF.levelTip(S.level, DF.Touch.on && !two ? 'Touch' : CTRL[DF.Input.ctrl], S.era, two);
+    const tip = levelTip();
     const coop = coopOn(), best = coop ? 0 : Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
     const extra = briefExtra(lv, coop);
     ui(`<div class="brief">
@@ -400,11 +400,11 @@
   function roomBrief(m) {
     if (!m) return '';
     if (!S.coop) return `<p class="sub"><b>${t('tgt.btn', { n: m.target })}${m.wings ? ' · ' + t('tgt.w' + m.wings) : ''}</b></p>`;
-    const lv = m.survival || m.front ? null : m.orders ? DF.orders(m.orders, S.era, m.gen) : DF.LEVELS[m.level], extra = lv ? briefExtra(lv, true, m.diff) : [];
+    const lv = m.survival || m.front ? null : m.orders ? DF.orders(m.orders, S.era, m.gen) : DF.levelFor(m.level, m.gen), extra = lv ? briefExtra(lv, true, m.diff) : [];
     return `<div class="brief">
         <div class="brief-lv">${lv && !m.orders ? t('brief.mission', { n: m.level + 1, total: DF.LEVELS.length, era: DF.eraName(S.era) }) : DF.eraName(S.era)} · ${t('diff.' + m.diff)}</div>
         <h2 class="brief-name">${m.survival ? t('sv.name') : m.front ? t('fr.name') : m.orders ? DF.ordersName(m.orders) : DF.levelName(m.level)}</h2>
-        ${m.survival ? `<p class="brief-text">${t('sv.desc')}</p>` : m.front ? frontText() : m.orders ? orderTasks(lv, true) : `<p class="brief-text">${DF.levelBrief(m.level, S.era)}</p>`}
+        ${m.survival ? `<p class="brief-text">${t('sv.desc')}</p>` : m.front ? frontText() : m.orders ? orderTasks(lv, true) : `<p class="brief-text">${DF.levelBrief(m.level, S.era, m.gen)}</p>`}
         ${extra.length ? `<p class="brief-tip brief-extra">${extra.join('<br>')}</p>` : ''}
       </div>`;
   }
@@ -678,7 +678,7 @@
     if (d.survival) return { diff: d.diff, survival: true };
     if (d.front) return { diff: d.diff, front: true };
     if (okOrders(d.orders)) return { diff: d.diff, orders: d.orders, gen: okGen(d.gen) };
-    return okLevel(d.level) ? { diff: d.diff, level: d.level } : null;
+    return okLevel(d.level) ? { diff: d.diff, level: d.level, gen: okGen(d.gen) } : null;
   }
   const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) + (S.wings ? ' · ' + t('tgt.w' + S.wings) : '') : `${S.surv ? t('sv.name') : S.front ? t('fr.name') : S.orders ? DF.ordersName(S.orders) : `${S.level + 1}. ${DF.levelName(S.level)}`} · ${t('diff.' + S.diff)}`);
 
@@ -943,11 +943,11 @@
   // Automatická střelba na telefonu: pálí, když střely dolétnou k letícímu nepříteli nebo cíli, na který příď právě míří.
   function autoFire(g, p) {
     if (p.st !== 'fly' || p.ammo < 2) return false;
-    const aimed = (x, y, r) => { const ex = DF.dx(p.x, x), ey = y - p.y, d = Math.hypot(ex, ey); return d > 30 && Math.abs(DF.wrapAngle(Math.atan2(ey, ex) - p.a)) < Math.atan2(r, d) + 0.025; };
+    const aimed = (x, y, r) => { const ex = DF.dx(p.x, x), ey = y - p.y, d = Math.hypot(ex, ey); return d > 30 && Math.abs(DF.wrapAngle(Math.atan2(ey, ex) - p.a)) < Math.atan2(r, d) + 0.008; }; // rozptyl zbraní je 0.02, musí tedy mít šanci aspoň třetina střel
     for (const q of g.planes) {
       if (q.st !== 'fly' || q.side === p.side || q.inv > 0 || g.sightBlocked(p.x, p.y, q.x, q.y)) continue;
       const at = DF.leadPoint(p, q);
-      if (at && aimed(at.x, at.y, PLANES[q.type].r * 1.3)) return true;
+      if (at && aimed(at.x, at.y, PLANES[q.type].r)) return true;
     }
     return g.targets.some((q) => airTarget(q) && !q.dead && q.side !== p.side && Math.hypot(DF.dx(p.x, q.x), q.y - p.y) < 560 && aimed(q.x, q.y, (q.h || 70) * 0.4));
   }
@@ -1138,7 +1138,10 @@
     return (S.logged = Pr.logFlight(g, S.viewSlots[0]));
   }
   // po prohře: náhodná rada a nabídka lehčí obtížnosti
-  function lossTip() {
+  function levelTip() { const two = S.mode === 'local' && S.coop; return DF.levelTip(S.level, DF.Touch.on && !two ? 'Touch' : CTRL[DF.Input.ctrl], S.era, two); }
+  // g = prohraná mise kampaně: ztratil-li se její hlavní úkol, pomůže spíš rada k němu než obecná
+  function lossTip(g) {
+    if (g && g.over.why) return `<p class="sub">${t('over.tip')}${levelTip()}</p>`;
     const list = t('over.tips'), key = (n) => t(DF.Touch.on ? 'tip.aceTouch' : 'tip.aceKey', { n });
     return `<p class="sub">${t('over.tip')}${list[Math.floor(Math.random() * list.length)].replace(/\{a(\d)\}/g, (m, n) => key(n))}</p>`;
   }
@@ -1200,7 +1203,7 @@
       } else if (g.cfg.front) {
         const win = !!g.over.win, p = g.over.front || 0;
         head = `<div class="big ${win ? 'win' : 'lose'}">${t(win ? 'fr.won' : 'fr.lost')}</div>`;
-        sub = `<p class="sub">${t(win ? (p >= 95 ? 'fr.total' : 'fr.held') : !p ? 'over.noPlanes' : p <= 5 ? 'fr.lostHq' : 'fr.lostTime', { p })}${res.old.share && p > res.old.share ? t('over.newBest') : ''}</p>`;
+        sub = `<p class="sub">${t(win ? (p > 95 ? 'fr.total' : 'fr.held') : !p ? 'over.noPlanes' : p < 5 ? 'fr.lostHq' : 'fr.lostTime', { p })}${res.old.share && p > res.old.share ? t('over.newBest') : ''}</p>`;
         body = scoreLine(res.prev) + (win ? '' : p ? `<p class="sub">${t('over.tip')}${t('fr.tip')}</p>` : lossTip());
         if (res.old.first && !g.coop) body += `<p class="promo">${t('fr.first')}</p>`;
         btns = `<button class="primary" data-act="retry">${t(win ? 'over.again' : 'over.retry')}</button>${win ? '' : easierBtn(diff)}`;
@@ -1229,7 +1232,7 @@
         } else {
           head = `<div class="big lose">${t('over.lost')}</div>`;
           sub = `<p class="sub">${t(lossText(g))}</p>`;
-          body += lossTip();
+          body += lossTip(g);
           btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>${easierBtn(diff)}`;
         }
       }

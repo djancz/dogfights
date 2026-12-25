@@ -1617,11 +1617,14 @@
 
     basesLeft() { return this.bases.filter((b) => !b.dead && !b.home).length; }
 
+    // město nebo letiště můžou rozhodnout ještě pumy, které už bombardér shodil: vítězství na ně počká
+    bombsOnUs() { return !!(this.levelDef.city || this.levelDef.home) && this.bombs.some((b) => b.side !== this.slots[0].side); }
+
     checkOver(dt) {
       if (this.over) { this.overT += dt; return; }
       if (this.survival || this.training || this.cfg.front) return; // Přežití končí jen ztrátou letounů, výcvik posledním krokem, bitva o frontu ve front.js
       if (this.mode === 'bots') {
-        const clear = this.basesLeft() === 0 && this.targetsLeft() === 0, why = this.lostCause();
+        const clear = this.basesLeft() === 0 && this.targetsLeft() === 0 && !this.bombsOnUs(), why = this.lostCause();
         if (why) { this.over = { win: false, why }; this.overT = 0; return; }
         // průzkum: místo sestřelení stíhačů stačí dovézt snímky nad naše letiště; nálet (strike) končí zničením cílů
         if (clear && (this.levelDef.recon ? this.pilots().some((p) => Math.abs(dx(p.x, this.home.x)) < 280) : this.levelDef.strike || this.foesLeft() === 0)) {

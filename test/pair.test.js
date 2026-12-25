@@ -110,6 +110,13 @@ test('missions and orders that an older page does not know cannot be started wit
   assert.deepEqual([...host.problems, ...guest.problems], []);
 });
 
+test('the briefing of mission 6 follows the rules of the host, also of one with an older page', async () => {
+  const { guest } = await room({ coop: true, level: 0 }), { DF, S } = guest, brief = (gen) => { S.state = 'menu'; S.game = null; guest.on.relay({ d: { k: 'cfg', era: 1, hostType: 'camel', target: 5, wings: 0, coop: true, diff: 'normal', survival: false, front: false, orders: 0, level: 5, gen } }); guest.click('[data-act="plane"]'); return guest.ui.innerHTML; };
+  assert.ok(brief(DF.GEN).includes(DF.levelBrief(5, 1)));
+  const old = brief(undefined); assert.ok(old.includes(DF.levelBrief(5, 1, 1)) && !old.includes(DF.levelBrief(5, 1)));
+  assert.notEqual(DF.levelBrief(5, 1, 1), DF.levelBrief(5, 1)); assert.equal(DF.levelBrief(4, 1, 1), DF.levelBrief(4, 1));
+});
+
 test('a press of the bomb button drops the same number of bombs for the host and the guest', async () => {
   for (const hz of [60, 120, 144]) for (const [ms, bombs] of [[1000 / hz, 1], [400, 1], [500, 2]]) {
     const { host, guest, step } = await room({ coop: false, hz }), g = host.S.game;

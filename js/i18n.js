@@ -237,7 +237,7 @@
       'sv.clear': 'Wave {wave} beaten +{pts}',
       'sv.over': 'You made it to wave {n}', 'sv.reach': 'Reach wave {n} to earn a point towards your rank.',
       'fr.name': 'Battle for the Front', 'fr.desc': 'two armies, one front line', 'fr.best': 'record: {n}% of the territory',
-      'fr.brief': 'Both armies are sending vehicles to the front and whoever has more of them there pushes the line forward. Help our side from the air: break through to the enemy headquarters, or hold more than half of the territory when the time runs out.',
+      'fr.brief': 'Both armies send vehicles to the front and the stronger side pushes it forward; a tank counts as two trucks. Help ours from the air: break through to the enemy headquarters, or hold more than half of the territory when time runs out.',
       'fr.tasks': 'Bomb and shoot the enemy vehicles at the front.|Destroy the enemy depot behind the front: no reinforcements for a while.|Shoot down the bombers that fly to the front, and protect ours.',
       'fr.time': 'The battle lasts {n} minutes at most.', 'fr.point': 'Win the battle in this era to earn a point towards your rank.',
       'fr.hud': 'Front {p}% · {t}', 'fr.cut': 'enemy supplies cut off for {s} s', 'fr.cutUs': 'our supplies cut off for {s} s', 'fr.line': 'Front',
@@ -375,6 +375,7 @@
           tip3: 'Its only gun is under the belly, so attack from above. A bomb does the most damage, a missile a little less.' },
         { name: 'Blizzard',
           brief: 'Our bomber is flying through a snowstorm to destroy two enemy bases. The mission is over as soon as both are gone, the fighters do not matter. If the bomber goes down, finish the job yourself.',
+          old: 'Our bomber is flying through a snowstorm to destroy two enemy bases. If it goes down, finish the job yourself. The mission ends when both bases are gone and all the fighters are shot down.',
           tip: 'Enemies go for the bomber first, so stay close to it. Dropping your own bombs on the bases ends the mission sooner, but leaves it unguarded.' },
         { name: 'Ace over the Front',
           brief: 'An enemy ace is escorting a supply train. Shoot down the ace and stop the train.',
@@ -626,7 +627,7 @@
       'sv.clear': 'Vlna {wave} odražena +{pts}',
       'sv.over': 'Dostali jste se do vlny {n}', 'sv.reach': 'Za dosažení vlny {n} je bod k hodnosti.',
       'fr.name': 'Bitva o frontu', 'fr.desc': 'dvě armády, jedna fronta', 'fr.best': 'rekord: {n} % území',
-      'fr.brief': 'Obě armády posílají k frontě vozidla a kdo jich má na místě víc, ten ji posouvá. Pomozte našim ze vzduchu: dotlačte frontu až k nepřátelskému velitelství, nebo držte víc než polovinu území, až vyprší čas.',
+      'fr.brief': 'Obě armády posílají k frontě vozidla a kdo je na místě silnější, ten ji posouvá; tank platí za dva náklaďáky. Pomozte našim ze vzduchu: dotlačte frontu až k nepřátelskému velitelství, nebo držte víc než polovinu území, až vyprší čas.',
       'fr.tasks': 'Pumami a střelbou ničte nepřátelská vozidla u fronty.|Zničte nepřátelský sklad za frontou: na chvíli přestanou jezdit posily.|Sestřelujte bombardéry, které míří na frontu, a chraňte ty naše.',
       'fr.time': 'Bitva trvá nejvýš {n} minut.', 'fr.point': 'Za vítězství v téhle éře je bod k hodnosti.',
       'fr.hud': 'Fronta {p} % · {t}', 'fr.cut': 'nepříteli nejezdí posily ještě {s} s', 'fr.cutUs': 'nám nejezdí posily ještě {s} s', 'fr.line': 'Fronta',
@@ -759,6 +760,7 @@
           tip3: 'Jediný kulomet má pod břichem, útočte proto shora. Největší škodu způsobí bomba, o něco menší raketa.' },
         { name: 'Vánice',
           brief: 'Náš bombardér letí vánicí zničit dvě nepřátelské základny. Jakmile padnou obě, mise končí, na stíhačích nezáleží. Kdyby bombardér sestřelili, dokončete práci sami.',
+          old: 'Náš bombardér letí vánicí zničit dvě nepřátelské základny. Kdyby ho sestřelili, dokončete práci sami. Mise skončí, až padnou obě základny a budou sestřelené všechny stíhačky.',
           tip: 'Nepřátelé jdou nejdřív po bombardéru, držte se proto u něj. Vlastními pumami na základny misi zkrátíte, bombardér ale zatím nikdo nehlídá.' },
         { name: 'Eso nad frontou',
           brief: 'Nepřátelské eso kryje zásobovací vlak. Sestřelte eso a zastavte vlak.',
@@ -824,7 +826,8 @@
   DF.eraName = (era) => DF.t('era.name.' + era);
   DF.sideName = (era, s) => DF.t(`side.${era}.${s}`);
   DF.levelName = (i) => lvl(i).name;
-  DF.levelBrief = (i, era) => lvl(i).brief.replace(/\{(\w+)\}/g, (m, k) => DF.t(`term.${k}.${era}`));
+  // gen = verze obsahu na stránce hostitele: šestá mise měla ve starší jiný konec
+  DF.levelBrief = (i, era, gen = DF.GEN) => (gen < 2 && lvl(i).old || lvl(i).brief).replace(/\{(\w+)\}/g, (m, k) => DF.t(`term.${k}.${era}`));
   // ctrl: 'Rot' | 'Pilot' | 'Mouse' | 'Touch'; two = dva hráči u jedné klávesnice, každý má svoje klávesy
   DF.levelTip = (i, ctrl, era, two) => {
     const l = lvl(i), tip = l['tip' + era] || l.tip;

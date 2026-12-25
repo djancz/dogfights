@@ -85,6 +85,15 @@ test('progress saved by another tab is never overwritten by unsaved older progre
   assert.equal(b.medals(1, 0), 2);
 });
 
+test('medals from the new missions survive a victory saved by an older version in another tab', () => {
+  const store = {}, { Progress } = loadGame({ store });
+  assert.equal(Progress.award(1, 12, 7), 7); assert.equal(Progress.award(1, 15, 2), 2); assert.equal(Progress.award(1, 3, 5), 5);
+  const pts = Progress.rank().pts;
+  store.df_medals_1 = Array.from({ length: 12 }, (q, i) => +(store.df_medals_1 || '')[i] || 0).join(''); // tak ukládá verze s dvanácti misemi
+  assert.deepEqual([3, 11, 12, 13, 15].map((lv) => Progress.medals(1, lv)), [5, 0, 7, 0, 2]);
+  assert.equal(Progress.eraMedals(1), 6); assert.equal(Progress.rank().pts, pts);
+});
+
 test('a strike flown with bombs only counts as an accurate one, a dogfight without a shot does not', () => {
   const DF = loadGame(), acc = (level) => DF.Progress.judge({ era: 1, slots: [{ shots: 0 }], cfg: { level }, levelDef: DF.LEVELS[level], over: { t: 1 } }).find((q) => q.k === 'acc').ok;
   assert.deepEqual([5, 12, 14, 1].map(acc), [true, true, true, false]);

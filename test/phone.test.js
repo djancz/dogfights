@@ -30,6 +30,8 @@ test('guns fire by themselves only at a visible enemy in the sights and within r
     assert.equal(fired([1500, 0], { era }), 0, `era ${era}: fires out of range`);
     assert.equal(fired([280, 0], { era, auto: false }), 0, `era ${era}: fires although it is switched off`);
   }
+  // pod hranicí rozptylu zbraní by střely jen ubývaly, žádná by nedoletěla
+  for (const [era, at] of [[1, [300, 30]], [2, [450, 35]], [3, [300, 30]], [3, [640, 41]]]) assert.equal(fired(at, { era }), 0, `era ${era}: fires at ${at}, where no shot can hit`);
   assert.equal(fired([330, 0], { cloud: true }), 0, 'gives away an enemy hidden in a cloud');
 });
 
@@ -60,4 +62,11 @@ test('the game can be installed on a phone', () => {
   assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
   assert.equal(m.orientation, 'landscape');
   for (const i of m.icons) assert.ok(fs.existsSync(path.join(ROOT, i.src)), i.src);
+});
+
+test('after a lost city the result gives the tip of that mission', () => {
+  const { game, DF, S } = phone('bots&level=13'), g = S.game;
+  game.run(10); for (const b of g.blocks()) g.damageBase(b, 1e3, 0);
+  for (let i = 0; i < 400 && S.state !== 'over'; i++) game.run(1);
+  assert.equal(S.state, 'over'); assert.ok(game.ui.innerHTML.includes(DF.levelTip(13, 'Touch', 2)), game.ui.innerHTML);
 });
