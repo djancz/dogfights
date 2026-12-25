@@ -275,6 +275,25 @@
     if (alt > 0 && !theme.night) { ctx.fillStyle = `rgba(10,20,45,${alt * 0.28})`; ctx.fillRect(-20, -20, VW + 40, VH + 40); }
   }
 
+  // Závěsy polární záře se pomalu vlní. Kreslí se do malého plátna jen párkrát za sekundu a pak se roztáhnou přes oblohu.
+  const AW = 160, AH = 90, auroraBuf = [null, null];
+  function drawAurora(hy) {
+    let b = auroraBuf[view];
+    if (!b) { const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; b = auroraBuf[view] = { cv, g: cv.getContext('2d'), t: -1 }; }
+    if (b.t < 0 || time - b.t > 0.09 || time < b.t) {
+      const g = b.g; b.t = time; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, AW, AH); g.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 3; k++) for (let x = 0; x < AW; x++) {
+        const u = (x * 9 + cam.ux * 0.015 * (k + 1)) / 190 + k * 4.1, wave = Math.sin(u * 0.9 + time * 0.09 * (k + 1)) + 0.5 * Math.sin(u * 2.3 - time * 0.13), q = 0.5 + 0.5 * Math.sin(u * 0.55 - time * 0.06 + k * 1.7);
+        const a = 0.58 * q * q * (0.72 + 0.28 * Math.sin(u * 14 + time * 0.7 + Math.sin(u * 3.1) * 2)) * (1 - k * 0.22);
+        if (a < 0.02) continue;
+        const h = AH * (0.36 + 0.28 * q + 0.09 * wave), y1 = AH * (0.88 - k * 0.17 + wave * 0.07);
+        g.globalAlpha = a; g.drawImage(sky.aurora, 4, 0, 8, 256, x, y1 - h, 1, h);
+      }
+      g.globalAlpha = 1;
+    }
+    const H = Math.max(60, VH * 0.58);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true; ctx.drawImage(b.cv, 0, hy * 0.55 - H * 0.8, VW, H); ctx.restore();
+  }
   function drawCelestial() {
     const hy = sy(0) - 10 * cam.zoom; // horizont
     if (theme.stars) {
@@ -288,18 +307,7 @@
       }
       ctx.globalAlpha = 1;
     }
-    if (sky.aurora) { // závěsy polární záře se pomalu vlní
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (let b = 0; b < 3; b++) {
-        const w = 6, off = cam.ux * 0.015 * (b + 1); // celé pixely: pruhy se nesmí překrýt, byly by vidět švy
-        for (let x = 0; x < VW; x += w) {
-          const u = (x + off) / 190 + b * 4.1, wave = Math.sin(u * 0.9 + time * 0.09 * (b + 1)) + 0.5 * Math.sin(u * 2.3 - time * 0.13), k = 0.5 + 0.5 * Math.sin(u * 0.55 - time * 0.06 + b * 1.7);
-          const fine = 0.72 + 0.28 * Math.sin(u * 14 + time * 0.7 + Math.sin(u * 3.1) * 2), h = VH * (0.2 + 0.16 * k + 0.05 * wave), y1 = hy * (0.5 - b * 0.1) + wave * VH * 0.045;
-          ctx.globalAlpha = 0.42 * k * k * fine * (1 - b * 0.22); if (ctx.globalAlpha > 0.01) ctx.drawImage(sky.aurora, 4, 0, 8, 256, x, y1 - h, w, h);
-        }
-      }
-      ctx.restore();
-    }
+    if (sky.aurora) drawAurora(hy);
     if (theme.moon) {
       const mx = VW * 0.78 - 60 * Math.sin(TAU * cam.x / W), my = Math.max(60, hy * 0.25);
       const g = ctx.createRadialGradient(mx, my, 10, mx, my, 120);

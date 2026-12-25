@@ -520,7 +520,7 @@
     }
     const ty = v.split ? 80 : 128; // při rozdělení je radar na předělu, úkoly se posunou na jeho místo
     if (g.training) trainPanel(ctx, g.training, w);
-    else if (g.cfg.front) frontBar(ctx, g, w, ty);
+    else if (g.cfg.front) frontBar(ctx, g, w, v.split ? ty + 9 : ty);
     else if (parts.length) text(ctx, parts.join('  ·  '), w / 2, ty, 13, '#f1e8cf', 'center');
     const goals = goalTexts(g);
     if (goals.length) text(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, ty + 18, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080', 'center');

@@ -193,6 +193,7 @@
         if (lv.train) this.taken.push([hx - W * 0.3 + 950, 950 + 160]); // celá trať vlaku
         for (let k = 0; k < (lv.photos || 0); k++) this.taken.push([DF.photoX(lv, k, hx), 150]);
         if (lv.home || lv.recon || lv.column) this.taken.push([hx - 300, 75]);
+        if (lv.rescue) for (const [x] of DF.groundClear(lv, hx)) this.taken.push([wrapX(x), 130]); // místo kolem letce
         if (lv.city) this.setupCity(wrapX(hx - 300), side);
         else if (lv.home || lv.recon || lv.column) { // vlastní letiště, které chrání jedno naše dělo
           const x = wrapX(hx - 300);
