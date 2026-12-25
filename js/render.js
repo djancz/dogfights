@@ -1353,6 +1353,9 @@
         case 'photo': fx.flash(e.x, e.y - 30, calm ? 60 : 150); addLight(e.x, e.y - 40, 260, 0.25); A.shutter(Math.max(0.3, v)); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.photo', { n: e.left }) : DF.t('msg.photoLast'), '#f5e6a8', 'photo'); break;
         case 'rescue': fx.ring(e.x, e.y - 60, 90); A.pickup(); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.rescue', { n: e.left }) : DF.t('msg.rescueLast'), '#b8e08a', 'photo'); break;
         case 'engine': if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.engine', { n: e.left }) : DF.t('msg.engineLast'), e.left ? '#ffc65a' : '#b8e08a', 'engine'); if (!e.left) A.goal(true); break;
+        case 'raid': if (DF.Hud) DF.Hud.banner(DF.t(e.ok ? 'fr.raidUs' : 'fr.raidFoe'), e.ok ? '#9fd6a4' : '#ffb27a', 'raid'); if (!e.ok) A.wave(); break;
+        case 'depot': if (DF.Hud) DF.Hud.banner(DF.t((e.up ? !e.ok : e.ok) ? 'fr.depotFoe' + (e.up ? 'Up' : '') : 'fr.depotUs' + (e.up ? 'Up' : '')), e.ok ? '#b8e08a' : '#ff8a6a', 'depot'); if (!e.up) A.goal(!!e.ok); break;
+        case 'line': if (DF.Hud) DF.Hud.banner(DF.t(e.ok ? 'fr.push' : 'fr.back', { p: e.p }), e.ok ? '#b8e08a' : '#ff8a6a', 'line'); break;
         case 'goal': if (DF.Hud) DF.Hud.banner(DF.t(`goal.${e.ok ? 'won' : 'lost'}.${e.goal}`, { target: DF.targetName('airship', era), era }), e.ok ? '#b8e08a' : '#ff8a6a'); A.goal(!!e.ok); break;
         case 'down': {
           A.down(v);
@@ -1655,6 +1658,9 @@
     // stopa: vlákno světlého kouře za raketou, stejně husté při každé obnovovací frekvenci
     trailAcc += dt * 70;
     const n = Math.floor(trailAcc); trailAcc -= n;
+    if (g.cfg && g.cfg.front && g.line && !g.over && inSight(g.line.x, 300) && Math.random() < dt * 0.9) { // dopady granátů v zemi nikoho
+      const x = wrapX(g.line.x + (Math.random() - 0.5) * 230), y = terrain(x); explosion(x, y, 0.5); groundScar(x, y, 0.4); DF.Audio.setPan(nearCam(x) / 900); DF.Audio.flak(0.5 * vol(x, y)); DF.Audio.setPan(0);
+    }
     for (const m of g.missiles || []) {
       if (!inSight(m.x, 200)) continue;
       for (let i = 0; i < n; i++) {
@@ -2058,6 +2064,30 @@
     if (k > 0) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(X - 50 * z, y0 + 18 * z, 100 * z, 6 * z); ctx.fillStyle = '#fff'; ctx.fillRect(X - 50 * z, y0 + 18 * z, 100 * z * k, 6 * z); }
   }
 
+  // Frontová linie: rozrytá země nikoho, drátěné zátarasy, pěchota obou stran a vlajky
+  function drawFront(g) {
+    const z = cam.zoom, x0 = cam.x + dx(cam.x, g.line.x);
+    if (Math.abs(x0 - cam.x) > VW / 2 / z + 420) return;
+    const ours = (g.slots[0] || {}).side || 0, Y = (x) => sy(terrain(x)), pal = theme.snow ? 'rgba(92,84,76,' : theme.night ? 'rgba(20,18,16,' : 'rgba(70,52,34,';
+    for (let k = Math.ceil((x0 - 210) / 22); k <= (x0 + 210) / 22; k++) { // místa jsou pevná ve světě, fronta je jen odkrývá
+      const h = hash(mod(k, Math.round(W / 22)) * 1.9), x = k * 22 + h * 14, a = 1 - Math.abs(x - x0) / 215;
+      if (a <= 0) continue;
+      ctx.fillStyle = `${pal}${(0.65 * Math.min(1, a * 1.6)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(sx(x), Y(x) + (3 + h * 12) * z, (13 + h * 15) * z, (3 + h * 4) * z, 0, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(38,34,30,0.9)'; ctx.lineWidth = Math.max(0.8, 1.1 * z); ctx.beginPath();
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { // kříže s ostnatým drátem
+      const x = x0 + s * (13 + i * 9), X = sx(x), y = Y(x); ctx.moveTo(X - 4 * z, y); ctx.lineTo(X + 4 * z, y - 12 * z); ctx.moveTo(X + 4 * z, y); ctx.lineTo(X - 4 * z, y - 12 * z);
+      if (i < 3) { ctx.moveTo(X, y - 7 * z); ctx.quadraticCurveTo(X + s * 4.5 * z, y - 2 * z, sx(x + s * 9), Y(x + s * 9) - 7 * z); }
+    }
+    ctx.stroke();
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { // pěšáci: klečí, střílejí a přebíhají
+      const h = hash(i * 5.3 + s * 11 + 40), t = time * (0.16 + h * 0.08) + h * 9, run = (t % 1) < 0.35, x = x0 + s * (46 + i * 8 + h * 9 + Math.sin(Math.floor(t) * 2.4 + i) * 6 + (run ? Math.sin((t % 1) / 0.35 * Math.PI) * -7 : 0));
+      const side = s < 0 ? ours : 1 - ours;
+      ctx.save(); ctx.translate(sx(x), Y(x) + 1); ctx.scale(z * -s, z); DF.drawSoldier(ctx, { era, side, run, time: time + h * 7, fire: !run && Math.sin(time * 5 + h * 40) > 0.93 }); ctx.restore();
+    }
+    for (const s of [-1, 1]) flag(sx(x0 + s * 66), Y(x0 + s * 66), z * 1.15, s < 0 ? ours : 1 - ours);
+  }
+
   function drawTargets(g) {
     for (const t of g.targets || []) {
       if (t.gone) continue;
@@ -2304,6 +2334,7 @@
     drawGround();
     drawObjects();
     drawColumns();
+    if (g.cfg && g.cfg.front && g.line) drawFront(g);
     drawTurrets(g);
     drawBases(g);
     drawTargets(g);

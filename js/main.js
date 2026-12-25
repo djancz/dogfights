@@ -16,7 +16,7 @@
     mode: null, // bots | local | online
     era: 1, level: 0, target: 5, diff: 'normal',
     wings: 0, // souboj: wingmani každého hráče
-    surv: false, orders: 0, // místo mise kampaně Přežití, nebo semínko zvláštních rozkazů
+    surv: false, front: false, orders: 0, // místo mise kampaně Přežití, Bitva o frontu, nebo semínko zvláštních rozkazů
     coop: false, // dva hráči: spolu proti botům místo souboje
     types: [null, null], // zvolená letadla pro sloty
     paints: [DF.Progress.paint(), 'std'], // jejich zbarvení; druhé jen pro hráče 2 u jedné klávesnice
@@ -251,8 +251,8 @@
     const o = Pr.log(), rk = Pr.rank(), hrs = Math.floor(o.time / 3600), min = Math.floor(o.time / 60) % 60;
     const rows = [['flights', o.flights], ['time', t('log.hm', { h: hrs, m: min })], ['kills', o.kills], ['lost', o.lost], ['acc', o.shots ? Math.round(100 * o.hits / o.shots) + ' %' : '–'], ['combo', o.combo > 1 ? '×' + o.combo : '–'], ['score', o.score]];
     const era = (e) => {
-      const got = Pr.aces(e), sv = Math.max(...DF.DIFFS.map((d) => Pr.survival(e, d).wave));
-      return `<div class="log-era"><h3>${DF.eraName(e)}</h3><p class="sub">${t('lv.done', { n: Pr.done(e), total: DF.LEVELS.length })} · ${t('lv.medals', { n: Pr.eraMedals(e), total: 3 * DF.LEVELS.length })}${sv ? ' · ' + t('log.wave', { n: sv }) : ''}</p>
+      const got = Pr.aces(e), sv = Math.max(...DF.DIFFS.map((d) => Pr.survival(e, d).wave)), fr = Math.max(...DF.DIFFS.map((d) => Pr.front(e, d).share));
+      return `<div class="log-era"><h3>${DF.eraName(e)}</h3><p class="sub">${t('lv.done', { n: Pr.done(e), total: DF.LEVELS.length })} · ${t('lv.medals', { n: Pr.eraMedals(e), total: 3 * DF.LEVELS.length })}${sv ? ' · ' + t('log.wave', { n: sv }) : ''}${fr ? ' · ' + t('log.front', { n: fr }) : ''}</p>
         <div class="aces">${DF.eraAces(e).map((id) => { const on = got.includes(id); return `<div class="ace${on ? ' on' : ''}"><canvas data-plane="${DF.rosterType(e, 1, 'ace')}" data-paint="${id}"></canvas><b>${on ? t('foe.' + id) : '?'}</b>${on ? `<span>${t('trait.' + DF.ACES[id].trait)}</span>` : ''}</div>`; }).join('')}</div></div>`;
     };
     const paint = Object.keys(DF.PAINTS).filter((id) => DF.PAINTS[id].rank > rk.i).sort((a, b) => DF.PAINTS[a].rank - DF.PAINTS[b].rank)[0]; // nejbližší zamčené zbarvení
@@ -295,7 +295,7 @@
   const medalDots = (mask) => `<span class="mds">${Pr.MEDALS.map((k, i) => `<i class="md${mask >> i & 1 ? ' on' : ''}" title="${t('medal.' + k)}"></i>`).join('')}</span>`;
 
   function levelSelect() {
-    const coop = coopOn(), done = Pr.done(S.era), sv = Pr.survival(S.era, S.diff, coop);
+    const coop = coopOn(), done = Pr.done(S.era), sv = Pr.survival(S.era, S.diff, coop), fr = Pr.front(S.era, S.diff, coop);
     const fresh = !coop && isFresh(); // nabídnout nejdřív výcvik
     const buttons = DF.LEVELS.map((l, i) => {
       const locked = i > done;
@@ -308,6 +308,7 @@
       <div class="lv-extra">
         ${coop ? '' : `<button data-act="training" ${fresh ? 'class="primary" data-main' : ''}><b>${t('tr.name')}</b><small>${t(fresh ? 'tr.start' : 'tr.desc')}</small></button>`}
         <button data-act="orders"><b>${t('ord.name')}</b><small>${t(Pr.dayDone() ? 'ord.done' : 'ord.desc')}</small></button>
+        <button data-act="front"><b>${t('fr.name')}</b><small>${fr.share ? t('fr.best', { n: fr.share }) : t('fr.desc')}</small></button>
         <button data-act="survival"><b>${t('sv.name')}</b><small>${sv.wave ? t('sv.best', { n: sv.wave, s: sv.score }) : t('sv.desc')}</small></button>
       </div>
       <div class="btns"><button class="ghost" data-act="back">${t('btn.back')}</button></div>`, { cls: 'levels' });
@@ -353,6 +354,20 @@
       <div class="btns">${launchBtn()}${today ? '' : `<button data-act="orders">${t('ord.today')}</button>`}<button data-act="orders" data-other>${t('ord.other')}</button><button class="ghost" data-act="levels">${t('btn.back')}</button></div>`, { cls: 'dark' });
   }
 
+  // Bitva o frontu: o co jde a co dělat
+  const frontText = () => `<p class="brief-text">${t('fr.brief')}</p><ul class="brief-tasks">${t('fr.tasks').split('|').map((s) => `<li>${s}</li>`).join('')}</ul>`;
+  function frontBriefing() {
+    const coop = coopOn(), best = Pr.front(S.era, S.diff, coop), won = DF.DIFFS.some((d) => Pr.front(S.era, d).share > 50);
+    setBackgroundLater(S.era, 'day');
+    ui(`<div class="brief">
+        <div class="brief-lv">${DF.eraName(S.era)} · ${t('diff.' + S.diff)}</div>
+        <h2 class="brief-name">${t('fr.name')}</h2>
+        ${frontText()}
+        <p class="brief-tip brief-extra">${[t('fr.time', { n: DF.FRONT.time / 60 }), t('brief.planes', { n: DF.DIFF[S.diff].lives + DF.FRONT.spare + (coop ? DF.COOP_LIVES : 0) }), won || coop ? '' : t('fr.point'), best.share ? t('fr.best', { n: best.share }) : ''].filter(Boolean).join('<br>')}</p>
+      </div>
+      <div class="btns">${launchBtn()}<button class="ghost" data-act="levels">${t('btn.back')}</button></div>`, { cls: 'dark' });
+  }
+
   function orderTasks(lv, coop) {
     const tasks = lv.parts.map(([k, n]) => t('ord.' + k, { n, era: S.era }));
     if (!lv.recon && !lv.strike) tasks.push(t('ord.foes', { n: lv.foes + (coop ? 1 : 0) })); // ve dvou je v první vlně o stíhačku víc
@@ -378,11 +393,11 @@
   function roomBrief(m) {
     if (!m) return '';
     if (!S.coop) return `<p class="sub"><b>${t('tgt.btn', { n: m.target })}${m.wings ? ' · ' + t('tgt.w' + m.wings) : ''}</b></p>`;
-    const lv = m.survival ? null : m.orders ? DF.orders(m.orders, S.era, m.gen) : DF.LEVELS[m.level], extra = lv ? briefExtra(lv, true, m.diff) : [];
+    const lv = m.survival || m.front ? null : m.orders ? DF.orders(m.orders, S.era, m.gen) : DF.LEVELS[m.level], extra = lv ? briefExtra(lv, true, m.diff) : [];
     return `<div class="brief">
         <div class="brief-lv">${lv && !m.orders ? t('brief.mission', { n: m.level + 1, total: DF.LEVELS.length, era: DF.eraName(S.era) }) : DF.eraName(S.era)} · ${t('diff.' + m.diff)}</div>
-        <h2 class="brief-name">${m.survival ? t('sv.name') : m.orders ? DF.ordersName(m.orders) : DF.levelName(m.level)}</h2>
-        ${m.survival ? `<p class="brief-text">${t('sv.desc')}</p>` : m.orders ? orderTasks(lv, true) : `<p class="brief-text">${DF.levelBrief(m.level, S.era)}</p>`}
+        <h2 class="brief-name">${m.survival ? t('sv.name') : m.front ? t('fr.name') : m.orders ? DF.ordersName(m.orders) : DF.levelName(m.level)}</h2>
+        ${m.survival ? `<p class="brief-text">${t('sv.desc')}</p>` : m.front ? frontText() : m.orders ? orderTasks(lv, true) : `<p class="brief-text">${DF.levelBrief(m.level, S.era)}</p>`}
         ${extra.length ? `<p class="brief-tip brief-extra">${extra.join('<br>')}</p>` : ''}
       </div>`;
   }
@@ -483,19 +498,20 @@
       levelSelect();
       const b = $ui.querySelector(`[data-d="${S.diff}"]`); if (b) b.focus({ preventScroll: true });
     },
-    level(d) { S.level = +d.level; S.surv = false; S.orders = 0; briefing(); },
+    level(d) { S.level = +d.level; S.surv = S.front = false; S.orders = 0; briefing(); },
+    front() { S.surv = false; S.front = true; S.orders = 0; frontBriefing(); },
     // rozkaz dne, nebo (data-other) jiný náhodný
-    orders(d) { S.surv = false; S.orders = d.other == null ? DF.today() : 1 + randSeed(); S.state = 'menu'; S.game = null; ordersBriefing(); },
+    orders(d) { S.surv = S.front = false; S.orders = d.other == null ? DF.today() : 1 + randSeed(); S.state = 'menu'; S.game = null; ordersBriefing(); },
     launch() { S.surv = false; begin(); },
     // rovnou do letu z hlavní nabídky; Zpět projde obvyklé obrazovky
     learn() { S.mode = 'bots'; S.era = 1; S.types[0] = 'camel'; hist.length = 0; hist.push(mainMenu, () => pickEra(), () => pickPlane(0, null)); acts.training(); },
     goOn() {
       const { era, type } = lastFlight();
-      S.mode = 'bots'; S.era = era; S.types[0] = type; S.level = Math.min(Pr.done(era), DF.LEVELS.length - 1); S.surv = false;
+      S.mode = 'bots'; S.era = era; S.types[0] = type; S.level = Math.min(Pr.done(era), DF.LEVELS.length - 1); S.surv = S.front = false;
       hist.length = 0; hist.push(mainMenu, () => pickEra(), () => pickPlane(0, null)); briefing();
     },
     training() { startGame({ mode: 'bots', training: true, era: S.era, diff: S.diff, players: [player(0)] }); },
-    survival() { S.surv = true; S.orders = 0; begin(); },
+    survival() { S.surv = true; S.front = false; S.orders = 0; begin(); },
     setWings(d) {
       S.wings = +d.w; targetSelect();
       const b = $ui.querySelector(`[data-w="${d.w}"]`); if (b) b.focus({ preventScroll: true });
@@ -524,8 +540,8 @@
     },
     easier() { S.diff = DF.DIFFS[DF.DIFFS.indexOf(S.game.cfg.diff) - 1] || 'easy'; try { localStorage.setItem('df_diff', S.diff); } catch (e) { /* nic */ } startGame(Object.assign({}, S.game.cfg, { diff: S.diff })); },
     retry() { if (S.mode === 'online') { if (S.role === 'host') hostStart(); return; } startGame(S.game.cfg); },
-    next() { S.level++; S.state = 'menu'; S.game = null; briefing(); },
-    first() { S.orders = 0; S.level = 0; S.state = 'menu'; S.game = null; briefing(); },
+    next() { S.level++; S.front = false; S.state = 'menu'; S.game = null; briefing(); },
+    first() { S.orders = 0; S.front = false; S.level = 0; S.state = 'menu'; S.game = null; briefing(); },
     levels() {
       if (S.mode === 'online' && S.code) { hist.length = 0; hist.push(onlineHostLobby); } // letoun už se měnit nedá, spoluhráč má vybráno
       S.state = 'menu'; S.game = null; levelSelect(); setBackground(S.era, 'day');
@@ -541,7 +557,7 @@
   // strana druhého hráče: spoluhráč letí za tu mou, soupeř za opačnou
   const mateSide = () => (S.coop ? PLANES[S.types[0]].side : 1 - PLANES[S.types[0]].side);
   const missionCfg = (survival) => Object.assign({ mode: 'bots', era: S.era, diff: S.diff, players: coopOn() ? [player(0), player(1)] : [player(0)] },
-    survival ? { survival: true, theme: randTheme(), seed: randSeed() } : S.orders ? { orders: S.orders, seed: S.orders, gen: DF.GEN } : { level: S.level });
+    survival ? { survival: true, theme: randTheme(), seed: randSeed() } : S.front ? { front: true, theme: randTheme(), seed: randSeed() } : S.orders ? { orders: S.orders, seed: S.orders, gen: DF.GEN } : { level: S.level });
   const player = (slot) => ({ type: S.types[slot], paint: S.paints[slot] });
   const randTheme = () => ['day', 'dawn', 'fog', 'overcast', 'sunset', 'dusk'][Math.floor(Math.random() * 6)];
 
@@ -628,6 +644,7 @@
     if (c.mode === 'bots') {
       if (!same || !DF.DIFFS.includes(c.diff)) return null;
       if (c.survival) return Object.assign(base, { mode: 'bots', survival: true, diff: c.diff });
+      if (c.front) return Object.assign(base, { mode: 'bots', front: true, diff: c.diff });
       if (okOrders(c.orders)) return Object.assign(base, { mode: 'bots', orders: c.orders, gen: okGen(c.gen), diff: c.diff });
       return okLevel(c.level) ? Object.assign(base, { mode: 'bots', level: c.level, diff: c.diff }) : null;
     }
@@ -636,20 +653,21 @@
   // verze obsahu na stránce druhého hráče; starší ji neposílá
   const okGen = (v) => (Number.isInteger(v) && v > 0 && v < 100 ? v : 1);
   const OLD_LEVELS = 12; // tolik misí zná první verze
-  const oldPage = () => S.coop && !!S.guestType && S.guestGen < DF.GEN && !S.surv && (S.orders > 0 || S.level >= OLD_LEVELS);
+  const oldPage = () => S.coop && !!S.guestType && S.guestGen < DF.GEN && !S.surv && (S.front || S.orders > 0 || S.level >= OLD_LEVELS);
   const okOrders = (v) => Number.isInteger(v) && v > 0 && v < 1e9;
   const okLevel = (v) => Number.isInteger(v) && v >= 0 && v < DF.LEVELS.length;
   // co hostitel nabízí: souboj, nebo mise ve dvou
-  const roomInfo = () => ({ k: 'cfg', era: S.era, hostType: S.types[0], target: S.target, wings: S.wings, coop: S.coop, diff: S.diff, survival: S.surv, orders: S.orders, gen: DF.GEN, level: S.level });
+  const roomInfo = () => ({ k: 'cfg', era: S.era, hostType: S.types[0], target: S.target, wings: S.wings, coop: S.coop, diff: S.diff, survival: S.surv, front: S.front, orders: S.orders, gen: DF.GEN, level: S.level });
   // totéž u hosta; ze starší verze nebo poškozené = bez popisu
   function cleanRoom(d) {
     if (!d.coop) return [3, 5, 10].includes(d.target) ? { target: d.target, wings: [1, 2].includes(d.wings) ? d.wings : 0 } : null;
     if (!DF.DIFFS.includes(d.diff)) return null;
     if (d.survival) return { diff: d.diff, survival: true };
+    if (d.front) return { diff: d.diff, front: true };
     if (okOrders(d.orders)) return { diff: d.diff, orders: d.orders, gen: okGen(d.gen) };
     return okLevel(d.level) ? { diff: d.diff, level: d.level } : null;
   }
-  const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) + (S.wings ? ' · ' + t('tgt.w' + S.wings) : '') : `${S.surv ? t('sv.name') : S.orders ? DF.ordersName(S.orders) : `${S.level + 1}. ${DF.levelName(S.level)}`} · ${t('diff.' + S.diff)}`);
+  const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) + (S.wings ? ' · ' + t('tgt.w' + S.wings) : '') : `${S.surv ? t('sv.name') : S.front ? t('fr.name') : S.orders ? DF.ordersName(S.orders) : `${S.level + 1}. ${DF.levelName(S.level)}`} · ${t('diff.' + S.diff)}`);
 
   function onRelay(d) {
     if (!d || typeof d !== 'object') return;
@@ -936,6 +954,12 @@
     } else R.setCamera(tx, ty, zoom, dt);
   }
 
+  // je poblízku něco, na co se míří na zemi: nepřátelská stavba, vozidlo, vlak, loď, tábor, letec nebo fronta?
+  function groundWork(g, p) {
+    const by = (x) => Math.abs(DF.dx(p.x, x)) < 950;
+    return g.bases.some((b) => !b.dead && !b.fixed && b.side !== p.side && by(b.x)) || g.targets.some((q) => !q.dead && q.side !== p.side && (q.dir || q.kind === 'photo' || q.kind === 'airman') && by(q.x)) || !!(g.line && by(g.line.x));
+  }
+
   // kamera za letounem jednoho hráče; top = výška ukazatelů nad ním v px
   function followCam(g, slot, st, top, dt) {
     const { w, h } = R.viewRect(), base = R.baseZoom();
@@ -967,6 +991,9 @@
         const under = p.y + foe.dy - foe.r - (top + 14 - h / 2) / zoom, keep = p.y - (h / 2 - 120) / zoom;
         ty += Math.min(0, Math.max(under, keep) - ty) * near;
       }
+      // nízký nálet na pozemní cíl: země nesmí zmizet pod obrazem, ani když je nad námi nepřítel
+      const low = DF.clamp((470 - (DF.terrain(p.x) - p.y)) / 110, 0, 1);
+      if (low && groundWork(g, p)) ty += Math.max(0, DF.terrain(p.x) + 46 - h / (2 * zoom) - ty) * low;
     }
     placeCam(g, st, tx, ty, zoom, dt);
     if (p && p.st === 'fly') R.keepInView(p.x, p.y, Math.min(w * 0.2, PLANES[p.type].len * R.cam.zoom * 0.5 + 16), top + 30, h - 50); // vlastní letoun nikdy pod ukazateli
@@ -1093,6 +1120,7 @@
     if (g.training || g.mode !== 'bots') return r;
     r.fresh = logFlight(g);
     if (g.survival) r.old = Pr.setSurvival(S.era, diff, g.over.wave, r.score, g.coop);
+    else if (g.cfg.front) { r.old = Pr.setFront(S.era, diff, g.over.front || 0, r.score, g.coop); r.prev = r.old.score; }
     else if (g.cfg.orders) { // zvláštní rozkaz: mimo kampaň, rekord a bod má jen splněný rozkaz dne
       const day = DF.isDaily(g.cfg.orders) ? g.cfg.orders : 0;
       if (!win || !day) return r;
@@ -1129,6 +1157,13 @@
         sub = `<p class="sub">${t('sv.over', { n: wave })}${old.wave && wave > old.wave ? t('over.newBest') : ''}${reach ? `<br>${t('sv.reach', { n: reach })}` : ''}</p>`;
         body = scoreLine(old.score);
         btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>`;
+      } else if (g.cfg.front) {
+        const win = !!g.over.win, p = g.over.front || 0;
+        head = `<div class="big ${win ? 'win' : 'lose'}">${t(win ? 'fr.won' : 'fr.lost')}</div>`;
+        sub = `<p class="sub">${t(win ? (p >= 95 ? 'fr.total' : 'fr.held') : !p ? 'over.noPlanes' : p <= 5 ? 'fr.lostHq' : 'fr.lostTime', { p })}${res.old.share && p > res.old.share ? t('over.newBest') : ''}</p>`;
+        body = scoreLine(res.prev) + (win ? '' : lossTip());
+        if (res.old.first && !g.coop) body += `<p class="promo">${t('fr.first')}</p>`;
+        btns = `<button class="primary" data-act="retry">${t(win ? 'over.again' : 'over.retry')}</button>${win ? '' : easierBtn(diff)}`;
       } else if (g.cfg.orders) {
         const win = !!g.over.win;
         head = `<div class="big ${win ? 'win' : 'lose'}">${t(win ? 'over.done' : 'over.lost')}</div>`;
@@ -1194,6 +1229,7 @@
       S.era = era;
       const type = q.get('plane') || DF.PLAYER_CHOICES[era][0][0];
       if (q.get('auto') === 'coop') { S.mode = 'local'; S.coop = true; S.types = [type, q.get('plane2') || type]; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame(missionCfg(q.get('level') == null)); }
+      else if (q.get('auto') === 'front') { S.mode = 'bots'; S.types[0] = type; S.front = true; if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame(Object.assign(missionCfg(), q.get('theme') ? { theme: q.get('theme') } : {}, q.get('seed') ? { seed: +q.get('seed') } : {})); }
       else if (q.get('auto') === 'orders') { S.mode = 'bots'; S.types[0] = type; S.orders = +(q.get('seed') || DF.today()); startGame(missionCfg()); }
       else if (q.get('auto') === 'bots') { S.mode = 'bots'; S.types[0] = type; S.level = +(q.get('level') || 0); if (DF.DIFFS.includes(q.get('diff'))) S.diff = q.get('diff'); startGame({ mode: 'bots', era, level: S.level, diff: S.diff, players: [{ type }] }); }
       else { S.mode = 'local'; startGame({ mode: 'versus', era, target: 3, wings: +(q.get('wings') || 0), players: [{ type }, { type: q.get('plane2') || DF.PLAYER_CHOICES[era][1][0] }], theme: q.get('theme') || 'day' }); }

@@ -23,13 +23,17 @@
   const done = (era) => DF.clamp(Math.floor(+get('df_prog_' + era)) || 0, 0, DF.LEVELS.length);
   const medals = (era, lv) => (+get('df_medals_' + era)[lv] || 0) & 7;
   const survKey = (era, diff, coop) => 'df_surv_' + era + sfx(diff) + (coop ? '_duo' : ''); // ve dvou má Přežití vlastní rekord
+  // Bitva o frontu: největší dobytý podíl území (v %) a nejlepší skóre
+  const frontKey = (era, diff, coop) => 'df_front_' + era + sfx(diff) + (coop ? '_duo' : '');
+  const front = (era, diff, coop) => { const [p, s] = get(frontKey(era, diff, coop)).split('|'); return { share: Math.min(100, +p || 0), score: +s || 0 }; };
+  const frontWon = (era) => DF.DIFFS.some((d) => front(era, d).share > 50);
   const survival = (era, diff, coop) => { const [w, s] = get(survKey(era, diff, coop)).split('|'); return { wave: +w || 0, score: +s || 0 }; };
   const bits = (m) => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
   const eraMedals = (era) => DF.LEVELS.reduce((n, l, i) => n + bits(medals(era, i)), 0);
   const aces = (era) => { const got = get('df_aces').split(','); return DF.eraAces(era).filter((id) => got.includes(id)); }; // sestřelená esa
   const points = () => ERAS.reduce((sum, era) => {
     const wave = Math.max(...DF.DIFFS.map((d) => survival(era, d).wave));
-    return sum + done(era) + eraMedals(era) + aces(era).length + WAVES.filter((w) => wave >= w).length;
+    return sum + done(era) + eraMedals(era) + aces(era).length + WAVES.filter((w) => wave >= w).length + (frontWon(era) ? 1 : 0);
   }, 0) + days().n;
   // rozkazy dne: { n: kolik dní už hráč splnil, list: posledních 60 z nich (den = RRRRMMDD) }
   const days = () => { const [list, n] = get('df_days').split('|'); return { list: list.split(',').map(Number).filter(Boolean), n: Math.max(0, +n || 0) }; };
@@ -68,6 +72,13 @@
       const old = survival(era, diff, coop);
       set(survKey(era, diff, coop), Math.max(old.wave, wave) + '|' + Math.max(old.score, score));
       return old;
+    },
+    front,
+    // uloží lepší výsledek bitvy o frontu; vrací předchozí rekord a jestli je to první vítězství v éře (bod k hodnosti)
+    setFront(era, diff, share, score, coop) {
+      const old = front(era, diff, coop), before = frontWon(era);
+      set(frontKey(era, diff, coop), Math.max(old.share, share) + '|' + Math.max(old.score, score));
+      return Object.assign(old, { first: !before && frontWon(era) });
     },
     dayDone: () => days().list.includes(DF.today()),
     dayBest: (era, diff, day) => dayScores(era, day)[DF.DIFFS.indexOf(diff)],

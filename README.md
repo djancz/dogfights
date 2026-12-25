@@ -44,7 +44,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 **Menus** work without a mouse: arrows / d-pad / left stick move between choices, Enter, Space or A confirms, B goes back, Start picks the highlighted main option.
 
 ## Features
-- **Two players together:** co-op against bots at one keyboard or online – missions, special orders and Survival. You share the spare planes and the enemy sends one more
+- **Two players together:** co-op against bots at one keyboard or online – missions, special orders, the Battle for the Front and Survival. You share the spare planes and the enemy sends one more
   fighter. At one keyboard you share the view while you fly close together; when you split up, so does the screen. Medals and records are for solo flights.
 - **Duel:** two players against each other at one keyboard or online, first to 3, 5 or 10 kills. Each side can bring one or two wingmen;
   their kills count for their player. The number of duels won stays on the result while you keep playing rematches.
@@ -52,6 +52,9 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   When you keep missing, a ring shows where to aim. A new player finds it as the first button of the main menu, later it is in the mission select.
 - **Continue:** the first button of the main menu takes you straight to your next mission with the plane you flew last.
 - **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the mission select; the best wave and score are saved.
+- **Battle for the Front:** two flights and two armies fight over a front line, solo or as co-op. Vehicles drive to the front from both sides and whoever has more of them there pushes it forward.
+  Bomb and strafe the enemy ones, stop the bombers heading for the front and destroy the enemy depot, which cuts off their reinforcements for 45 seconds.
+  You win at the enemy headquarters, or with more than half of the territory after five minutes. The first win in each era earns a point towards your rank.
 - **Special orders:** missions put together at random from targets, enemy waves, weather and terrain. The orders of the day are the same for everyone and earn a point
   towards your rank once a day; *Other orders* gives you a new mission every time.
 - **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits
@@ -59,7 +62,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Enemy aces:** every era has four named aces with their own paint and fighting style – one attacks head-on, another dodges with manoeuvres, one is tough
   but clumsy and one hides in the clouds when damaged. They appear in missions 7, 10, 12 and 16 and in every fifth wave of Survival.
 - **Pilot's logbook:** (main menu) your totals and records and the gallery of enemy aces you have shot down.
-- **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook, for reaching waves 5, 10 and 15 in Survival and for each day you carry out the orders of the day. Points raise your rank
+- **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook, for reaching waves 5, 10 and 15 in Survival, for the first win at the front in each era and for each day you carry out the orders of the day. Points raise your rank
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
 - **Missions with briefings:** every mission has an objective and a tip. Besides planes you destroy observation balloons
   (radar aerostats in the modern era), an airship (AWACS), a supply train, ground bases and warships at sea. Yellow arrows with the name of the target show the way.
@@ -110,4 +113,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `front.js` battle for the front · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.

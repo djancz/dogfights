@@ -91,6 +91,18 @@
     }
   };
 
+  // pěšák u fronty, dívá se doprava. o: { era, side, run, fire, time }
+  DF.drawSoldier = function (g, o) {
+    const coat = o.era === 1 ? (o.side ? '#5c6158' : '#6f6440') : o.era === 2 ? (o.side ? '#59605a' : '#665f3c') : o.side ? '#4c553c' : '#7d7352', step = o.run ? Math.sin(o.time * 14) * 3.2 : 0, low = o.run ? 0 : 3.4; // bez běhu klečí
+    g.strokeStyle = '#2f2b22'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath();
+    g.moveTo(0, -6 + low); g.lineTo(-2 - step, 0); g.moveTo(0, -6 + low); g.lineTo(low ? 3.6 : 2 + step, 0); g.stroke();
+    g.strokeStyle = coat; g.lineWidth = 3.6; g.beginPath(); g.moveTo(0, -6 + low); g.lineTo(o.run ? 1.6 : 0.6, -12 + low); g.stroke();
+    g.strokeStyle = '#1d1b18'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-1, -10 + low); g.lineTo(9, -10.6 + low); g.stroke();
+    g.fillStyle = '#c9a07a'; g.beginPath(); g.arc(1.4, -14.4 + low, 2, 0, TAU); g.fill(); g.fillStyle = o.side ? '#4a4f49' : '#5d5636'; g.beginPath(); g.arc(1.4, -15 + low, 2.5, Math.PI, 0); g.fill();
+    if (o.fire) { g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(11, -10.7 + low, 2.2, 0, TAU); g.fill(); }
+    g.lineCap = 'butt';
+  };
+
   // letec u světlice: mává, když se blíží letadlo. o: { time, side, wave: 0–1, id }
   DF.drawAirman = function (g, o) {
     g.save(); g.translate(-58, 0); g.rotate(0.24); // vrak jeho letounu

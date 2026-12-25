@@ -33,7 +33,7 @@
 
   G.isVehicle = (t) => !!VEHICLES[t.kind];
   // cíl, bez kterého mise neskončí: vlastní vozidla a hlídky pronásledující letce se nepočítají
-  G.needed = function (t) { return t.side !== (this.slots[0] || {}).side && !(this.levelDef && this.levelDef.rescue && VEHICLES[t.kind]); };
+  G.needed = function (t) { return t.side !== (this.slots[0] || {}).side && !(VEHICLES[t.kind] && (this.cfg.front || (this.levelDef && this.levelDef.rescue))); };
 
   G.addVehicle = function (kind, x, side, dir, to, speed) {
     const v = VEHICLES[kind], hp = v.hp[this.era - 1];
@@ -78,6 +78,7 @@
 
   // Stavba, na kterou letí nepřátelský bombardér. Ve městě pokaždé nejbližší stojící čtvrť.
   G.raidBase = function (p) {
+    if (this.cfg.front) return this.frontRaid(p);
     const h = this.home;
     if (!h || h.side === p.side) return null;
     if (h.kind !== 'block') return h.dead ? null : h;
@@ -103,6 +104,7 @@
   };
 
   G.stepVehicle = function (t, dt) {
+    if (this.cfg.front) { if (!this.over) t.x = wrapX(t.x + t.dir * t.speed * dt); t.y = terrain(t.x); return; } // kam má jet, určuje front.js
     if (t.speed && dx(t.x, t.to) * t.dir > 0) t.x = wrapX(t.x + t.dir * t.speed * dt); else t.speed = 0;
     t.y = terrain(t.x);
     if (t.speed || this.over) return;

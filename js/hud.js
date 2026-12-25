@@ -189,6 +189,18 @@
   const wingOf = (g) => g.planes.find((p) => p.wing && p.st === 'fly');
 
   // průzkum: všechno je vyfocené, zbývá návrat
+  // Bitva o frontu: pruh s podílem území, zbývající čas a přerušené zásobování
+  function frontBar(ctx, g, w, y) {
+    const share = g.frontShare(), bw = Math.min(380, w * 0.4), x = w / 2 - bw / 2, left = Math.max(0, DF.FRONT.time - g.t), at = x + bw * share;
+    const seconds = Math.ceil(left), clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    ctx.fillStyle = 'rgba(18,13,8,0.75)'; ctx.fillRect(x - 3, y - 11, bw + 6, 14);
+    ctx.fillStyle = '#6fae62'; ctx.fillRect(x, y - 8, bw * share, 8); ctx.fillStyle = '#c9503a'; ctx.fillRect(at, y - 8, bw * (1 - share), 8);
+    ctx.fillStyle = 'rgba(255,246,220,0.75)'; ctx.fillRect(w / 2 - 0.75, y - 11, 1.5, 14); // polovina
+    ctx.fillStyle = '#fff6dc'; ctx.strokeStyle = 'rgba(18,13,8,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(at - 6, y - 16); ctx.lineTo(at + 6, y - 16); ctx.lineTo(at, y - 7); ctx.closePath(); ctx.stroke(); ctx.fill();
+    text(ctx, L('fr.hud', { p: Math.round(share * 100), t: clock }), w / 2, y + 19, 14, left < 45 ? '#ff9a6a' : share >= 0.5 ? '#cfe6b8' : '#f0c080', 'center');
+    const cut = g.bases.filter((b) => b.kind === 'depot' && b.dead).map((b) => L(b.home ? 'fr.cutUs' : 'fr.cut', { s: Math.max(1, Math.ceil(b.hitT || 0)) }));
+    if (cut.length) text(ctx, cut.join('  ·  '), w / 2, y + 37, 12, '#f0c080', 'center');
+  }
   const goHome = (g) => !!(g.levelDef && g.levelDef.recon && g.targets.length && !g.targetsLeft() && !g.over);
   // za kolik sekund dojede k letci hlídka
   const patrolIn = (g, t) => { const eta = g.patrolEta(t); return eta == null ? '' : ` ${Math.ceil(eta)} s`; };
@@ -278,8 +290,8 @@
   function drawTitle(v) {
     const { ctx, g, w, h } = v, k = clamp(Math.min(g.t / 0.35, (TITLE_T - g.t) / 0.7), 0, 1);
     if (g.t > TITLE_T || g.training || !k) return;
-    const bots = g.mode === 'bots', name = !bots ? L('era.duel') : g.survival ? L('sv.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : DF.levelName(g.cfg.level);
-    const sub = !bots ? L('hud.toKills', { n: g.target || g.cfg.target }) : g.survival ? L('sv.desc') : g.cfg.orders ? `${L('ord.name')} · ${DF.eraName(g.era)}` : L('brief.mission', { n: g.cfg.level + 1, total: DF.LEVELS.length, era: DF.eraName(g.era) });
+    const bots = g.mode === 'bots', name = !bots ? L('era.duel') : g.survival ? L('sv.name') : g.cfg.front ? L('fr.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : DF.levelName(g.cfg.level);
+    const sub = !bots ? L('hud.toKills', { n: g.target || g.cfg.target }) : g.survival ? L('sv.desc') : g.cfg.front ? DF.eraName(g.era) : g.cfg.orders ? `${L('ord.name')} · ${DF.eraName(g.era)}` : L('brief.mission', { n: g.cfg.level + 1, total: DF.LEVELS.length, era: DF.eraName(g.era) });
     ctx.save(); ctx.globalAlpha = k; ctx.translate(w / 2, h * (DF.Touch.on ? 0.36 : 0.68)); const s = 0.94 + 0.06 * Math.min(1, g.t / 0.5); ctx.scale(s, s);
     ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.font = `50px ${DISPLAY}`;
     ctx.strokeStyle = 'rgba(20,12,5,0.8)'; ctx.lineWidth = 8; ctx.strokeText(name, 0, 0); ctx.fillStyle = '#f6dc96'; ctx.fillText(name, 0, 0);
@@ -339,18 +351,20 @@
     for (const b of g.bases || []) {
       if (b.dead) continue;
       const raid = b.home && (g.goals || []).find((q) => q.k === 'base' && q.eta != null && q.eta < 40);
-      if (!b.home) { goalArrow(b.x, b.y - b.h, L(g.training ? 'hud.depot' : 'hud.foeBase')); groundMark(v, b.x, b.y - b.h - 38, y0, y1); }
+      if (g.cfg.front && b.side === mine) continue;
+      if (!b.home) { goalArrow(b.x, b.y - b.h, L(g.training || g.cfg.front ? 'hud.depot' : 'hud.foeBase')); groundMark(v, b.x, b.y - b.h - 38, y0, y1); }
       else if (b.kind === 'block') { if (g.home === b) addArrow(b.x, b.y - b.h, 0, 'base', 'rgba(110,190,120,0.9)', L('hud.city'), '#9fd6a4'); } // jedna šipka za celé město
       else if (raid && raid.eta < 15) addArrow(b.x, b.y - b.h, 0, 'base', `rgba(255,120,80,${0.7 + 0.3 * Math.sin(R.time() * 7)})`, L('hud.home'), '#ff9a7a'); // nálet je tu
       else if (raid || goHome(g)) addArrow(b.x, b.y - b.h, 0, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
     }
     for (const q of g.targets || []) {
-      if (q.dead || !g.needed(q)) continue;
+      if (q.dead || !g.needed(q)) { if (!q.dead && g.cfg.front && q.side !== mine) groundMark(v, q.x, q.y - q.h - 26, y0, y1); continue; }
       const men = q.kind === 'airman', col = 'rgba(245,210,90,0.95)';
       if (men) addArrow(q.x, q.y - 100, 0, 'target', g.patrolEta(q) < 20 ? 'rgba(255,120,80,0.95)' : col, L('hud.airman').toUpperCase() + patrolIn(g, q), '#f5d25a');
       else goalArrow(q.x, q.kind === 'photo' ? q.y - 130 : q.dir ? q.y - 30 : q.y, DF.targetName(q.kind, g.era));
       if (q.dir) groundMark(v, q.x, q.y - q.h - 34, y0, y1);
     }
+    if (g.cfg.front && g.line && !g.over) addArrow(g.line.x, DF.terrain(g.line.x) - 60, 0, 'base', 'rgba(255,240,205,0.95)', L('fr.line').toUpperCase(), '#fff0cd');
     for (const k of g.pickups || []) addArrow(k.x, k.y, 3, 'base', 'rgba(120,220,140,0.85)');
     // u levého a pravého okraje až pod panelem letounu (a pod řadou životů)
     let topL = box.t, topR = box.t;
@@ -488,7 +502,7 @@
     text(ctx, sc, w / 2 - 24, 40, 26, '#f6dc96', 'center');
     if (v.coop) { planeIcon(ctx, sl.type, w / 2 + 76, 30, 24, sl.paint); text(ctx, String(Math.max(0, sl.lives)), w / 2 + 112, 38, 20, '#f6dc96', 'center'); }
     else text(ctx, '×' + (sl.mult || 1), w / 2 + 92, 40, 20, (sl.mult || 1) > 1 ? '#ffb85a' : '#b8a27a', 'center');
-    text(ctx, g.training ? L('tr.name') : g.survival ? L('sv.hud', { n: g.survival.wave }) : g.cfg.orders ? DF.ordersName(g.cfg.orders) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
+    text(ctx, g.training ? L('tr.name') : g.survival ? L('sv.hud', { n: g.survival.wave }) : g.cfg.front ? L('fr.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
     // životy (ikony letadla)
     const lifeY = PLANES[sl.type].missiles ? 172 : 136, lives = g.training || v.coop ? 0 : Math.max(0, sl.lives);
     for (let i = 0; i < Math.min(8, lives); i++) planeIcon(ctx, sl.type, 36 + i * 30, lifeY, 24, sl.paint);
@@ -506,11 +520,12 @@
     }
     const ty = v.split ? 80 : 128; // při rozdělení je radar na předělu, úkoly se posunou na jeho místo
     if (g.training) trainPanel(ctx, g.training, w);
+    else if (g.cfg.front) frontBar(ctx, g, w, ty);
     else if (parts.length) text(ctx, parts.join('  ·  '), w / 2, ty, 13, '#f1e8cf', 'center');
     const goals = goalTexts(g);
     if (goals.length) text(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, ty + 18, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080', 'center');
     else if (goHome(g)) text(ctx, L(g.levelDef.rescue ? 'hud.goHomeMen' : 'hud.goHome'), w / 2, ty + 18, 14, '#b8e08a', 'center');
-    else if (!left && !g.training && (bl || g.targetsLeft())) text(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080', 'center');
+    else if (!left && !g.training && !g.cfg.front && (bl || g.targetsLeft())) text(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080', 'center');
     // wingman: výdrž pod řadou zbývajících letounů
     const wing = wingOf(g);
     if (wing) {
@@ -538,14 +553,19 @@
       ctx.fillStyle = 'rgba(90,150,200,0.6)';
       for (const o of [-rw, 0, rw]) { const a = Math.max(rx, mx + o - half), b = Math.min(rx + rw, mx + o + half); if (b > a) ctx.fillRect(a, ry + rh - 3, b - a, 3); }
     }
+    if (g.cfg.front && g.line) { // území obou stran a fronta
+      const [a, b] = DF.FRONT.hq, [lx] = rpos(g.line.x, 0), k = rw / DF.W;
+      for (const [from, len, col] of [[lx - dx(a, g.line.x) * k, dx(a, g.line.x) * k, 'rgba(111,174,98,0.42)'], [lx, dx(g.line.x, b) * k, 'rgba(201,80,58,0.42)']]) for (const o of [-rw, 0, rw]) { const p = Math.max(rx, from + o), q = Math.min(rx + rw, from + len + o); ctx.fillStyle = col; if (q > p) ctx.fillRect(p, ry + rh - 9, q - p, 9); }
+      ctx.fillStyle = '#fff6dc'; ctx.fillRect(lx - 1, ry + rh - 16, 2, 16);
+    }
     for (const b of g.bases || []) {
       const [bx] = rpos(b.x, 0);
-      ctx.fillStyle = b.dead ? 'rgba(120,120,120,0.6)' : b.home ? '#8fd69a' : '#f08a3a'; ctx.fillRect(bx - 4, ry + rh - 8, 8, 6);
+      ctx.fillStyle = b.dead ? 'rgba(120,120,120,0.6)' : b.side === v.mySide ? '#8fd69a' : '#f08a3a'; ctx.fillRect(bx - 4, ry + rh - 8, 8, 6);
     }
     for (const t of g.targets || []) {
       if (t.dead) continue;
       const [tx, ty] = rpos(t.x, t.y);
-      ctx.fillStyle = '#f5d25a'; ctx.fillRect(tx - 3, (t.dir ? ry + rh - 7 : ty - 3), 6, t.dir ? 4 : 6);
+      ctx.fillStyle = g.cfg.front ? (t.side === v.mySide ? '#a8e0a0' : '#ff8a5a') : '#f5d25a'; ctx.fillRect(tx - 3, (t.dir ? ry + rh - 7 : ty - 3), 6, t.dir ? 4 : 6);
     }
     for (const k of g.pickups || []) { const [kx, ky] = rpos(k.x, k.y); ctx.fillStyle = '#7fe08f'; ctx.fillRect(kx - 1, ky - 3, 2, 6); ctx.fillRect(kx - 3, ky - 1, 6, 2); }
     for (const m of g.missiles || []) {

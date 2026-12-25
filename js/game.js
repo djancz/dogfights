@@ -99,7 +99,7 @@
   const BASE_FIELDS = [['id', 0], ['x', 0], ['y', 0], ['w', 0], ['h', 0], ['hp', 1], ['maxhp', 0], ['side', 0], ['kind', ['hangar', 'depot', 'hq', 'bunker', 'radar', 'block']], ['dead', BOOL], ['home', BOOL], ['hitT', 2]];
   const TARGET_FIELDS = [['id', 0], ['x', 1], ['y', 1], ['w', 0], ['h', 0], ['hp', 2], ['maxhp', 2], ['side', 0], ['kind', ['balloon', 'airship', 'train', 'ship', 'photo', 'giant', 'truck', 'tank', 'airman']], ['dead', BOOL], ['gone', BOOL],
     ['dir', 0], ['speed', 0], ['vx', 1], ['vy', 0], ['rot', 2], ['ax', 0], ['by', 0]];
-  const GOAL_FIELDS = [['k', ['scout', 'base', 'front', 'escort', 'column', 'city', 'rescue']], ['st', ['open', 'won', 'lost']], ['eta', 1], ['flee', BOOL]];
+  const GOAL_FIELDS = [['k', ['scout', 'base', 'front', 'escort', 'column', 'city', 'rescue', 'line']], ['st', ['open', 'won', 'lost']], ['eta', 1], ['flee', BOOL]];
   const MISSION = { turrets: TURRET_FIELDS, bases: BASE_FIELDS, targets: TARGET_FIELDS, goals: GOAL_FIELDS };
   const pack = (F, o) => F.map(([k, d]) => (d === BOOL ? (o[k] ? 1 : 0) : Array.isArray(d) ? d.indexOf(o[k]) : roundTo(o[k] || 0, d)));
   const okPack = (F, a) => Array.isArray(a) && a.length === F.length && F.every(([k, d], i) => fin(a[i]) && (k === 'id' || k === 'follow' || Math.abs(a[i]) < 2e4) && (!Array.isArray(d) || typeof d[a[i]] === 'string'));
@@ -117,7 +117,7 @@
     /**
      * cfg: { mode:'bots'|'versus', era, level, diff, players:[{type, paint}], target, seed, remote:bool }
      * mode 'bots' místo mise z kampaně (level) umí i survival:true (nekonečné vlny), training:true (výcvik)
-     * a orders: semínko mise složené náhodně (DF.orders);
+     * a orders: semínko mise složené náhodně (DF.orders); front:true = bitva o frontu (front.js)
      * v souboji ('versus') wings = kolik wingmanů má každý hráč; jejich sestřely se počítají jemu
      * dva hráči v players = kooperace: stejná strana, společná zásoba letounů
      * remote = true -> klient online hry (nesimuluje, jen přijímá snapshoty)
@@ -150,7 +150,7 @@
       this.taken = []; // zabraná místa na zemi [střed, půl šířky]
       this.rand = DF.rng((cfg.seed || 1234) + (cfg.level || 0) * 77);
       this.assist = true;
-      this.levelDef = cfg.mode === 'bots' ? (cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : cfg.orders ? DF.orders(cfg.orders, cfg.era, cfg.remote ? cfg.gen || 1 : DF.GEN) : DF.LEVELS[cfg.level]) : null;
+      this.levelDef = cfg.mode === 'bots' ? (cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : cfg.front ? DF.FRONT : cfg.orders ? DF.orders(cfg.orders, cfg.era, cfg.remote ? cfg.gen || 1 : DF.GEN) : DF.LEVELS[cfg.level]) : null;
       this.themeName = (this.levelDef && this.levelDef.theme) || cfg.theme || 'day';
       this.survival = cfg.survival ? { wave: 1 } : null;
       this.training = cfg.training ? new DF.Training(this) : null;
@@ -165,7 +165,8 @@
       this.nextLife = LIFE_EVERY;
       this.goals = []; // vedlejší cíle za bonus: { k: 'scout' | 'base' | 'front' | 'escort', st: 'open' | 'won' | 'lost' }
       this.home = null; // naše základna
-      if (cfg.mode === 'bots' && !cfg.survival && !cfg.training) DF.missionTerrain(DF.missionSeed(cfg), 3000, this.levelDef, cfg.era);
+      if (cfg.front) DF.frontTerrain(cfg.seed || 1);
+      else if (cfg.mode === 'bots' && !cfg.survival && !cfg.training) DF.missionTerrain(DF.missionSeed(cfg), 3000, this.levelDef, cfg.era);
       else {
         const s = (cfg.seed || 1234) % 997;
         DF.setTerrain(1 + s, [[3000, 200], [5200, 200]], s % 3 === 1 ? { x: 9300, w: 4200 } : null); // třetina náhodných krajin má moře
@@ -206,6 +207,7 @@
           this.goals.push({ k: 'escort', st: 'open', id: b.id });
         }
         if (this.training) return; // cíle si přidávají kroky výcviku
+        if (cfg.front) { this.setupFront(side); return; }
         const waves = (this.survival ? [DF.survivalWave(1), DF.survivalWave(2)] : lv.waves).map((q, i) => this.coopWave(q, i));
         let skillSum = 0, skillN = 0;
         for (const wave of waves) for (const [, n, skill] of wave) { skillSum += skill * n; skillN += n; }
@@ -326,7 +328,7 @@
     }
 
     stepWaves(dt) {
-      if (this.mode !== 'bots' || this.over || this.training) return;
+      if (this.mode !== 'bots' || this.over || this.training || this.cfg.front) return;
       this.waveT += dt;
       const eside = 1 - this.slots[0].side;
       let foes = 0;
@@ -472,6 +474,7 @@
             if (goal.eta == null || s < goal.eta) goal.eta = s;
           }
         } else if (goal.k === 'column') this.stepColumnGoal(goal);
+        else if (goal.k === 'line') goal.eta = this.frontShare() * 100;
         else if (goal.k === 'escort') {
           const p = this.planeById(goal.id);
           if (!p || p.st !== 'fly') this.setGoal('escort', false, p ? p.x : 0, p ? p.y : 0);
@@ -821,6 +824,7 @@
       this.collidePlanes(dt);
       this.stepGoals(dt);
       if (this.levelDef && this.levelDef.city) this.stepLeavers();
+      if (this.cfg.front && !this.over) this.stepFront(dt);
       if (this.survival && !this.over) this.survivalClears(); // ještě před prohrou: bonus může přinést letoun navíc
       this.stepSlots(dt);
       // úklid
@@ -1233,7 +1237,7 @@
     }
 
     damageBase(b, amt, owner) {
-      if (b.dead || this.truce) return;
+      if (b.dead || b.fixed || this.truce) return;
       b.hp -= amt;
       b.hitT = 0.25;
       if (b.hp <= 0) {
@@ -1241,6 +1245,7 @@
         this.event('boom', b.x, b.y - 10, 2.6);
         this.event('baseDown', b.x, b.y, 1, { kind: b.kind });
         if (!b.home) this.creditKill(owner, PTS.base, b.x, b.y - b.h);
+        if (b.supply) this.event('depot', b.x, b.y - 40, 1, { ok: b.home ? 0 : 1 });
       }
     }
 
@@ -1608,7 +1613,7 @@
 
     checkOver(dt) {
       if (this.over) { this.overT += dt; return; }
-      if (this.survival || this.training) return; // Přežití končí jen ztrátou letounů, výcvik posledním krokem
+      if (this.survival || this.training || this.cfg.front) return; // Přežití končí jen ztrátou letounů, výcvik posledním krokem, bitva o frontu ve front.js
       if (this.mode === 'bots') {
         const clear = this.basesLeft() === 0 && this.targetsLeft() === 0, why = this.lostCause();
         if (why) { this.over = { win: false, why }; this.overT = 0; return; }
@@ -1723,6 +1728,7 @@
         }
         for (const q of this.goals) if (q.eta < 0) q.eta = null;
         this.home = this.bases.find((b) => b.home) || null;
+        if (this.cfg.front) this.syncFront();
         this.left = n(s.left);
         // celý seznam, ne jen událost: snapshot, ve kterém eso padlo, se mohl ztratit
         if (Array.isArray(s.aces)) this.acesDown = s.aces.slice(0, 20).filter((id) => own(DF.ACES, id));
@@ -1732,7 +1738,7 @@
         pid: n(sl.pid), kills: n(sl.kills), lives: n(sl.lives), respawnT: n(sl.respawnT), waiting: !!sl.waiting, deaths: n(sl.deaths), score: n(sl.score), mult: n(sl.mult) || 1, out: !!sl.out, shots: n(sl.shots), hits: n(sl.hits), bestCombo: n(sl.bestCombo),
       }, { type: this.cfg.players[i].type, paint: this.cfg.players[i].paint, side: PLANES[this.cfg.players[i].type].side }));
       const o = s.over && typeof s.over === 'object' ? s.over : null;
-      this.over = o && { win: !!o.win, draw: !!o.draw, winner: o.winner === 1 ? 1 : 0, t: n(o.t), bonus: n(o.bonus), wave: n(o.wave), lost: Array.isArray(o.lost) ? GOAL_FIELDS[0][1].filter((k) => o.lost.includes(k)) : [] };
+      this.over = o && { win: !!o.win, draw: !!o.draw, winner: o.winner === 1 ? 1 : 0, t: n(o.t), bonus: n(o.bonus), wave: n(o.wave), front: n(o.front), lost: Array.isArray(o.lost) ? GOAL_FIELDS[0][1].filter((k) => o.lost.includes(k)) : [] };
       if (o && DF.LOST_CAUSES.includes(o.why)) this.over.why = o.why;
       for (const e of s.events || []) { e.s = clamp(fin(e.s) ? e.s : 1, 0, 4); this.events.push(e); }
       return true;

@@ -41,6 +41,8 @@ function checkSame({ host, guest, hostDF, guestDF, at }) {
   host.clouds.forEach((c, i) => assert.ok(Math.abs(c.x - guest.clouds[i].x) < 1 && c.y === guest.clouds[i].y, `${at}: cloud ${i}`));
 }
 
+const hostDX = ({ host, guest, hostDF }) => hostDF.dx(host.line.x, guest.line.x); // o kolik vidí host frontu jinde
+
 const sync = (era) => {
   test(`the guest sees the same game, era ${era}`, () => {
     const [a, b] = PLANE[era];
@@ -48,6 +50,9 @@ const sync = (era) => {
     checkSame(playOnline({ mode: 'bots', era, survival: true, diff: 'normal', seed: 12, players: [{ type: a }, { type: a }] }, 60));
     checkSame(playOnline({ mode: 'bots', era, orders: 20261224, gen: 2, diff: 'normal', seed: 20261224, players: [{ type: a }, { type: a }] }, 60));
     checkSame(playOnline({ mode: 'bots', era, orders: 12, gen: 2, diff: 'normal', seed: 12, players: [{ type: a }, { type: a }] }, 30));
+    const line = playOnline({ mode: 'bots', era, front: true, diff: 'normal', seed: 21, theme: 'day', players: [{ type: a }, { type: a }] }, 60);
+    checkSame(line);
+    assert.ok(Math.abs(hostDX(line)) < 8, `${line.at}: the front is ${hostDX(line)} px elsewhere`);
     for (const level of [5, 7, 8, 10, 11, 12, 13, 14]) checkSame(playOnline({ mode: 'bots', era, level, diff: 'normal', seed: 13, players: [{ type: a }, { type: a }] }, 45));
   });
 };

@@ -43,6 +43,18 @@ test('progress survives until the page is closed when the browser refuses to sav
   assert.equal(Progress.unsaved(), true);
 });
 
+test('the battle for the front keeps the best result and gives one point per era', () => {
+  const DF = loadGame(), Pr = DF.Progress, points = () => Pr.rank().pts;
+  assert.deepEqual(Pr.front(2, 'normal'), { share: 0, score: 0 });
+  assert.equal(Pr.setFront(2, 'normal', 41, 3000).first, false); assert.equal(points(), 0);
+  assert.equal(Pr.setFront(2, 'normal', 96, 9000, true).first, false); // ve dvou se vede zvlášť a bod není
+  assert.equal(points(), 0);
+  const old = Pr.setFront(2, 'hard', 60, 2000); assert.equal(old.first, true); assert.equal(points(), 1);
+  assert.equal(Pr.setFront(2, 'normal', 70, 1000).first, false); assert.equal(points(), 1);
+  assert.deepEqual(Pr.front(2, 'normal'), { share: 70, score: 3000 });
+  assert.deepEqual(Pr.front(2, 'normal', true), { share: 96, score: 9000 });
+});
+
 test('damaged storage reads as an empty one', () => {
   const store = { df_prog_1: 'x', df_medals_1: '9z', df_surv_1: '|', df_log: '{', df_days: 'a|b', df_aces: ',,', df_paint: 'nope', df_day_1: '||', df_diff: '?' };
   const { Progress } = loadGame({ store });
