@@ -24,6 +24,7 @@
     st.id = p.id; st.p = p;
   }
 
+  const MISSES = 14; // tolik ran bez zásahu, než výcvik ukáže bod předsazení
   const STEPS = {
     turn: { // plný kruh vlastním zatáčením
       start(g, me, st) { st.sum = 0; st.a = me.a; },
@@ -55,9 +56,15 @@
       start(g, me, st) { st.used = new Set(); },
       prog(g, me, inp, dt, st) { if (me.man) st.used.add(me.man.k); return st.used.size / 2; },
     },
-    duel: {
-      start(g, me, st) { drone(g, me, st); },
-      prog(g, me, inp, dt, st) { return shotDown(g, me, st) ? 1 : 0.9 * (1 - st.p.hp / st.p.maxhp); },
+    duel: { // po delší sérii mimo se ukáže, kam mířit; s prvním zásahem pomůcka zmizí
+      start(g, me, st) { drone(g, me, st); st.hits = g.slots[0].hits; st.from = g.slots[0].shots; },
+      prog(g, me, inp, dt, st) {
+        const sl = g.slots[0];
+        if (sl.hits > st.hits) { st.hits = sl.hits; st.from = sl.shots; }
+        st.aim = sl.shots - st.from >= MISSES && st.p.st === 'fly' ? DF.leadPoint(me, st.p) : null;
+        st.lost = sl.shots - st.from >= MISSES;
+        return shotDown(g, me, st) ? 1 : 0.9 * (1 - st.p.hp / st.p.maxhp);
+      },
     },
     missile: {
       start(g, me, st) { drone(g, me, st, 'missile'); },
@@ -88,11 +95,14 @@
   class Training {
     constructor(g) {
       this.g = g;
-      this.list = g.era === 3 ? ['turn', 'thr', 'fire', 'missile', 'flare', 'bomb', 'ace'] : ['turn', 'thr', 'fire', 'bomb', 'ace', 'duel'];
+      this.list = g.era === 3 ? ['turn', 'thr', 'fire', 'duel', 'missile', 'flare', 'ace', 'bomb'] : ['turn', 'thr', 'fire', 'duel', 'ace', 'bomb'];
       this.i = 0; this.prog = 0; this.wait = 1.2; this.st = null; this.pid = 0;
     }
     // název právě plněného kroku; null = pochvala mezi kroky
     get step() { return this.wait > 0 && this.i > 0 ? null : this.list[Math.min(this.i, this.list.length - 1)]; }
+    // pomůcka pro míření: bod před cvičným letounem, nebo null; lost = hráč se zatím netrefil a má číst radu
+    get aim() { return (this.step === 'duel' && this.st && this.st.aim) || null; }
+    get lost() { return !!(this.step === 'duel' && this.st && this.st.lost); }
     update(dt, inp) {
       const g = this.g, me = g.humanPlane(0);
       if (g.over || !me || me.st !== 'fly') return;

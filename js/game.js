@@ -49,12 +49,21 @@
   const GUN_KIND = { 1: 'mg', 2: 'flak', 3: 'aaa' };
   // bedny na padáku; oprava padá častěji
   const PICKUP_KINDS = { 1: ['repair', 'repair', 'ammo', 'power', 'armor'], 2: ['repair', 'repair', 'ammo', 'power', 'armor'], 3: ['repair', 'repair', 'ammo', 'missile', 'power', 'armor'] };
+  const SHOT_LIFE = 0.75; // s: jak dlouho letí střela stíhačky
   const AB_AGAIN = 0.15; // kolik paliva musí po vyčerpání přibýt, než přídavné spalování znovu naskočí
   const POWER_T = 12, ARMOR_T = 10; // s: zápalná munice (dvojnásobné zásahy) a pancíř (jen 30 % poškození)
   DF.BOOSTS = { power: POWER_T, armor: ARMOR_T };
 
   // Srážka: křehký dvouplošník ztratí nejvýš stejný díl výdrže jako odolnější letoun
   const ramDamage = (p, max) => Math.min(max, PLANES[p.type].hp * 0.42);
+
+  // Kam zamířit příď, aby střela z kulometu potkala cíl. Letoun letí za přídí, takže střele přidá svou rychlost. null = mimo dostřel.
+  DF.leadPoint = (p, q) => {
+    const sp = PLANES[p.type], speed = (sp.muzzle || 650) + p.v, rx = dx(p.x, q.x), ry = q.y - p.y;
+    let time = 0;
+    for (let i = 0; i < 8; i++) time = Math.max(0, Math.hypot(rx + q.vx * time, ry + q.vy * time) - sp.len * 0.45) / speed;
+    return time > SHOT_LIFE ? null : { x: wrapX(q.x + q.vx * time), y: q.y + q.vy * time };
+  };
 
   // vagóny vlaku, lokomotiva první: každý stojí na svém kousku terénu (stejně je kreslí render.js)
   const TRAIN_CARS = 4;
@@ -921,7 +930,7 @@
           p.cd = Math.max(p.cd, -dt) + sp.fire; // zbytek kroku se neztrácí: kadence nezávisí na obnovovací frekvenci
           p.ammo -= sp.jet ? 0.8 : 1;
           const ang = p.a + (this.rand() - 0.5) * 0.04;
-          this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, muzzle, p.vx, p.vy, 0.75, (p.dmgMul || 1) * (p.power > 0 ? 2 : 1));
+          this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, muzzle, p.vx, p.vy, SHOT_LIFE, (p.dmgMul || 1) * (p.power > 0 ? 2 : 1));
           this.event('shot', p.x, p.y, 1, { id: p.id });
         }
         if (inp.bomb && p.bombs > 0 && p.bcd <= 0) {

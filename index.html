@@ -71,10 +71,16 @@
   .row { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
   .card { width:205px; padding:10px 10px 12px; border:2px solid var(--ink); background:rgba(255,248,224,.5); cursor:pointer; border-radius:3px; text-align:center; font-size:14px; }
   .card:hover { background:rgba(255,248,224,.95); transform:translateY(-2px); }
-  .card .nation { opacity:.7; margin-top:4px; }
+
   .row.many { gap:10px; }
-  .many .plane-card { width:280px; display:grid; grid-template-columns:104px 1fr; align-items:center; gap:4px 10px; padding:8px 10px; text-align:left; font-size:13px; } /* šest letounů: naležato ve dvou řadách */
-  .many .plane-card canvas { width:104px; height:53px; margin:0; } .many .plane-card b { font-size:14px; margin-bottom:3px; } .many .plane-card .nation { margin-top:1px; font-size:12px; }
+  .btns button small { display:block; font-size:13px; opacity:.85; letter-spacing:0; margin-top:2px; }
+  .btns .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .btns .pair button { padding:11px 8px; }
+  .near { margin:12px 0 0; font-size:16px; color:var(--red); }
+  .keys-line { white-space:pre-line; font-size:14px; margin:12px auto 0; max-width:640px; }
+  .plane-card p { margin:4px 0 0; font-size:13px; line-height:1.25; }
+  .many .plane-card p { grid-column:1 / -1; margin:0; }
+  .many .plane-card { width:280px; display:grid; grid-template-columns:118px 1fr; align-items:center; gap:4px 10px; padding:8px 10px; text-align:left; font-size:13px; } /* šest letounů: naležato ve dvou řadách */
+  .many .plane-card canvas { width:118px; height:60px; margin:0; } .many .plane-card b { font-size:14px; margin-bottom:3px; }
   .card.sel { outline:3px solid var(--red); background:rgba(255,248,224,.95); }
   .card:focus-visible, button:focus-visible { outline:3px solid #e0a73a; outline-offset:2px; }
   .card:focus-visible { background:rgba(255,248,224,.95); }
@@ -170,6 +176,7 @@
   @media (max-width: 900px) { .hint { font-size:12px; line-height:1.25; } }
   .era-card { width:276px; padding:18px 12px; }
   .era-card h3 { font-family:var(--display); font-weight:700; font-synthesis:none; margin:6px 0; font-size:24px; }
+  .era-card canvas { width:226px; height:114px; margin-bottom:10px; } .era-card p { margin:8px 0 0; opacity:.75; }
   .big { font-size:46px; font-family:var(--display); font-weight:700; font-synthesis:none; margin:.1em 0; }
   .win { color:#2f6a25; } .lose { color:var(--red); }
   /* telefon na šířku */
@@ -182,10 +189,11 @@
     .row { gap:9px; margin-top:8px; } .seg.lang, .seg.snd, .rank, .paints { margin-top:8px; }
     .card { width:172px; padding:6px; font-size:12px; } .card canvas { height:56px; }
     .many .plane-card canvas { width:78px; height:40px; }
-    .many .plane-card { width:252px; grid-template-columns:78px 1fr; padding:4px 8px; font-size:11.5px; } .many .plane-card b { font-size:12.5px; }
-    .era-card { width:236px; padding:8px; } .era-card h3 { font-size:19px; margin:2px 0; }
+    .many .plane-card { width:min(252px, 29vw); grid-template-columns:78px 1fr; gap:1px 8px; padding:3px 8px; font-size:11.5px; } .many .stat { margin:1px 0; } .many .stat span:first-child { width:52px; } .many .plane-card b { font-size:12.5px; } .many .plane-card p { font-size:11px; } .many .stat.load { display:none; }
+    .btns .pair { display:contents; } .btns button small { font-size:11.5px; margin-top:0; } .near { margin-top:6px; font-size:14px; }
+    .era-card { width:min(236px, 29vw); padding:8px; } .era-card h3 { font-size:19px; margin:2px 0; } .era-card canvas { width:150px; height:76px; margin-bottom:4px; } .era-card p { margin:3px 0 0; }
     .seg button, .seg.lang button, .seg.snd button { font-size:13px; padding:4px 12px; }
-    .lv { gap:6px; margin-top:8px; } .lv button { padding:4px 5px; font-size:13px; } .lv button b { font-size:17px; }
+    .lv { gap:6px; margin-top:8px; } .lv button { padding:2px 5px; font-size:13px; line-height:1.15; } .lv button b { font-size:17px; }
     .lv-extra { margin-top:7px; } .lv-extra button { padding:5px 10px; }
     .brief-name { font-size:26px; margin:2px 0; } .brief-text { font-size:15px; line-height:1.3; } .brief hr { margin:6px 50px; } .brief h3 { display:none; }
     .brief-tip { font-size:13.5px; line-height:1.3; } .brief-extra, .brief-medals { margin-top:5px; }

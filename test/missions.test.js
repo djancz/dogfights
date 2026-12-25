@@ -49,6 +49,26 @@ test('training can be finished step by step', () => {
   }
 });
 
+test('the training aid points where the shots meet the target', () => {
+  for (const era of [1, 2, 3]) {
+    const DF = loadGame(), g = new DF.Game({ mode: 'versus', era, target: 5, seed: 1, players: [{ type: DF.PLAYER_CHOICES[era][0][0] }, { type: DF.PLAYER_CHOICES[era][1][0] }] });
+    const [me, foe] = [g.humanPlane(0), g.humanPlane(1)];
+    let hits = 0;
+    g.clouds = []; g.rand = () => 0.5; // bez rozptylu
+    for (const angle of [0.6, 1.5, 2.4, -1.5]) {
+      g.bullets = [];
+      Object.assign(me, { x: 4000, y: -1200, a: 0, inv: 0, cd: 0, ammo: 100 }); Object.assign(foe, { x: 4330, y: -1200, a: angle, inv: 0, hp: foe.maxhp });
+      g.step(DT, [{}, {}]);
+      const at = DF.leadPoint(me, foe), before = g.slots[0].hits;
+      me.a = Math.atan2(at.y - me.y, DF.dx(me.x, at.x));
+      const { a: course, v } = foe;
+      for (let i = 0; i < 1 / DT; i++) { Object.assign(foe, { a: course, v }); g.step(DT, [{ fire: i === 0 }, {}]); } // cíl letí rovně a stejně rychle
+      hits += g.slots[0].hits - before;
+    }
+    assert.equal(hits, 4, `era ${era}`);
+  }
+});
+
 test('an enemy flying head-on at the player turns away in time', () => {
   for (const era of [1, 2, 3]) {
     let rammed = 0;

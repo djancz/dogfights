@@ -25,6 +25,7 @@
     game: null, viewSlots: [0], local: false,
     remoteIn: { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }, remoteEdge: { flip: false, missile: false, flare: false, ace: 0 },
     overShown: false, camInit: false, lastSnap: 0, netAcc: 0,
+    tally: [0, 0], // vyhrané souboje hráčů od poslední volby cíle
   };
   window.__df = S;
 
@@ -134,17 +135,18 @@
   function clearUi() { $ui.innerHTML = ''; }
   function bar(v, max) { return `<i><em style="width:${Math.round(100 * Math.min(1, v / max))}%"></em></i>`; }
 
+  // Karta letounu: vlastnosti se srovnávají v rámci éry (nejslabší = krátký proužek); co mají všechny stejné, se neukazuje.
+  const STATS = [['speed', 'vmax'], ['agility', 'turn'], ['armor', 'hp'], ['bombs', 'bombs'], ['missiles', 'missiles']];
   function planeCard(type, act, paint) {
-    const sp = PLANES[type];
+    const sp = PLANES[type], all = [0, 1].flatMap((s) => DF.PLAYER_CHOICES[sp.era][s]).map((id) => PLANES[id]);
+    const stats = STATS.map(([k, f]) => {
+      const v = all.map((q) => q[f] || 0), lo = Math.min(...v), hi = Math.max(...v);
+      return lo === hi ? '' : `<div class="stat${k === 'bombs' || k === 'missiles' ? ' load' : ''}"><span>${t('stat.' + k)}</span>${bar(0.18 + 0.82 * ((sp[f] || 0) - lo) / (hi - lo), 1)}</div>`;
+    }).join('');
     return `<div class="card plane-card" data-act="${act}" data-type="${type}">
       <canvas data-plane="${type}" data-paint="${paint}"></canvas>
-      <div class="info"><b>${sp.name}</b>
-      <div class="stat"><span>${t('stat.speed')}</span>${bar(sp.vmax - 150, 500)}</div>
-      <div class="stat"><span>${t('stat.agility')}</span>${bar(sp.turn - 1.5, 1.8)}</div>
-      <div class="stat"><span>${t('stat.armor')}</span>${bar(sp.hp - 10, 22)}</div>
-      <div class="stat"><span>${t('stat.bombs')}</span>${bar(sp.bombs, 4)}</div>
-      ${sp.missiles ? `<div class="stat"><span>${t('stat.missiles')}</span>${bar(sp.missiles, 6)}</div>` : ''}
-      <div class="nation">${DF.nationName(sp.nation)}</div></div>
+      <div class="info"><b>${sp.name}</b>${stats}</div>
+      <p>${t('about.' + type)}</p>
     </div>`;
   }
 
@@ -165,19 +167,36 @@
     `<button class="${DF.Input.ctrl === m ? 'primary' : ''}" data-act="setCtrl" data-m="${m}" data-then="${then}">${t('ctl.' + m)}</button>`).join('')}</div>`;
 
   // ------------------------------------------------------------ obrazovky
+  // úplný nováček: nic neodlétal ani neprošel výcvikem
+  const isFresh = () => !Pr.trained() && !ERAS.some((e) => Pr.done(e));
+  // kde hráč naposledy létal proti botům: { era, type }
+  const lastFlight = () => {
+    let q = ''; try { q = localStorage.getItem('df_last') || ''; } catch (e) { /* nic */ }
+    const [era, type] = q.split('|');
+    if (ERAS.includes(+era) && okType(type, +era)) return { era: +era, type };
+    const e = ERAS.find((n) => Pr.done(n) && Pr.done(n) < DF.LEVELS.length) || 1;
+    return { era: e, type: DF.PLAYER_CHOICES[e][0][0] };
+  };
+  // hlavní tlačítko nabídky: rovnou výcvik, nebo další mise
+  function goButton() {
+    const { era, type } = lastFlight(), done = Pr.done(era);
+    if (isFresh()) return `<button class="primary" data-act="learn">${t('menu.learn')}<small>${t('tr.name')} · ${PLANES.camel.name}</small></button>`;
+    if (done >= DF.LEVELS.length) return '';
+    return `<button class="primary" data-act="goOn">${t(done ? 'menu.goOn' : 'menu.first')}<small>${t('brief.no', { n: done + 1 })}: ${DF.levelName(done)} · ${PLANES[type].name}</small></button>`;
+  }
+
   function mainMenu() {
-    S.state = 'menu'; S.game = null;
+    S.state = 'menu'; S.game = null; S.tally = [0, 0];
     setBackground(S.era, 'day');
     $hint.textContent = '';
-    const rk = Pr.rank();
+    const rk = Pr.rank(), go = goButton();
     ui(`<h1>DOGFIGHTS<small>${t('menu.subtitle')}</small></h1>
       <div class="rank" title="${t('rank.how')}"><b>${t('rank.' + rk.i)}</b><i><em style="width:${Math.round(100 * rk.k)}%"></em></i><span>${rk.next ? t('rank.next', { rank: t('rank.' + (rk.i + 1)), n: rk.next }) : t('rank.top')}</span></div>
       <div class="btns">
-        <button class="primary" data-act="pickEra" data-mode="bots">${t('menu.bots')}</button>
+        ${go}<button ${go ? '' : 'class="primary" '}data-act="pickEra" data-mode="bots">${t('menu.bots')}</button>
         <button data-act="pickEra" data-mode="local">${t('menu.local')}</button>
         <button data-act="pickEra" data-mode="online">${t('menu.online')}</button>
-        <button class="ghost" data-act="logbook">${t('menu.logbook')}</button>
-        <button class="ghost" data-act="controls">${t('menu.controls')}</button>
+        <div class="pair"><button class="ghost" data-act="logbook">${t('menu.logbook')}</button><button class="ghost" data-act="controls">${t('menu.controls')}</button></div>
       </div>
       ${langSeg('mainMenu')}`);
   }
@@ -227,9 +246,10 @@
     const era = (e) => {
       const got = Pr.aces(e), sv = Math.max(...DF.DIFFS.map((d) => Pr.survival(e, d).wave));
       return `<div class="log-era"><h3>${DF.eraName(e)}</h3><p class="sub">${t('lv.done', { n: Pr.done(e), total: DF.LEVELS.length })} · ${t('lv.medals', { n: Pr.eraMedals(e), total: 3 * DF.LEVELS.length })}${sv ? ' · ' + t('log.wave', { n: sv }) : ''}</p>
-        <div class="aces">${DF.eraAces(e).map((id) => { const on = got.includes(id); return `<div class="ace${on ? ' on' : ''}"><canvas data-plane="${DF.rosterType(e, 1, 'ace')}" data-paint="${id}"></canvas><b>${on ? t('foe.' + id) : '?'}</b><span>${on ? t('trait.' + DF.ACES[id].trait) : t('log.unknown')}</span></div>`; }).join('')}</div></div>`;
+        <div class="aces">${DF.eraAces(e).map((id) => { const on = got.includes(id); return `<div class="ace${on ? ' on' : ''}"><canvas data-plane="${DF.rosterType(e, 1, 'ace')}" data-paint="${id}"></canvas><b>${on ? t('foe.' + id) : '?'}</b>${on ? `<span>${t('trait.' + DF.ACES[id].trait)}</span>` : ''}</div>`; }).join('')}</div></div>`;
     };
-    ui(`<h2>${t('menu.logbook')}</h2><p class="sub">${t('rank.' + rk.i)} · ${t('log.points', { n: rk.pts })}</p>
+    const paint = Object.keys(DF.PAINTS).filter((id) => DF.PAINTS[id].rank > rk.i).sort((a, b) => DF.PAINTS[a].rank - DF.PAINTS[b].rank)[0]; // nejbližší zamčené zbarvení
+    ui(`<h2>${t('menu.logbook')}</h2><p class="sub">${t('rank.' + rk.i)} · ${t('log.points', { n: rk.pts })}${paint ? ' · ' + t('log.paint', { paint: t('paint.' + paint), rank: t('rank.' + DF.PAINTS[paint].rank) }) : ''}<br>${t('log.unknown')}</p>
       <div class="log-sum">${rows.map(([k, v]) => `<div><b>${v}</b><span>${t('log.' + k, { n: o[k] })}</span></div>`).join('')}</div>
       ${[1, 2, 3].map(era).join('')}
       <div class="btns"><button class="ghost" data-act="mainMenu">${t('btn.back')}</button></div>`, { cls: 'logbook' });
@@ -242,9 +262,7 @@
       ${two ? `<div class="row seg">${[0, 1].map((c) => `<button class="${coop === !!c ? 'primary' : ''}" data-act="setCoop" data-c="${c}">${t(c ? 'era.coop' : 'era.duel')}</button>`).join('')}</div>` : ''}
       <p class="sub">${t('era.sub.' + S.mode + (coop ? '.coop' : ''))}</p>
       <div class="row">
-        <div class="card era-card" data-act="era" data-era="1" data-main><h3>1914 – 1918</h3><b>${t('era.1.kind')}</b>Sopwith Camel, S.E.5a, Nieuport 17, Fokker Dr.I, Fokker D.VII, Albatros D.V<br><br>${t('era.1.desc')}</div>
-        <div class="card era-card" data-act="era" data-era="2"><h3>1939 – 1945</h3><b>${t('era.2.kind')}</b>Spitfire, Hurricane, P-51 Mustang, Bf 109, Fw 190, Zero<br><br>${t('era.2.desc')}</div>
-        <div class="card era-card" data-act="era" data-era="3"><h3>1990 – ${DF.lang === 'cs' ? 'dnes' : 'today'}</h3><b>${t('era.3.kind')}</b>F-16, F-35, Typhoon,<br>MiG-21, MiG-29, Su-27<br><br>${t('era.3.desc')}</div>
+        ${[['1914 – 1918', 'camel'], ['1939 – 1945', 'spit'], ['1990 – ' + (DF.lang === 'cs' ? 'dnes' : 'today'), 'f16']].map(([years, type], i) => `<div class="card era-card" data-act="era" data-era="${i + 1}"${i + 1 === S.era ? ' data-main' : ''}><h3>${years}</h3><canvas data-plane="${type}" data-paint="std"></canvas><b>${t(`era.${i + 1}.kind`)}</b>${t(`era.${i + 1}.desc`)}${S.mode === 'bots' ? `<p>${t('lv.done', { n: Pr.done(i + 1), total: DF.LEVELS.length })}</p>` : ''}</div>`).join('')}
       </div>
       <div class="btns"><button class="ghost" data-act="mainMenu">${t('btn.back')}</button></div>`);
   }
@@ -271,10 +289,10 @@
 
   function levelSelect() {
     const coop = coopOn(), done = Pr.done(S.era), sv = Pr.survival(S.era, S.diff, coop);
-    const fresh = !coop && !Pr.trained() && !ERAS.some((e) => Pr.done(e)); // úplný nováček: nabídnout nejdřív výcvik
+    const fresh = !coop && isFresh(); // nabídnout nejdřív výcvik
     const buttons = DF.LEVELS.map((l, i) => {
       const locked = i > done;
-      return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" ${i === Math.min(done, DF.LEVELS.length - 1) && !fresh ? 'data-main' : ''} data-act="level" data-level="${i}"><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${i < done && !coop ? medalDots(Pr.medals(S.era, i)) : '★'.repeat(Math.ceil((i + 1) / 2))}</small></button>`;
+      return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" ${i === Math.min(done, DF.LEVELS.length - 1) && !fresh ? 'data-main' : ''} data-act="level" data-level="${i}"><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${i < done && !coop ? medalDots(Pr.medals(S.era, i)) : ''}</small></button>`;
     }).join('');
     ui(`<h2>${t('lv.title')}</h2><p class="sub">${DF.eraName(S.era)} · ${PLANES[S.types[0]].name}${coop && S.mode === 'local' ? ' + ' + PLANES[S.types[1]].name : ''} · ${t('lv.done', { n: done, total: DF.LEVELS.length })} · ${coop ? t('lv.coop') : t('lv.medals', { n: Pr.eraMedals(S.era), total: 3 * DF.LEVELS.length })}</p>
       <div class="row seg">${DF.DIFFS.map((d) => `<button class="${S.diff === d ? 'primary' : ''}" data-act="setDiff" data-d="${d}">${t('diff.' + d)}</button>`).join('')}</div>
@@ -402,7 +420,7 @@
     logbook() { logbook(); },
     setCtrl(d) {
       DF.Input.setCtrl(d.m);
-      if (d.then === 'pause') { pauseMenu(); setHint(S.game.cfg); } else controls();
+      if (d.then === 'pause') pauseMenu(); else controls();
       const b = $ui.querySelector(`[data-m="${d.m}"]`); if (b) b.focus({ preventScroll: true });
     },
     setSnd(d) {
@@ -461,6 +479,13 @@
     // rozkaz dne, nebo (data-other) jiný náhodný
     orders(d) { S.surv = false; S.orders = d.other == null ? DF.today() : 1 + randSeed(); S.state = 'menu'; S.game = null; ordersBriefing(); },
     launch() { S.surv = false; begin(); },
+    // rovnou do letu z hlavní nabídky; Zpět projde obvyklé obrazovky
+    learn() { S.mode = 'bots'; S.era = 1; S.types[0] = 'camel'; hist.length = 0; hist.push(mainMenu, () => pickEra(), () => pickPlane(0, null)); acts.training(); },
+    goOn() {
+      const { era, type } = lastFlight();
+      S.mode = 'bots'; S.era = era; S.types[0] = type; S.level = Math.min(Pr.done(era), DF.LEVELS.length - 1); S.surv = false;
+      hist.length = 0; hist.push(mainMenu, () => pickEra(), () => pickPlane(0, null)); briefing();
+    },
     training() { startGame({ mode: 'bots', training: true, era: S.era, diff: S.diff, players: [player(0)] }); },
     survival() { S.surv = true; S.orders = 0; begin(); },
     setWings(d) {
@@ -468,7 +493,7 @@
       const b = $ui.querySelector(`[data-w="${d.w}"]`); if (b) b.focus({ preventScroll: true });
     },
     target(d) {
-      S.target = +d.n;
+      S.target = +d.n; S.tally = [0, 0];
       if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, wings: S.wings, players: [player(0), player(1)], theme: randTheme(), seed: randSeed() });
       else createRoom();
     },
@@ -665,6 +690,7 @@
       if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* nejde to, hraje se v okně */ });
     }
     S.game = new DF.Game(cfg);
+    if (cfg.players.length === 1 && !cfg.orders) try { localStorage.setItem('df_last', cfg.era + '|' + cfg.players[0].type); } catch (e) { /* nic */ }
     S.local = cfg.players.length > 1 && !cfg.online;
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
     S.mode = cfg.online ? 'online' : S.mode;
@@ -689,11 +715,21 @@
     $hint.textContent = s;
     setTimeout(() => { if (id === hintJob && !S.stalled) $hint.textContent = ''; }, 9000);
   }
-  function setHint(cfg) {
+  function hintText(cfg) {
     const jet = PLANES[cfg.players[0].type].jet, m = CTRL[DF.Input.ctrl];
-    showHint(S.local
+    return S.local
       ? t('hint.p1' + m) + (jet ? t('hint.p1Jet') : '') + '\n' + t(m === 'Pilot' ? 'hint.p2Pilot' : 'hint.p2Rot') + (jet ? t('hint.p2Jet') : '')
-      : DF.Touch.on ? t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause'));
+      : DF.Touch.on ? t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause');
+  }
+  // Při letu se ukáže jen v prvních letech s daným ovládáním, pak už jen zabírá místo; pauza ji má vždycky.
+  const HINT_FLIGHTS = 3;
+  function setHint(cfg) {
+    const key = (S.local ? 'two' : DF.Touch.on ? 'touch' : DF.Input.ctrl) + (S.local ? DF.Input.ctrl : '') + (PLANES[cfg.players[0].type].jet ? 'Jet' : '');
+    let seen = {}; try { seen = JSON.parse(localStorage.getItem('df_hints') || '{}') || {}; } catch (e) { /* poškozené: ukázat znovu */ }
+    const n = +seen[key] || 0;
+    if (n >= HINT_FLIGHTS) { showHint(''); return; }
+    seen[key] = n + 1; try { localStorage.setItem('df_hints', JSON.stringify(seen)); } catch (e) { /* nic */ }
+    showHint(hintText(cfg));
   }
 
   // Hráč přepnul do jiného okna nebo karty: hra počká, jinak by letoun bez řízení spadl. Online běží dál.
@@ -819,7 +855,7 @@
     // motor nejbližšího nepřítele a hudba podle toho, jestli se bojuje
     const foe = me && me.st === 'fly' && !paused && !S.local ? nearestFoe(g, me, 1300) : null;
     DF.Audio.foeEngine(foe && foe.d < 900 ? { d: foe.d, p: foe.dx / 500, v: foe.p.v, closing: -((foe.p.vx - me.vx) * foe.dx + (foe.p.vy - me.vy) * foe.dy) / Math.max(1, foe.d) } : null, g.era);
-    if (foe || (me && me.warn) || S.local) S.fightT = nowMs;
+    if (!ended && S.viewSlots.some((s) => { const p = g.eyes(s); return p && p.st === 'fly' && (p.warn || nearestFoe(g, p, 1300)); })) S.fightT = nowMs;
     const boss = me && g.targets.some((q) => q.kind === 'giant' && !q.gone && Math.abs(DF.dx(me.x, q.x)) < 2200);
     DF.Audio.music(paused ? null : g.over ? 'menu' : boss ? 'boss' : nowMs - (S.fightT || 0) < 5000 ? 'fight' : 'calm', g.era);
     // kokpitové tóny: varování před raketou, zamykání cíle
@@ -983,7 +1019,7 @@
   }
 
   function pauseMenu() {
-    ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>${DF.Touch.on ? '' : ctrlSeg('pause')}${sndSeg('pause')}`, { noFocus: true });
+    ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>${DF.Touch.on ? '' : ctrlSeg('pause')}<p class="sub keys-line">${hintText(S.game.cfg)}</p>${sndSeg('pause')}`, { noFocus: true });
   }
 
   // medaile za misi: list = Progress.judge, had = maska dřív získaných, fresh = nově získané
@@ -991,6 +1027,14 @@
     if (!list.length) return '';
     const val = { time: (q) => `${mmss(Math.ceil(q.v))} / ${mmss(q.need)}`, acc: (q) => `${Math.floor(q.v * 100 + 1e-6)} % / ${Math.round(q.need * 100)} %`, safe: (q) => t('medal.safe.v', { n: q.v }) };
     return `<div class="medals">${list.map((q, i) => `<div class="medal${(had | fresh) >> i & 1 ? ' on' : ''}${fresh >> i & 1 ? ' fresh' : ''}"><i class="md"></i><b>${t('medal.' + q.k)}</b><span class="${q.ok ? 'ok' : ''}">${val[q.k](q)}</span></div>`).join('')}</div>`;
+  }
+  // Nejbližší medaile, která po vyhrané misi těsně chyběla: důvod zkusit to znovu.
+  function nearMedal(list, had) {
+    const miss = list.map((q, i) => ({ q, i, k: q.ok || had >> i & 1 ? 9 : q.k === 'time' ? (q.v - q.need) / q.need / 0.3 : q.k === 'acc' ? (q.need - q.v) / 0.1 : q.v / 1.5 }));
+    const best = miss.filter((m) => m.k <= 1).sort((a, b) => a.k - b.k)[0];
+    if (!best) return '';
+    const { q } = best, n = q.k === 'time' ? (Math.ceil((q.v - q.need) * 10) / 10).toLocaleString(DF.lang) : Math.max(1, Math.ceil((q.need - q.v) * 100));
+    return `<p class="near">${t('near.' + q.k, { medal: t('medal.' + q.k), n })}</p>`;
   }
   // povýšení a zbarvení, které s ním přišlo
   function rankUp(before) {
@@ -1020,6 +1064,7 @@
     if (S.result && S.result.g === g) return S.result;
     const r = S.result = { g, rank0: Pr.rank().i, score: teamScore(g), fresh: [], prev: 0, had: 0, medals: [], won: 0 }, diff = g.cfg.diff, win = !!g.over.win;
     if (g.training) Pr.setTrained();
+    if (g.mode === 'versus' && !g.over.draw) S.tally[g.over.winner]++; // stav odvet, dokud hráči neodejdou do nabídky
     if (g.training || g.mode !== 'bots') return r;
     r.fresh = logFlight(g);
     if (g.survival) r.old = Pr.setSurvival(S.era, diff, g.over.wave, r.score, g.coop);
@@ -1080,7 +1125,7 @@
           if (all) S.party = 14; // ohňostroj
           head = `<div class="big win">${t(last ? 'over.victory' : 'over.done')}</div>`;
           sub = `<p class="sub">${t(all ? 'over.allDone' : lost.includes('scout') ? 'goal.lost.scout' : g.levelDef.recon ? 'over.recon' : 'over.targets', { n: DF.LEVELS.length })}</p>${lost.includes('scout') ? (g.coop ? '' : `<p class="sub">${t('over.noMedals')}</p>`) : bonusLine}`;
-          body += medalRow(res.medals, res.had, res.won);
+          body += medalRow(res.medals, res.had, res.won) + nearMedal(res.medals, res.had);
           btns = `${last ? '' : `<button class="primary" data-act="next">${t('over.next')}</button>`}<button data-act="retry">${t('over.again')}</button>`;
         } else {
           head = `<div class="big lose">${t('over.lost')}</div>`;
@@ -1101,7 +1146,7 @@
       if (draw) head = t('over.draw');
       else if (S.local) head = t('over.pWins', { n: w + 1 });
       else head = t(w === me ? 'over.youWin' : 'over.youLose');
-      html = `${note ? `<p class="sub">${note}</p>` : ''}<div class="big ${draw || S.local || w === me ? 'win' : 'lose'}">${head}</div><p class="sub">${t('over.duel', { a, b })}</p>
+      html = `${note ? `<p class="sub">${note}</p>` : ''}<div class="big ${draw || S.local || w === me ? 'win' : 'lose'}">${head}</div><p class="sub">${t('over.duel', { a, b })}${S.tally[0] + S.tally[1] > 1 ? `<br><b>${t('over.tally', { a: S.tally[0], b: S.tally[1] })}</b>` : ''}</p>
         <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitRematch')}</p>` : `<button class="primary" data-act="retry">${t('over.rematch')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     }
     ui(html, { cls: '', noFocus: true });

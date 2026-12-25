@@ -3,6 +3,8 @@
   const DF = window.DF;
   let ctx = null, master = null, sfx = null, noiseBuf = null, eng = null;
   let muted = false, cockpitT = 0, jet = null, foe = null, whizzT = 0;
+  const GUNS = { 1: [0.08, 2200, 420, 120], 2: [0.07, 2700, 520, 150], 3: [0.055, 3500, 700, 95] }; // rána podle éry: délka, šum od–do, tón těla (Hz)
+  let shotT = 0;
   const cough = { until: 0, next: 0 }; // vynechávání motoru těsně nad pádovou rychlostí
   const MASTER = 0.75;
   // hlasitost efektů a hudby po čtvrtinách (0–4)
@@ -167,7 +169,7 @@
     if (sfx) sfx.gain.setTargetAtTime(gainOf('sound'), ctx.currentTime, 0.02);
     if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.02);
   }
-  const musicGain = () => (mus.on ? MUSIC_VOL * gainOf('music') : 0);
+  const musicGain = () => (mus.on ? MUSIC_VOL * gainOf('music') * (mus.duck ? 0.55 : 1) : 0);
 
   function tick() {
     if (!ctx || ctx.state !== 'running' || !mus.mood) return;
@@ -223,7 +225,15 @@
     // stereo poloha pro následující zvuky; 0 = střed
     setPan(p) { pan = Math.max(-0.85, Math.min(0.85, p || 0)); },
     // vol 0..1 podle vzdálenosti
-    shot(vol) { noise(0.07, 2600, 500, 0.16 * vol); },
+    // own: vlastní kulomet má i tělo rány; cizí palba se zahušťuje jen do určité míry, aby ji nepřehlušila
+    shot(vol, era, own) {
+      if (!ctx) return;
+      const [dur, f0, f1, body] = GUNS[era] || GUNS[1];
+      if (own) { noise(dur, f0, f1, 0.16); tone(body, dur * 0.9, 0.07, 'triangle', body * 0.55); return; }
+      if (ctx.currentTime < shotT) return;
+      shotT = ctx.currentTime + 0.045;
+      noise(dur, f0 * 0.9, f1, 0.14 * vol);
+    },
     hit(vol) { noise(0.05, 4200, 1500, 0.1 * vol, 'bandpass'); tone(900, 0.04, 0.03 * vol, 'square', 400); },
     hitMark() { tone(1500, 0.045, 0.05, 'triangle', 2100, 0); }, // potvrzení vlastního zásahu
     hurt() { noise(0.13, 900, 180, 0.26, 'lowpass', 0); tone(150, 0.1, 0.12, 'square', 70, 0); }, // zásah do vlastního letounu
@@ -247,8 +257,10 @@
     baseDown(vol) { noise(1.6, 600, 40, 0.5 * vol); tone(55, 0.9, 0.3 * vol, 'sine', 25); },
     // kokpitové tóny: st = null | {warn, d} | {lock, locked}
     cockpit(st) {
-      if (!ctx || muted) return;
-      const now = ctx.currentTime;
+      if (!ctx) return;
+      const now = ctx.currentTime, duck = !!(st && st.warn);
+      if (duck !== !!mus.duck) { mus.duck = duck; if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), now, duck ? 0.06 : 0.7); } // před raketou hudba ustoupí varování
+      if (muted) return;
       if (!st) { cockpitT = 0; return; }
       if (now < cockpitT) return;
       if (st.warn) { // varování: čím blíž raketa, tím rychlejší pípání

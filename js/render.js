@@ -1318,7 +1318,7 @@
         case 'baseDown': if (terrain(e.x) - e.y < 60) addColumn(e.x, 1.35, 120); explosion(e.x, e.y - 20, 1.6); A.baseDown(Math.max(0.3, v)); break;
         case 'shot':
           if (e.id && fixedGuns(g, e.id)) muzzle.set(e.id, { t: MUZZLE_T, len: 20 + Math.random() * 12 }); else { fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); }
-          if (v > 0.55 && e.id && Math.random() < 0.6) casing(e, g); if (v > 0.02) A.shot(v); break;
+          if (v > 0.55 && e.id && Math.random() < 0.6) casing(e, g); if (v > 0.02) A.shot(v, era, !!viewSlots && viewSlots.some((s) => g.slots[s] && g.slots[s].pid === e.id)); break;
         case 'flak': fx.smoke(e.x, e.y, 0, -20, 5, 0.6, 0.6); if (v > 0.02) A.flak(v); break;
         case 'burst': // černý obláček protiletadlového granátu
           fx.flash(e.x, e.y, 16); addLight(e.x, e.y, 90, 0.16);

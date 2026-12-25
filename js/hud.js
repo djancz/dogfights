@@ -102,8 +102,10 @@
     ctx.strokeStyle = 'rgba(240,230,200,0.5)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   }
 
+  const fontPx = (size) => Math.max(size, minText);
+  let minText = 0; // nejmenší písmo v logických px: na telefonu se HUD zmenšuje, popisky ale musí zůstat čitelné
   function text(ctx, s, x, y, size, col, align) {
-    ctx.font = `${size}px ${FONT}`;
+    ctx.font = `${fontPx(size)}px ${FONT}`;
     ctx.textAlign = align || 'left';
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillText(s, x + 1.5, y + 1.5);
     ctx.fillStyle = col || '#f1e8cf'; ctx.fillText(s, x, y);
@@ -207,7 +209,7 @@
   const KEY = /‹([^›]*)›/g;
   const markKeys = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, `‹${v.replace(/ /g, '\u00a0')}›`]));
   function keyText(ctx, s, x, y, size) {
-    ctx.font = `${size}px ${FONT}`;
+    ctx.font = `${fontPx(size)}px ${FONT}`;
     const parts = s.split(/(‹[^›]*›)/).filter(Boolean).map((q) => { const t = q.replace(KEY, '$1'); return { t, key: t !== q, w: ctx.measureText(t).width }; });
     let cx = x - parts.reduce((n, q) => n + q.w, 0) / 2;
     for (const q of parts) { text(ctx, q.t, cx, y, size, q.key ? '#ffd36a' : '#f6ecd0'); cx += q.w; }
@@ -229,7 +231,7 @@
   function trainPanel(ctx, tr, w) {
     const x = w / 2 - TRAIN_W / 2, y = trainTop(tr.g, w), step = tr.step;
     ctx.font = `16px ${FONT}`;
-    const lines = step ? wrap(ctx, L('tr.step.' + step, markKeys(trainKeys())), TRAIN_W - 60) : [];
+    const lines = step ? wrap(ctx, L('tr.step.' + step + (tr.lost ? 'Aim' : ''), markKeys(trainKeys())), TRAIN_W - 60) : [];
     trainH = 84 + Math.max(0, lines.length - 2) * 21;
     plate(ctx, x, y, TRAIN_W, trainH, 0.86);
     if (!step) { ctx.font = `24px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#b8e08a'; ctx.fillText(L('tr.good'), w / 2, y + 50); return; }
@@ -282,7 +284,7 @@
   let topPad = TOP; // totéž pro právě kreslenou hru: ve výcviku i se štítkem úkolu
   // Úzká / nízká okna: celý HUD se zmenší a rozvrhne na logickou šířku ≥ 1000 px, aby se panely nepřekrývaly.
   // Na velkých oknech naopak roste s obrazem, jinak by na velkém monitoru nešel přečíst.
-  const hudScale = () => { const sz = R.size(), k = Math.min(sz.w / 1000, sz.h / 600); return k < 1 ? Math.max(0.45, k) : clamp(Math.min(sz.w / 1440, sz.h / 810), 1, 2.6); };
+  const hudScale = () => { const sz = R.size(), k = Math.min(sz.w / 1000, sz.h / (DF.Touch.on ? 520 : 600)); return k < 1 ? Math.max(0.45, k) : clamp(Math.min(sz.w / 1440, sz.h / 810), 1, 2.6); };
   const COL = {
     ally: { arrow: 'rgba(110,190,120,0.85)', text: '#9fd6a4', dot: '#8fd69a' },
     foe: { arrow: 'rgba(220,80,60,0.9)', text: '#f0a08a', dot: '#e5634c' },
@@ -302,13 +304,18 @@
     // šipky k cílům mimo obrazovku: leží na okraji plochy pod ukazateli a navzájem se nepřekrývají
     const box = { l: 38, r: w - 38, t: split ? y0 + SPLIT_TOP[lower ? 1 : 0] + 14 : topPad + 22, b: split && !lower ? y1 - 46 : y1 - 40 };
     const arrows = [];
-    const addArrow = (wx, wy, kind, col, label, labelCol) => {
+    // group: šipky stejného druhu u stejného okraje se sloučí do jedné s počtem
+    const addArrow = (wx, wy, kind, col, label, labelCol, group) => {
       const sp = wts(wx, wy);
       if (sp.x > box.l && sp.x < box.r && sp.y > box.t - 14 && sp.y < box.b) return;
       const cx = (box.l + box.r) / 2, cy = (box.t + box.b) / 2, vx = sp.x - cx, vy = sp.y - cy;
       const kx = (box.r - box.l) / 2 / Math.max(1, Math.abs(vx)), ky = (box.b - box.t) / 2 / Math.max(1, Math.abs(vy)), k = Math.min(kx, ky);
-      arrows.push({ x: cx + vx * k, y: cy + vy * k, a: Math.atan2(vy, vx), side: kx < ky ? (vx < 0 ? 'l' : 'r') : (vy < 0 ? 't' : 'b'), kind, col, label, labelCol });
+      const side = kx < ky ? (vx < 0 ? 'l' : 'r') : (vy < 0 ? 't' : 'b'), d = Math.hypot(vx, vy), same = group && arrows.find((q) => q.label === label && q.side === side);
+      const at = { x: cx + vx * k, y: cy + vy * k, a: Math.atan2(vy, vx), d };
+      if (same) { same.n++; if (d < same.d) Object.assign(same, at); return; } // ukazuje na nejbližší z nich
+      arrows.push(Object.assign(at, { side, kind, col, label, labelCol, n: 1 }));
     };
+    const goalArrow = (x, y, label) => addArrow(x, y, 'target', 'rgba(245,210,90,0.95)', label.toUpperCase(), '#f5d25a', true);
     const shared = slots.length > 1, me = g.eyes(slots[0]), mine = (g.slots[slots[0]] || {}).side;
     for (const p of g.planes) {
       if (p.st !== 'fly') continue;
@@ -316,40 +323,49 @@
       if (!shared && me && p.id === me.id) { if (local) planeMark(v, p, c, y0, y1); else selfMark(v, p); continue; }
       if (p.side !== mine && (!v.duel || split) && g.hidden(p)) continue; // v mraku o něm nevíme
       planeMark(v, p, c, y0, y1);
-      const mate = v.coop && p.slot >= 0 ? L(!local ? 'hud.mate' : p.slot ? 'hud.p2' : 'hud.p1') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
+      const mate = local && p.slot >= 0 ? p.slot + 1 + ' · ' : v.coop && p.slot >= 0 ? L('hud.mate') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
       addArrow(p.x, p.y, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) * metres(g)) + ' m' : '', c.text);
     }
     for (const b of g.bases || []) {
       if (b.dead) continue;
-      if (!b.home) addArrow(b.x, b.y - b.h, 'target', 'rgba(245,210,90,0.95)', L('hud.target'), '#f5d25a');
-      else if ((g.goals || []).some((q) => q.k === 'base' && q.eta != null && q.eta < 40) || goHome(g)) addArrow(b.x, b.y - b.h, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
+      const raid = b.home && (g.goals || []).find((q) => q.k === 'base' && q.eta != null && q.eta < 40);
+      if (!b.home) { goalArrow(b.x, b.y - b.h, L(g.training ? 'hud.depot' : 'hud.foeBase')); groundMark(v, b.x, b.y - b.h - 38, y0, y1); }
+      else if (raid && raid.eta < 15) addArrow(b.x, b.y - b.h, 'base', `rgba(255,120,80,${0.7 + 0.3 * Math.sin(R.time() * 7)})`, L('hud.home'), '#ff9a7a'); // nálet je tu
+      else if (raid || goHome(g)) addArrow(b.x, b.y - b.h, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
     }
-    for (const q of g.targets || []) if (!q.dead) addArrow(q.x, q.kind === 'photo' ? q.y - 130 : q.dir ? q.y - 30 : q.y, 'target', 'rgba(245,210,90,0.95)', L('hud.target'), '#f5d25a');
+    for (const q of g.targets || []) {
+      if (q.dead) continue;
+      goalArrow(q.x, q.kind === 'photo' ? q.y - 130 : q.dir ? q.y - 30 : q.y, DF.targetName(q.kind, g.era));
+      if (q.dir) groundMark(v, q.x, q.y - q.h - 34, y0, y1);
+    }
     for (const k of g.pickups || []) addArrow(k.x, k.y, 'base', 'rgba(120,220,140,0.85)');
     // u levého a pravého okraje až pod panelem letounu (a pod řadou životů)
     let topL = box.t, topR = box.t;
     if (split) { if (lower) topR = y0 + panelH + 34; else topL = y0 + panelH + 34; }
     else if (g.mode === 'bots' && !local) topL += (jet ? 52 : 18) + (wingOf(g) ? 20 : 0);
     else if (jet) { topL += 24; if (local) topR += 24; }
-    for (const side of ['l', 'r', 't', 'b']) { // rozestupy podél okraje
-      const vert = side === 'l' || side === 'r', ax = vert ? 'y' : 'x', gap = vert ? 40 : 62;
+    ctx.font = `11px ${FONT}`;
+    for (const q of arrows) {
+      if (q.n > 1) q.label += ' ×' + q.n;
+      q.half = q.label ? Math.max(28, ctx.measureText(q.label).width / 2) + 6 : 14; // popisek celý na obrazovce
+    }
+    for (const side of ['l', 'r', 't', 'b']) { // rozestupy podél okraje: svisle podle výšky, vodorovně podle šířky popisků
+      const vert = side === 'l' || side === 'r', ax = vert ? 'y' : 'x', gap = (p, q) => (vert ? 40 : p.half + q.half);
       const aces = vert && local && slots.includes(side === 'l' ? 0 : 1); // v rohu dole leží ikony es
       const under = side === 't' && g.mode === 'bots' && !local ? (jet ? 306 : wingOf(g) ? 206 : 0) : 0; // řada zbývajících letounů a wingman vlevo
       const lo = side === 'l' ? topL : side === 'r' ? topR : split && !lower && side === 't' ? 262 : Math.max(box.l, under);
       const hi = vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : split && lower && side === 't' ? w - 262 : box.r;
       const list = arrows.filter((q) => q.side === side).sort((p, q) => p[ax] - q[ax]);
       if (list.length) list[0][ax] = Math.max(lo, list[0][ax]);
-      for (let i = 1; i < list.length; i++) list[i][ax] = Math.max(list[i][ax], list[i - 1][ax] + gap);
-      for (let i = list.length - 1, max = hi; i >= 0; i--, max -= gap) list[i][ax] = Math.max(lo, Math.min(list[i][ax], max));
+      for (let i = 1; i < list.length; i++) list[i][ax] = Math.max(list[i][ax], list[i - 1][ax] + gap(list[i - 1], list[i]));
+      for (let i = list.length - 1, max = hi; i >= 0; i--) { list[i][ax] = Math.max(lo, Math.min(list[i][ax], max)); if (i) max = list[i][ax] - gap(list[i - 1], list[i]); }
     }
     for (const q of arrows) {
       ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.fillStyle = q.col;
       if (q.kind === 'base') { ctx.fillRect(-6, -6, 12, 12); ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(6, -6); ctx.lineTo(6, 6); ctx.fill(); }
       else { const s = q.kind === 'target' ? 1.12 : 1; ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-4 * s, 0); ctx.lineTo(-8 * s, 9 * s); ctx.fill(); }
       ctx.restore();
-      ctx.font = `11px ${FONT}`;
-      const half = q.label ? Math.max(28, ctx.measureText(q.label).width / 2) + 6 : 0; // popisek celý na obrazovce
-      if (q.label) text(ctx, q.label, clamp(q.x, half, w - half), q.side === 'b' ? q.y - 14 : q.y + 24, 11, q.labelCol, 'center');
+      if (q.label) text(ctx, q.label, clamp(q.x, q.half, w - q.half), q.side === 'b' ? q.y - 14 : q.y + 24, 11, q.labelCol, 'center');
     }
     // esa: hráč 1 vlevo dole, hráč 2 vpravo dole; jeden hráč vpravo nahoře
     if (local) for (const s of slots) acePanel(ctx, g.humanPlane(s), s ? w - 24 - 194 : 24, y1 - (split && !lower ? 94 : 64), s ? ['N1', 'N2', 'N3', 'N4'] : ['1', '2', '3', '4']);
@@ -357,6 +373,7 @@
       const s = DF.Touch.aceSize / 50 / v.hk;
       ctx.save(); ctx.translate(DF.Touch.aceX / v.hk - 97 * s, h - DF.Touch.aceBottom / v.hk - 50 * s); ctx.scale(s, s); acePanel(ctx, g.humanPlane(slots[0]), 0, 0, ['', '', '', '']); ctx.restore();
     } else acePanel(ctx, g.humanPlane(slots[0]), w - 24 - 194, 14, ['1', '2', '3', '4']);
+    aimRing(v);
     // vlastní letoun v mraku: nepřítel ho nevidí
     for (const s of slots) {
       const p = g.humanPlane(s);
@@ -372,6 +389,27 @@
       const msg = g.mode === 'bots' && sl.lives <= 0 ? L('hud.lastDown') : L('hud.nextPlane', { s: Math.max(0, sl.respawnT).toFixed(1) });
       text(ctx, who + msg, w / 2, yy, 20, '#f0c8a0', 'center');
     }
+  }
+
+  // výcvik: kroužek v místě, kam má mířit příď, spojený s cílem
+  function aimRing(v) {
+    const tr = v.g.training, at = tr && tr.aim;
+    if (!at) return;
+    const { ctx } = v, a = v.wts(at.x, at.y), b = v.wts(tr.st.p.x, tr.st.p.y);
+    for (const [col, w] of [['rgba(18,13,8,0.6)', 5], ['#ffd36a', 2.2]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.arc(a.x, a.y, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([5, 6]); ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.fillStyle = '#ffd36a'; ctx.beginPath(); ctx.arc(a.x, a.y, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // zlatá šipka nad pozemním cílem mise v obraze, ať se neztratí mezi domy
+  function groundMark(v, x, y, y0, y1) {
+    const { ctx, w } = v, q = v.wts(x, y), Y = q.y + 2.5 * Math.sin(R.time() * 4);
+    if (q.x < 0 || q.x > w || Y < y0 + 10 || Y > y1) return;
+    ctx.fillStyle = 'rgba(245,210,90,0.95)'; ctx.strokeStyle = 'rgba(18,13,8,0.6)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(q.x - 8, Y - 9); ctx.lineTo(q.x + 8, Y - 9); ctx.lineTo(q.x, Y + 2); ctx.closePath(); ctx.stroke(); ctx.fill();
   }
 
   // Vlastní letoun: nenápadná bílá stříška po startu a po celou dobu tam, kde letoun splývá s pozadím.
@@ -553,6 +591,7 @@
         ctx, g, w, h, hk, split, local: opts.local, coop: g.coop, duel: opts.local && !g.coop, mySide: (g.slots[slots[0]] || {}).side,
         wts: (x, y) => { const p = R.worldToScreen(x, y); p.x /= hk; p.y /= hk; return p; },
       };
+      minText = DF.Touch.on ? Math.min(13, 9.6 / hk) : 0;
       topPad = split ? SPLIT_TOP[0] : g.training ? trainTop(g, w) + trainH : TOP;
       ctx.save();
       ctx.scale(hk, hk);
