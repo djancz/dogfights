@@ -1482,7 +1482,7 @@
           if (p.st !== 'fly' || p.side === t.side || p.inv > 0 || p.colT > this.t) continue;
           if (this.hitTarget(t, p.x, p.y, 4)) {
             p.colT = this.t + 0.6;
-            this.damage(p, ramDamage(p, 9), 0); this.damageTarget(t, 5, p.id);
+            this.damage(p, ramDamage(p, 9), 0, 'ram'); this.damageTarget(t, 5, p.id);
             this.event('boom', p.x, p.y, 0.8);
           }
         }
@@ -1499,7 +1499,7 @@
             // jedna srážka = jedno poškození (letadla se mohou překrývat několik kroků)
             if (a.colT > this.t || b.colT > this.t) continue;
             a.colT = b.colT = this.t + 0.6;
-            this.damage(a, ramDamage(a, 11), b.id); this.damage(b, ramDamage(b, 11), a.id);
+            this.damage(a, ramDamage(a, 11), b.id, 'ram'); this.damage(b, ramDamage(b, 11), a.id, 'ram');
             this.event('boom', wrapX(a.x + dx(a.x, b.x) / 2), (a.y + b.y) / 2, 0.8);
             // odraz
             const nx = dx(a.x, b.x), ny = b.y - a.y, d = Math.hypot(nx, ny) || 1;
@@ -1521,6 +1521,7 @@
       if (p.slot >= 0) this.event('ouch', p.x, p.y, 1, { slot: p.slot, pow: roundTo(Math.min(1, 0.25 + amt / 16), 2) }); // skutečně utržené poškození
       if (p.slot >= 0 && this.slots[p.slot] && this.slots[p.slot].mult) this.slots[p.slot].mult = 1; // zásah = konec série
       if (owner) { p.lastHitBy = owner; p.lastHitT = this.t; }
+      if (p.slot >= 0) { const q = owner && src !== 'missile' && src !== 'ram' ? this.planeById(owner) : null; p.hurtBy = src === 'missile' || src === 'ram' ? src : !owner ? 'guns' : q && PLANES[q.type].cls === 'bomber' ? 'gunner' : 'fighter'; }
       if (p.ai) p.ai.provoked = 3;
       if (p.hp <= 0) { p.shot = true; this.killPlane(p, owner, false); }
     }
@@ -1560,6 +1561,7 @@
       if (p.st !== 'fly') return;
       // náraz se připíše poslednímu, kdo trefil: nedávno, nebo když letoun kvůli poškození táhlo k zemi
       if (!owner && p.lastHitBy && (this.t - p.lastHitT < CREDIT_T || p.hp < p.maxhp * 0.4)) owner = p.lastHitBy;
+      const fault = crash && (p.hp >= p.maxhp * 0.4 || !p.hurtBy) ? 'ground' : p.hurtBy; // čím hráč o letoun přišel; těžce poškozený dorazí o zem ten, kdo ho trefil
       p.hp = 0;
       p.st = 'wreck';
       p.spin = (this.rand() < 0.5 ? -1 : 1) * (2 + this.rand() * 3);
@@ -1580,7 +1582,7 @@
       if (lead != null && this.slots[lead].side !== p.side && !this.over) { this.slots[lead].kills++; this.event('score', p.x, p.y, 1, { slot: lead, pts: 0, mult: 1, wing: 1 }); }
       if (p.wing && this.mode === 'bots') this.event('wingDown', p.x, p.y);
       if (p.slot >= 0 && this.slots[p.slot]) this.slots[p.slot].mult = 1;
-      if (p.slot >= 0 && !this.over) this.slots[p.slot].deaths = (this.slots[p.slot].deaths || 0) + 1;
+      if (p.slot >= 0 && !this.over) { const sl = this.slots[p.slot], by = sl.lostTo || (sl.lostTo = {}); sl.deaths = (sl.deaths || 0) + 1; by[fault] = (by[fault] || 0) + 1; }
       this.event('down', p.x, p.y, 1, { id: p.id });
     }
 

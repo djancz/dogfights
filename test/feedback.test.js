@@ -26,3 +26,21 @@ test('an ordinary kill still rings and confirms the hit', () => {
   g.hitEvent({ owner: me.id, x: foe.x, y: foe.y, vx: 600, vy: 0 }, foe.id); g.damage(foe, 999, me.id, 'gun');
   game.run(3); assert.deepEqual([heard('down'), heard('score'), heard('hitMark'), heard('goal')], [1, 1, 1, 0]);
 });
+
+test('after running out of planes the result says what they were lost to and gives a matching tip', () => {
+  const lose = (search, how, n = 3) => {
+    const { game, DF, S, g } = start(search + '&seed=3');
+    g.slots[0].lives = n;
+    for (let i = 0; i < 40000 && S.state !== 'over'; i++) { const me = g.humanPlane(0); if (me && me.st === 'fly' && !g.over) { me.inv = 0; how(g, me); } game.run(1); }
+    assert.equal(S.state, 'over'); assert.deepEqual(game.problems, []);
+    return { DF, html: game.ui.innerHTML, by: g.slots[0].lostTo, tips: (k) => DF.t('over.tips.' + k).some((s) => game.ui.innerHTML.includes(s.split('{')[0])) };
+  };
+  const foe = (g, bomber) => g.planes.find((p) => p.slot < 0 && p.side !== g.slots[0].side && (p.role === 'bomber') === !!bomber);
+  let r = lose('?auto=bots&era=1&level=3', (g, me) => { me.a = Math.PI / 2; me.y = Math.max(me.y, -60); });
+  assert.deepEqual(Object.assign({}, r.by), { ground: 3 }); assert.ok(r.tips('ground'), r.html); assert.ok(r.html.includes('3 of 3'));
+  r = lose('?auto=bots&era=1&level=3', (g, me) => g.damage(me, 999, 0, 'gun')); assert.deepEqual(Object.assign({}, r.by), { guns: 3 }); assert.ok(r.tips('guns'), r.html);
+  r = lose('?auto=bots&era=1&level=3', (g, me) => { const f = foe(g, true); g.damage(me, 999, f ? f.id : 0, 'gun'); }, 1); assert.deepEqual(Object.assign({}, r.by), { gunner: 1 }); assert.ok(r.tips('gunner') && !r.html.includes('1 of 1'), r.html);
+  r = lose('?auto=orders&era=3', (g, me) => g.damage(me, 999, 0, 'missile')); assert.ok(r.tips('missile'), r.html);
+  // těžce poškozený letoun, který spadl, patří tomu, kdo ho trefil
+  r = lose('?auto=bots&era=1&level=1', (g, me) => { const f = foe(g); if (f && me.hp > me.maxhp * 0.3) g.damage(me, me.hp - me.maxhp * 0.2, f.id, 'gun'); me.a = Math.PI / 2; me.y = Math.max(me.y, -60); }, 1); assert.deepEqual(Object.assign({}, r.by), { fighter: 1 });
+});

@@ -1196,12 +1196,16 @@
     return (S.logged = Pr.logFlight(g, S.viewSlots[0]));
   }
   // po prohře: náhodná rada a nabídka lehčí obtížnosti
-  function levelTip() { const two = S.mode === 'local' && S.coop; return DF.levelTip(S.level, DF.Touch.on && !two ? 'Touch' : CTRL[DF.Input.ctrl], S.era, two); }
-  // g = prohraná mise kampaně: ztratil-li se její hlavní úkol, pomůže spíš rada k němu než obecná
+  function levelTip(i = S.level) { const two = S.mode === 'local' && S.coop; return DF.levelTip(i, DF.Touch.on && !two ? 'Touch' : CTRL[DF.Input.ctrl], S.era, two); }
+  // Ztratil-li se hlavní úkol, pomůže rada k němu; došly-li letouny, rada proti tomu, co jich zničilo nejvíc. Host online hry příčinu nezná.
+  const TASK_TIP = { home: 12, city: 13, rescue: 14 }; // kolikátá mise učí to, na čem ztroskotal zvláštní rozkaz
   function lossTip(g) {
-    if (g && g.over.why) return `<p class="sub">${t('over.tip')}${levelTip()}</p>`;
-    const list = t('over.tips'), key = (n) => t(DF.Touch.on ? 'tip.aceTouch' : 'tip.aceKey', { n });
-    return `<p class="sub">${t('over.tip')}${list[Math.floor(Math.random() * list.length)].replace(/\{a(\d)\}/g, (m, n) => key(n))}</p>`;
+    if (g.over.why) return `<p class="sub">${t('over.tip')}${levelTip(g.cfg.orders ? TASK_TIP[g.over.why] : S.level)}</p>`;
+    const lost = {}; let all = 0;
+    for (const sl of g.slots) for (const k in sl.lostTo || {}) { lost[k] = (lost[k] || 0) + sl.lostTo[k]; all += sl.lostTo[k]; }
+    const worst = Object.keys(lost).sort((a, b) => lost[b] - lost[a])[0], sure = worst && lost[worst] * 2 >= all;
+    const list = t(sure ? 'over.tips.' + worst : 'over.tips'), key = (n) => t(DF.Touch.on ? 'tip.aceTouch' : 'tip.aceKey', { n });
+    return `<p class="sub">${sure && all > 1 ? t('over.lostTo', { n: lost[worst], all, by: t('over.lostTo.' + worst) }) + '<br>' : ''}${t('over.tip')}${any(list).replace(/\{a(\d)\}/g, (m, n) => key(n)).replace('{flare}', DF.Hud.keys().flare)}</p>`;
   }
   // čím mise skončila
   const winText = (g) => { const lv = g.levelDef; return lv.rescue ? 'over.rescue' : lv.recon ? 'over.recon' : lv.column ? 'over.column' : lv.city ? 'over.city' : 'over.targets'; };
@@ -1262,7 +1266,7 @@
         const win = !!g.over.win, p = g.over.front || 0;
         head = `<div class="big ${win ? 'win' : 'lose'}">${t(win ? 'fr.won' : 'fr.lost')}</div>`;
         sub = `<p class="sub">${t(win ? (p > 95 ? 'fr.total' : 'fr.held') : !p ? 'over.noPlanes' : p < 5 ? 'fr.lostHq' : 'fr.lostTime', { p })}${res.old.share && p > res.old.share ? t('over.newBest') : ''}</p>`;
-        body = scoreLine(res.prev) + (win ? '' : p ? `<p class="sub">${t('over.tip')}${t('fr.tip')}</p>` : lossTip());
+        body = scoreLine(res.prev) + (win ? '' : p ? `<p class="sub">${t('over.tip')}${t('fr.tip')}</p>` : lossTip(g));
         if (res.old.first && !g.coop) body += `<p class="promo">${t('fr.first')}</p>`;
         btns = `<button class="primary" data-act="retry">${t(win ? 'over.again' : 'over.retry')}</button>${win ? '' : easierBtn(diff)}`;
       } else if (g.cfg.orders) {
@@ -1271,7 +1275,7 @@
         sub = `<p class="sub">${win ? DF.ordersName(g.cfg.orders) : t(lossText(g))}</p>`;
         if (win) sub += (g.over.bonus ? `<p class="sub">${t('over.bonus', { n: g.over.bonus })}</p>` : '') + (g.over.lost || []).map(lostLine).join('');
         body = scoreLine(res.prev);
-        if (!win) body += lossTip();
+        if (!win) body += lossTip(g);
         if (res.point) body += `<p class="promo">${t('ord.point')}</p>`;
         btns = win ? `<button class="primary" data-act="orders" data-other>${t('ord.other')}</button><button data-act="retry">${t('over.again')}</button>` : `<button class="primary" data-act="retry">${t('over.retry')}</button>${easierBtn(diff)}<button data-act="orders" data-other>${t('ord.other')}</button>`;
       } else {
