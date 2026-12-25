@@ -111,6 +111,14 @@
     ctx.fillStyle = col || '#f1e8cf'; ctx.fillText(s, x, y);
   }
 
+  // text přímo na obloze: tmavý proužek pod ním, ať je čitelný i na písku, sněhu a světlých mracích
+  function skyText(ctx, s, x, y, size, col) {
+    ctx.font = `${fontPx(size)}px ${FONT}`;
+    const w = ctx.measureText(s).width + 18, h = size + 5;
+    ctx.fillStyle = 'rgba(18,13,8,0.5)'; ctx.fillRect(x - w / 2, y - size * 0.8 - 2, w, h);
+    text(ctx, s, x, y, size, col, 'center');
+  }
+
   // kolik metrů ukazuje výškoměr a vzdálenost cíle na jednotku světa: proudové letouny bojují v širším prostoru
   const metres = (g) => (g.era === 3 ? 2 : 0.5);
 
@@ -197,9 +205,9 @@
     ctx.fillStyle = '#6fae62'; ctx.fillRect(x, y - 8, bw * share, 8); ctx.fillStyle = '#c9503a'; ctx.fillRect(at, y - 8, bw * (1 - share), 8);
     ctx.fillStyle = 'rgba(255,246,220,0.75)'; ctx.fillRect(w / 2 - 0.75, y - 11, 1.5, 14); // polovina
     ctx.fillStyle = '#fff6dc'; ctx.strokeStyle = 'rgba(18,13,8,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(at - 6, y - 16); ctx.lineTo(at + 6, y - 16); ctx.lineTo(at, y - 7); ctx.closePath(); ctx.stroke(); ctx.fill();
-    text(ctx, L('fr.hud', { p: Math.round(share * 100), t: clock }), w / 2, y + 19, 14, left < 45 ? '#ff9a6a' : share >= 0.5 ? '#cfe6b8' : '#f0c080', 'center');
+    skyText(ctx, L('fr.hud', { p: Math.round(share * 100), t: clock }), w / 2, y + 19, 14, left < 45 ? '#ff9a6a' : share >= 0.5 ? '#cfe6b8' : '#f0c080');
     const cut = g.bases.filter((b) => b.kind === 'depot' && b.dead).map((b) => L(b.home ? 'fr.cutUs' : 'fr.cut', { s: Math.max(1, Math.ceil(b.hitT || 0)) }));
-    if (cut.length) text(ctx, cut.join('  ·  '), w / 2, y + 37, 12, '#f0c080', 'center');
+    if (cut.length) skyText(ctx, cut.join('  ·  '), w / 2, y + 38, 12, '#f0c080');
   }
   const goHome = (g) => !!(g.levelDef && g.levelDef.recon && g.targets.length && !g.targetsLeft() && !g.over);
   // za kolik sekund dojede k letci hlídka
@@ -521,11 +529,11 @@
     const ty = v.split ? 80 : 128; // při rozdělení je radar na předělu, úkoly se posunou na jeho místo
     if (g.training) trainPanel(ctx, g.training, w);
     else if (g.cfg.front) frontBar(ctx, g, w, v.split ? ty + 9 : ty);
-    else if (parts.length) text(ctx, parts.join('  ·  '), w / 2, ty, 13, '#f1e8cf', 'center');
+    else if (parts.length) skyText(ctx, parts.join('  ·  '), w / 2, ty, 13, '#f1e8cf');
     const goals = goalTexts(g);
-    if (goals.length) text(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, ty + 18, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080', 'center');
-    else if (goHome(g)) text(ctx, L(g.levelDef.rescue ? 'hud.goHomeMen' : 'hud.goHome'), w / 2, ty + 18, 14, '#b8e08a', 'center');
-    else if (!left && !g.training && !g.cfg.front && (bl || g.targetsLeft())) text(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080', 'center');
+    if (goals.length) skyText(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, ty + 18, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080');
+    else if (goHome(g)) skyText(ctx, L(g.levelDef.rescue ? 'hud.goHomeMen' : 'hud.goHome'), w / 2, ty + 19, 14, '#b8e08a');
+    else if (!left && !g.training && !g.cfg.front && (bl || g.targetsLeft())) skyText(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080');
     // wingman: výdrž pod řadou zbývajících letounů
     const wing = wingOf(g);
     if (wing) {
