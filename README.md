@@ -54,6 +54,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
   When you keep missing, a ring shows where to aim. A new player finds it as the first button of the main menu, later it is in the mission select.
   The first mission helps too: the scout starts ahead of you, and if you keep missing, the same ring appears.
 - **Continue:** the first button of the main menu takes you straight to your next mission with the plane you flew last.
+  It says what the mission is about. After three missions the menu also offers the orders of the day until you carry them out.
 - **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the mission select; the best wave and score are saved.
 - **Battle for the Front:** two flights and two armies fight over a front line, solo or as co-op. Vehicles drive to the front from both sides and whoever is stronger there pushes it forward (a tank counts as two trucks). Without your help our army slowly loses.
   Bomb and strafe the enemy ones, stop the bombers heading for the front and destroy the enemy depot, which cuts off their reinforcements for 45 seconds.

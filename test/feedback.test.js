@@ -44,3 +44,15 @@ test('after running out of planes the result says what they were lost to and giv
   // těžce poškozený letoun, který spadl, patří tomu, kdo ho trefil
   r = lose('?auto=bots&era=1&level=1', (g, me) => { const f = foe(g); if (f && me.hp > me.maxhp * 0.3) g.damage(me, me.hp - me.maxhp * 0.2, f.id, 'gun'); me.a = Math.PI / 2; me.y = Math.max(me.y, -60); }, 1); assert.deepEqual(Object.assign({}, r.by), { fighter: 1 });
 });
+
+test('the main menu says what comes next and offers the orders of the day until they are done', () => {
+  const open = (store) => openGame({ store: Object.assign({ df_lang: 'en', df_trained: '1' }, store) });
+  assert.ok(!open({ df_prog_1: '2' }).ui.querySelector('[data-act="daily"]'), 'too early for the orders of the day');
+  const game = open({ df_prog_1: '5', df_last: '1|camel' }), { DF, S, ui } = game;
+  assert.ok(ui.innerHTML.includes(DF.levelGoal(5, 1)) && /class="dye"/.test(ui.innerHTML), ui.innerHTML);
+  ui.querySelector('[data-act="daily"]').click(); game.run(2);
+  assert.equal(S.orders, DF.today()); assert.equal(S.types[0], 'camel'); assert.ok(ui.innerHTML.includes(DF.ordersName(DF.today())));
+  DF.Progress.setDay(DF.today()); ui.querySelector('[data-act="levels"]').click(); ui.querySelector('[data-act="back"]').click(); ui.querySelector('[data-act="back"]').click(); ui.querySelector('[data-act="mainMenu"]').click();
+  assert.ok(ui.querySelector('[data-act="goOn"]') && !ui.querySelector('[data-act="daily"]'), 'the orders stay in the menu after they are done');
+  assert.deepEqual(game.problems, []);
+});

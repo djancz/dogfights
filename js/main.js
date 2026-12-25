@@ -202,18 +202,26 @@
     const { era, type } = lastFlight(), done = Pr.done(era);
     if (isFresh()) return `<button class="primary" data-act="learn">${t('menu.learn')}<small>${t('tr.name')} · ${PLANES.camel.name}</small></button>`;
     if (done >= DF.LEVELS.length) return '';
-    return `<button class="primary" data-act="goOn">${t(done ? 'menu.goOn' : 'menu.first')}<small>${t('brief.no', { n: done + 1 })}: ${DF.levelName(done)} · ${PLANES[type].name}</small></button>`;
+    return `<button class="primary" data-act="goOn">${t(done ? 'menu.goOn' : 'menu.first')}<small>${done + 1}. ${DF.levelName(done)} · ${PLANES[type].name}</small><small class="goal">${DF.levelGoal(done, era)}</small></button>`;
+  }
+  // rozkaz dne, dokud není splněný; nabízí se hráči, který už má za sebou pár misí
+  function dailyButton() {
+    if (Pr.dayDone() || ERAS.reduce((n, e) => n + Pr.done(e), 0) < 3) return '';
+    const { era } = lastFlight(), lv = DF.orders(DF.today(), era), [k, n] = lv.parts[0] || ['foes', lv.foes];
+    return `<button data-act="daily">${t('menu.daily')}<small>${DF.ordersName(DF.today())}</small><small class="goal">${t('ord.' + k, { n, era })}</small></button>`;
   }
 
+  // zbarvení, které přijde s hodností i
+  const nextPaint = (i) => Object.entries(DF.PAINTS).filter(([, q]) => q.rank === i && q.col).map(([id, q]) => `<u class="dye" title="${t('rank.paint', { paint: t('paint.' + id) })}" style="background:linear-gradient(160deg, ${q.col.body} 48%, ${q.col.under} 52%)"></u>`).join('');
   function mainMenu() {
     S.state = 'menu'; S.game = null; S.tally = [0, 0];
     setBackground(S.era);
     $hint.textContent = '';
     const rk = Pr.rank(), go = goButton();
     ui(`<h1>DOGFIGHTS<small>${t('menu.subtitle')}</small></h1>
-      <div class="rank" title="${t('rank.how')}"><b>${t('rank.' + rk.i)}</b><i><em style="width:${Math.round(100 * rk.k)}%"></em></i><span>${rk.next ? t('rank.next', { rank: t('rank.' + (rk.i + 1)), n: rk.next }) : t('rank.top')}</span></div>
+      <div class="rank" title="${t('rank.how')}"><b>${t('rank.' + rk.i)}</b><i><em style="width:${Math.round(100 * rk.k)}%"></em></i><span>${rk.next ? t('rank.next', { rank: t('rank.' + (rk.i + 1)), n: rk.next }) : t('rank.top')}</span>${nextPaint(rk.i + 1)}</div>
       <div class="btns">
-        ${go}<button ${go ? '' : 'class="primary" '}data-act="pickEra" data-mode="bots">${t('menu.bots')}</button>
+        ${go}${dailyButton()}<button ${go ? '' : 'class="primary" '}data-act="pickEra" data-mode="bots">${t('menu.bots')}</button>
         <button data-act="pickEra" data-mode="local">${t('menu.local')}</button>
         <button data-act="pickEra" data-mode="online">${t('menu.online')}</button>
         <div class="pair"><button class="ghost" data-act="logbook">${t('menu.logbook')}</button><button class="ghost" data-act="controls">${t('menu.controls')}</button></div>
@@ -319,7 +327,7 @@
     const fresh = !coop && isFresh(); // nabídnout nejdřív výcvik
     const buttons = DF.LEVELS.map((l, i) => {
       const locked = i > done;
-      return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" ${i === Math.min(done, DF.LEVELS.length - 1) && !fresh ? 'data-main' : ''} data-act="level" data-level="${i}"><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${i < done && !coop ? medalDots(Pr.medals(S.era, i)) : ''}</small></button>`;
+      return `<button ${locked ? 'disabled' : ''} class="${i < done ? 'done' : ''}" ${i === Math.min(done, DF.LEVELS.length - 1) && !fresh ? 'data-main' : ''} data-act="level" data-level="${i}"${locked ? '' : ` title="${DF.levelGoal(i, S.era)}"`}><b>${i + 1}</b>${locked ? '🔒' : DF.levelName(i)}<small>${i < done && !coop ? medalDots(Pr.medals(S.era, i)) : ''}</small></button>`;
     }).join('');
     ui(`<h2>${t('lv.title')}</h2><p class="sub">${DF.eraName(S.era)} · ${PLANES[S.types[0]].name}${coop && S.mode === 'local' ? ' + ' + PLANES[S.types[1]].name : ''} · ${t('lv.done', { n: done, total: DF.LEVELS.length })} · ${coop ? t('lv.coop') : t('lv.medals', { n: Pr.eraMedals(S.era), total: 3 * DF.LEVELS.length })}</p>
       <div class="row seg">${DF.DIFFS.map((d) => `<button class="${S.diff === d ? 'primary' : ''}" data-act="setDiff" data-d="${d}">${t('diff.' + d)}</button>`).join('')}</div>
@@ -525,6 +533,7 @@
     orders(d) { S.surv = S.front = false; S.orders = d.other == null ? DF.today() : 1 + randSeed(); S.state = 'menu'; S.game = null; ordersBriefing(); },
     launch() { S.surv = false; begin(); },
     // rovnou do letu z hlavní nabídky; Zpět projde obvyklé obrazovky
+    daily() { const { era, type } = lastFlight(); S.mode = 'bots'; S.era = era; S.types[0] = type; hist.length = 0; hist.push(mainMenu, () => pickEra(), () => pickPlane(0, null)); acts.orders({}); },
     learn() { S.mode = 'bots'; S.era = 1; S.types[0] = 'camel'; hist.length = 0; hist.push(mainMenu, () => pickEra(), () => pickPlane(0, null)); acts.training(); },
     goOn() {
       const { era, type } = lastFlight();
@@ -1290,7 +1299,7 @@
           head = `<div class="big win">${t(last ? 'over.victory' : 'over.done')}</div>`;
           sub = `<p class="sub">${t(all ? 'over.allDone' : lost.includes('scout') ? 'goal.lost.scout' : winText(g), all ? { n: DF.LEVELS.length } : { n: g.rescued(), of: g.airmen().length })}</p>${lost.includes('scout') ? (g.coop ? '' : `<p class="sub">${t('over.noMedals')}</p>`) : bonusLine}`;
           body += medalRow(res.medals, res.had, res.won) + nearMedal(res.medals, res.had);
-          btns = `${last ? '' : `<button class="primary" data-act="next">${t('over.next')}</button>`}<button data-act="retry">${t('over.again')}</button>`;
+          btns = `${last ? '' : `<button class="primary" data-act="next">${t('over.next')}<small>${S.level + 2}. ${DF.levelName(S.level + 1)}</small><small class="goal">${DF.levelGoal(S.level + 1, S.era)}</small></button>`}<button data-act="retry">${t('over.again')}</button>`;
         } else {
           head = `<div class="big lose">${t('over.lost')}</div>`;
           sub = `<p class="sub">${t(lossText(g))}</p>`;

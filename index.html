@@ -138,6 +138,7 @@
   .rank i { width:110px; height:7px; background:rgba(0,0,0,.2); position:relative; }
   .rank i em { position:absolute; inset:0 auto 0 0; background:#b8893a; }
   .rank span { opacity:.8; }
+  .rank .dye { width:26px; height:14px; border:1px solid var(--ink, #2a2118); display:inline-block; }
   .paints { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:16px; font-size:14px; }
   .paints em { min-width:6.5em; text-align:left; font-style:normal; }
   button.sw { width:32px; height:32px; padding:0; font-size:12px; line-height:1; box-shadow:none; border-radius:50%; }
@@ -206,7 +207,7 @@
     .card { width:172px; padding:6px; font-size:12px; } .card canvas { height:56px; }
     .many .plane-card canvas { width:78px; height:40px; }
     .many .plane-card { width:min(252px, 29vw); grid-template-columns:78px 1fr; gap:1px 8px; padding:3px 8px; font-size:11.5px; } .many .stat { margin:1px 0; } .many .stat span:first-child { width:52px; } .many .plane-card b { font-size:12.5px; } .many .plane-card p { font-size:11px; } .many .stat.load { display:none; }
-    .nextup { gap:5px; } .nextup ~ button { align-self:end; }
+    .btns button small.goal { display:none; } .nextup { gap:5px; } .nextup ~ button { align-self:end; }
     .btns .pair { display:contents; } .btns button small { font-size:11.5px; margin-top:0; } .near { margin-top:6px; font-size:14px; }
     .controls p.sub { margin:0 0 3px; font-size:12.5px; } .controls .btns { margin-top:6px; }
     .notes { font-size:12px; gap:3px 18px; margin:6px 0 0; } .notes b { font-size:13px; } .touch-keys { margin:4px 0; gap:3px 14px; font-size:13px; }
