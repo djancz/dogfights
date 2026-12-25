@@ -78,7 +78,9 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Bombers** defend themselves with a gunner who cannot see below the plane – attack from underneath.
 - **Quick kills:** another kill within 6 seconds earns bonus points.
 - **Planes:** six per era, three on each side, with their own speed, agility, armour and weapons. Enemy waves mix the types.
-- **Bots** have different styles, aces use the same manoeuvres as you do, and a badly damaged bot breaks away.
+- **Bots** have different styles, aces use the same manoeuvres as you do, and a badly damaged bot breaks away. On normal and hard two fighters attack as a pair:
+  one makes its pass while the other waits above you and dives as soon as the first one breaks off.
+- **Escort (mission 6):** the mission ends as soon as both enemy bases are destroyed. Guard the bomber, or leave it for a while and bomb the bases yourself.
 - **Aces (special manoeuvres):** 1 loop, 2 turnabout (Immelmann – half a loop and flying the other way), 3 smoke screen
   (enemies and guns cannot see through it; in the modern era also chaff against missiles), 4 roll (briefly dodge bullets). Each ace has a cooldown.
 - **Damage:** a damaged plane turns worse, smokes and sinks towards the ground; a badly damaged one burns.

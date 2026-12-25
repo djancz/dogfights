@@ -232,7 +232,7 @@
         for (let k = 0; k < nb; k++) {
           const x = wrapX(hx + W / 2 + (k - (nb - 1) / 2) * 2300 + (this.rand() - 0.5) * 300);
           const kind = kinds[k % kinds.length];
-          this.addBase(x, eside, kind, 40);
+          this.addBase(x, eside, kind, lv.baseHp || 40);
           this.addTurret(wrapX(x + (k % 2 ? -1 : 1) * 160), eside, aaSkill, GUN_KIND[this.era]);
         }
         this.setupTargets(lv, hx, eside, aaSkill);
@@ -335,7 +335,7 @@
       const me = this.leader();
       if (!me) return; // během návratu do hry nic nepřidávat
       if (foes) this.cleared = false; else if (!this.cleared) { this.cleared = true; this.waveCleared(); }
-      if (!this.waves.length || (this.clearT < 3 && this.waveT < (foes > 1 ? 70 : 40)) || (this.survival && foes > 5)) return;
+      if (!this.waves.length || (this.clearT < 3 && this.waveT < (this.levelDef.gap || (foes > 1 ? 70 : 40))) || (this.survival && foes > 5)) return;
       const list = this.waves.shift(), extra = {};
       if (this.survival) { extra.wave = ++this.survival.wave; this.waves.push(this.coopWave(DF.survivalWave(extra.wave + 1))); }
       this.waveT = 0; this.clearT = 0;
@@ -410,6 +410,30 @@
         const n = cnt.get(q.id) || 0;
         p.ai.engaged = n < (q.slot >= 0 ? (q.fresh > this.t ? 1 : this.diff.attackers) : q.wing ? 1 : 2);
         if (p.ai.engaged) cnt.set(q.id, n + 1);
+      }
+      if (this.mode === 'bots') this.pairUp(list);
+    }
+
+    // Dvě stíhačky na jednoho hráče útočí jako dvojice: jedna nalétává (lead), druhá krouží výš a nastoupí, jakmile první
+    // prolétne, inkasuje nebo se dlouho nedostane k ráně. Kdo z nich je pod palbou, bojuje chvíli po svém. Esa létají sama.
+    pairUp(list) {
+      const eside = 1 - this.slots[0].side, free = new Map();
+      for (const { p, q } of list) {
+        const ai = p.ai, mate = ai.pair && this.planeById(ai.pair.mate);
+        if (ai.pair && !(ai.engaged && q.slot >= 0 && mate && mate.st === 'fly' && mate.ai.engaged && mate.ai.target === ai.target && mate.ai.pair && mate.ai.pair.mate === p.id)) ai.pair = null;
+        if (ai.engaged && p.side === eside && q.slot >= 0 && p.role !== 'ace' && !(ai.solo > this.t)) free.set(q.id, (free.get(q.id) || []).concat(p));
+      }
+      for (const [id, two] of free) {
+        if (two.length !== 2) continue;
+        const q = this.planeById(id), [a, b] = two; // blíž je a: seznam je podle vzdálenosti
+        if (!a.ai.pair || !b.ai.pair) { a.ai.pair = { mate: b.id, lead: true, t: this.t }; b.ai.pair = { mate: a.id, lead: false, t: this.t }; continue; }
+        const lead = a.ai.pair.lead ? a : b, cover = lead === a ? b : a, run = lead.ai.pair;
+        if (cover.ai.provoked > 0) { for (const p of two) { p.ai.pair = null; p.ai.solo = this.t + 5; } continue; } // napadený se brání, dvojice se rozpadne
+        const rx = dx(lead.x, q.x), ry = q.y - lead.y, d = Math.hypot(rx, ry), past = Math.abs(wrapAngle(Math.atan2(ry, rx) - lead.a)) > 1.5;
+        if (d < 340) run.close = true;
+        if ((run.close && (past || d > 620)) || lead.ai.provoked > 0 || this.t - run.t > 9) { // vystřídání
+          lead.ai.pair = { mate: cover.id, lead: false, t: this.t }; cover.ai.pair = { mate: lead.id, lead: true, t: this.t };
+        }
       }
     }
 
@@ -1580,8 +1604,8 @@
       if (this.survival || this.training) return; // Přežití končí jen ztrátou letounů, výcvik posledním krokem
       if (this.mode === 'bots') {
         const clear = this.basesLeft() === 0 && this.targetsLeft() === 0;
-        // průzkum: místo sestřelení stíhačů stačí dovézt snímky nad naše letiště
-        if (clear && (this.levelDef.recon ? this.pilots().some((p) => Math.abs(dx(p.x, this.home.x)) < 280) : this.foesLeft() === 0)) {
+        // průzkum: místo sestřelení stíhačů stačí dovézt snímky nad naše letiště; nálet (strike) končí zničením cílů
+        if (clear && (this.levelDef.recon ? this.pilots().some((p) => Math.abs(dx(p.x, this.home.x)) < 280) : this.levelDef.strike || this.foesLeft() === 0)) {
           for (const goal of this.goals) if (goal.st === 'open') goal.st = 'won';
           const won = this.goals.filter((q) => q.st === 'won').length;
           for (const sl of this.slots) sl.score += Math.round(won * GOAL_BONUS / this.slots.length);

@@ -483,7 +483,7 @@
     if (lives > 8) text(ctx, '+' + (lives - 8), 268, lifeY + 5, 13, '#f1e8cf');
     // úkoly mise
     const parts = [];
-    if (left) parts.push(L('hud.planes', { n: left }));
+    if (left && !(g.levelDef && (g.levelDef.recon || g.levelDef.strike))) parts.push(L('hud.planes', { n: left })); // při průzkumu a náletu nejsou stíhači úkolem
     if (nb) parts.push(L('hud.bases', { a: bl, b: nb }));
     const T = g.targets || [];
     for (const kind of ['balloon', 'airship', 'train', 'ship', 'photo', 'giant']) {

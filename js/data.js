@@ -175,6 +175,7 @@
   // photos + recon: místa k vyfotografování z malé výšky; mise končí návratem nad naše letiště, stíhače netřeba sestřelit
   // giant: obří letoun, trup je pancéřovaný, dokud mu běží aspoň jeden motor
   // escort: náš bombardér letí zničit nepřátelské základny, hráč ho doprovází
+  // strike: mise končí zničením cílů, stíhače netřeba sestřelit; baseHp: výdrž základen; gap: po kolika sekundách nejpozději přiletí další vlna
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
   // spare: letouny navíc v dlouhých misích; par: čas na medaili v sekundách podle éry
   // ace: které eso éry přiletí jako první (viz DF.ACES)
@@ -185,7 +186,7 @@
     { theme: 'fog', waves: [[['light', 2, 0.26]], [['std', 1, 0.28]]], aa: 0, balloons: 2, spare: 1, par: [105, 90, 115] },
     { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: 1, par: [100, 80, 75] },
     { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, sea: true, wing: 1, spare: 1, par: [150, 130, 75] },
-    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 2, 0.55], ['light', 1, 0.5]]], aa: 2, sam: 1, bases: 2, escort: true, wing: 1, par: [100, 90, 85] },
+    { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 2, 0.55]], [['light', 2, 0.55]]], aa: 2, sam: 1, bases: 2, baseHp: 170, escort: true, strike: true, gap: 22, wing: 1, spare: 1, par: [115, 95, 85] },
     { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: 1, spare: 2, par: [85, 80, 90] },
     { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: 2, spare: 2, par: [160, 160, 145] },
     { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: 2, spare: 4, par: [260, 230, 200] },
