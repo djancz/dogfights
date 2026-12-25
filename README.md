@@ -119,4 +119,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `front.js` battle for the front · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `front.js` battle for the front · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.

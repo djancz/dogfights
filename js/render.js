@@ -965,31 +965,10 @@
   }
 
   // ------------------------------------------------------------ objekty na zemi
-  function house(x, w, h, col, roof, ruined, wnd) {
-    const gy = terrain(x + w / 2);
-    const X = sx(x), Y = sy(gy), z = cam.zoom;
-    ctx.fillStyle = col; ctx.fillRect(X, Y - h * z, w * z, h * z + 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(X + w * z * 0.72, Y - h * z, w * z * 0.28, h * z);
-    if (ruined) {
-      ctx.fillStyle = '#6a5442';
-      ctx.beginPath(); ctx.moveTo(X - 2 * z, Y - h * z); ctx.lineTo(X + w * 0.3 * z, Y - (h + 12) * z); ctx.lineTo(X + w * 0.5 * z, Y - (h - 6) * z); ctx.lineTo(X + w * 0.75 * z, Y - (h + 8) * z); ctx.lineTo(X + w * z + 2 * z, Y - (h - 2) * z); ctx.lineTo(X + w * z, Y - h * z); ctx.fill();
-    } else {
-      ctx.fillStyle = roof;
-      ctx.beginPath(); ctx.moveTo(X - 5 * z, Y - h * z); ctx.lineTo(X + w * z / 2, Y - (h + w * 0.34) * z); ctx.lineTo(X + w * z + 5 * z, Y - h * z); ctx.fill();
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      ctx.beginPath(); ctx.moveTo(X + w * z / 2, Y - (h + w * 0.34) * z); ctx.lineTo(X + w * z + 5 * z, Y - h * z); ctx.lineTo(X + w * z / 2, Y - h * z); ctx.fill();
-      ctx.fillStyle = '#4a3a30'; ctx.fillRect(X + w * 0.72 * z, Y - (h + w * 0.34) * z, 5 * z, 12 * z);
-    }
-    // okna
-    const night = theme.night;
-    for (let wx = 8; wx < w - 8; wx += 14) {
-      for (let wy = 10; wy < h - 8; wy += 17) {
-        ctx.fillStyle = night && hash(wk(x) + wx + wy) > 0.65 ? '#f2c76a' : 'rgba(44,44,52,0.55)'; // tlumeně, ať domy nepřebijí cíle mise
-        ctx.fillRect(X + wx * z, Y - (wy + 9) * z, 6 * z, 9 * z);
-      }
-    }
-    ctx.fillStyle = '#3b2a22'; ctx.fillRect(X + w * 0.4 * z, Y - 16 * z, 9 * z, 16 * z);
-  }
+  // stavby v krajině jsou předmalované bitmapy (viz buildings_art.js); na svahu sahají základy až k nižšímu rohu
+  const look = (x, w) => ({ night: !!theme.night, snow: !!theme.snow, v: Math.floor(hash(wk(x) * 0.7) * 3), foot: Math.round(clamp(Math.max(terrain(x), terrain(x + w)) - terrain(x + w / 2), 0, 16) / 4) * 4 });
+  const build = (s, x, w) => DF.Buildings.put(ctx, s, sx(x), sy(terrain(x + w / 2)), cam.zoom);
+  function house(x, w, h, col, roof, ruined) { build(ruined ? DF.Buildings.ruin(w, h, col, look(x, w)) : DF.Buildings.house(w, h, col, roof, look(x, w)), x, w); }
 
   function tree(x, h, bare) {
     const v = hash(wk(x)), list = bare ? treeSpr.bare : hash(wk(x) * 1.3) < 0.3 ? treeSpr.alt : treeSpr.main;
@@ -1049,26 +1028,16 @@
       case 'tree': for (let i = 0; i < o.n; i++) tree(x + i * 46, 48 + hash(wk(x) + i) * 40); break;
       case 'farm': house(x, 82, 34, '#cbbd9a', '#7b3b2a', false); house(x + 95, 56, 24, '#b9aa86', '#6a4a35', o.s > 0.6); break;
       case 'farm2': house(x, 70, 32, '#d6cdb0', '#8a4332', false); house(x + 80, 46, 22, '#c3b99a', '#5c4636', false); break;
-      case 'church': {
-        const gy = terrain(x + 40);
-        house(x, 50, 40, '#c2b79c', '#5c4a3c', o.s > 0.4);
-        const X = sx(x + 50), Y = sy(gy);
-        ctx.fillStyle = '#b6ab90'; ctx.fillRect(X, Y - 82 * z, 24 * z, 82 * z);
-        ctx.fillStyle = o.s > 0.4 ? '#6a5848' : '#4a3a30';
-        ctx.beginPath(); if (o.s > 0.4) { ctx.moveTo(X, Y - 82 * z); ctx.lineTo(X + 8 * z, Y - 92 * z); ctx.lineTo(X + 14 * z, Y - 80 * z); ctx.lineTo(X + 24 * z, Y - 88 * z); ctx.lineTo(X + 24 * z, Y - 82 * z); } else { ctx.moveTo(X - 2 * z, Y - 82 * z); ctx.lineTo(X + 12 * z, Y - 120 * z); ctx.lineTo(X + 26 * z, Y - 82 * z); } ctx.fill();
-        ctx.fillStyle = '#2d2b2a'; ctx.fillRect(X + 8 * z, Y - 70 * z, 8 * z, 16 * z);
-        break;
-      }
+      case 'church': build(DF.Buildings.church(o.s > 0.4, look(x, 78)), x, 78); break;
       case 'windmill': {
         const gy = terrain(x), X = sx(x), Y = sy(gy);
-        ctx.fillStyle = '#b5a584'; ctx.beginPath(); ctx.moveTo(X - 16 * z, Y); ctx.lineTo(X - 10 * z, Y - 58 * z); ctx.lineTo(X + 10 * z, Y - 58 * z); ctx.lineTo(X + 16 * z, Y); ctx.fill();
-        ctx.fillStyle = '#5b4636'; ctx.beginPath(); ctx.moveTo(X - 13 * z, Y - 58 * z); ctx.lineTo(X, Y - 74 * z); ctx.lineTo(X + 13 * z, Y - 58 * z); ctx.fill();
+        DF.Buildings.put(ctx, DF.Buildings.mill(look(x - 17, 34)), X - 17 * z, Y, z);
         ctx.save(); ctx.translate(X, Y - 56 * z); ctx.rotate(time * 0.4 + o.s * 6);
         ctx.strokeStyle = '#3d2f25'; ctx.lineWidth = 2.2 * z;
         for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -48 * z); ctx.stroke(); ctx.fillStyle = 'rgba(220,210,180,0.85)'; ctx.fillRect(1.5 * z, -46 * z, 10 * z, 30 * z); }
         ctx.restore(); break;
       }
-      case 'tents': for (let i = 0; i < o.n; i++) { const wx = x + i * 52; const X = sx(wx), Y = sy(terrain(wx)); ctx.fillStyle = i % 2 ? '#a99b72' : '#8d8d63'; ctx.beginPath(); ctx.moveTo(X - 22 * z, Y); ctx.lineTo(X, Y - 26 * z); ctx.lineTo(X + 22 * z, Y); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.moveTo(X, Y - 26 * z); ctx.lineTo(X + 22 * z, Y); ctx.lineTo(X + 2 * z, Y); ctx.fill(); } break;
+      case 'tents': for (let i = 0; i < o.n; i++) build(DF.Buildings.tent(i % 2, look(x, 46)), x + i * 52 - 23, 46); break;
       case 'crater': for (let i = 0; i < o.n; i++) { const wx = x + i * 55; ctx.fillStyle = '#35291d'; ctx.beginPath(); ctx.ellipse(sx(wx), sy(terrain(wx) + 3), (18 + hash(wx) * 14) * z, 6 * z, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#6a5a42'; ctx.beginPath(); ctx.ellipse(sx(wx), sy(terrain(wx)), (24 + hash(wx) * 14) * z, 3.6 * z, 0, Math.PI, TAU); ctx.fill(); } break;
       case 'wagon': { const X = sx(x), Y = sy(terrain(x)); ctx.fillStyle = '#6d5a3c'; ctx.fillRect(X, Y - 20 * z, 38 * z, 11 * z); ctx.fillStyle = '#d8cfae'; ctx.beginPath(); ctx.ellipse(X + 19 * z, Y - 22 * z, 19 * z, 9 * z, 0, Math.PI, TAU); ctx.fill(); ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.arc(X + 8 * z, Y - 6 * z, 7 * z, 0, TAU); ctx.arc(X + 30 * z, Y - 6 * z, 7 * z, 0, TAU); ctx.fill(); break; }
       case 'town': {
@@ -1083,11 +1052,7 @@
       case 'ruins': for (let i = 0; i < o.n; i++) { house(x + i * 62, 40 + hash(wk(x) + i) * 20, 28 + hash(wk(x) + i * 3) * 40, '#9c917c', '#333', true); } smokeStack(sx(x + 30), sy(terrain(x + 30) - 40), 1); smokeStack(sx(x + 90), sy(terrain(x + 90) - 30), 0.7); break;
       case 'factory': {
         const gy = terrain(x + 80), X = sx(x), Y = sy(gy);
-        ctx.fillStyle = '#7c7771'; ctx.fillRect(X, Y - 60 * z, 120 * z, 60 * z);
-        ctx.fillStyle = '#5d5953'; ctx.beginPath(); for (let i = 0; i < 4; i++) { ctx.moveTo(X + i * 30 * z, Y - 60 * z); ctx.lineTo(X + (i + 0.5) * 30 * z, Y - 78 * z); ctx.lineTo(X + (i + 1) * 30 * z, Y - 60 * z); } ctx.fill();
-        ctx.fillStyle = '#3d3b38'; for (let i = 0; i < 8; i++) ctx.fillRect(X + (8 + i * 14) * z, Y - 46 * z, 8 * z, 14 * z);
-        ctx.fillStyle = '#6a463a'; ctx.fillRect(X + 130 * z, Y - 125 * z, 14 * z, 125 * z); ctx.fillRect(X + 152 * z, Y - 105 * z, 12 * z, 105 * z);
-        ctx.fillStyle = '#2a2523'; ctx.fillRect(X + 128 * z, Y - 128 * z, 18 * z, 5 * z); ctx.fillRect(X + 150 * z, Y - 108 * z, 16 * z, 4 * z);
+        DF.Buildings.put(ctx, DF.Buildings.factory(look(x, 160)), X, Y, z);
         smokeStack(X + 137 * z, Y - 128 * z, 1); smokeStack(X + 158 * z, Y - 108 * z, 0.9);
         break;
       }
@@ -1095,10 +1060,9 @@
         const w = o.w;
         ctx.fillStyle = '#6b665c'; ctx.beginPath(); for (let xx = 0; xx <= w; xx += 12) { const wx = x + xx; const py = sy(terrain(wx) + 1); if (xx === 0) ctx.moveTo(sx(wx), py); else ctx.lineTo(sx(wx), py); } for (let xx = w; xx >= 0; xx -= 12) { const wx = x + xx; ctx.lineTo(sx(wx), sy(terrain(wx) + 8)); } ctx.fill();
         ctx.fillStyle = '#e8e4cc'; for (let xx = 10; xx < w - 10; xx += 36) { const wx = x + xx; ctx.fillRect(sx(wx), sy(terrain(wx) + 4), 16 * z, 1.5 * z); }
-        const hx = x + 40, X = sx(hx), Y = sy(terrain(hx));
-        ctx.fillStyle = '#6f7a5e'; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - 26 * z); ctx.quadraticCurveTo(X + 40 * z, Y - 46 * z, X + 80 * z, Y - 26 * z); ctx.lineTo(X + 80 * z, Y); ctx.fill();
-        ctx.fillStyle = '#2f342b'; ctx.fillRect(X + 14 * z, Y - 22 * z, 52 * z, 22 * z);
-        const wx = x + w - 70; ctx.fillStyle = '#555'; ctx.fillRect(sx(wx), sy(terrain(wx)) - 40 * z, 4 * z, 40 * z); ctx.fillRect(sx(wx) - 12 * z, sy(terrain(wx)) - 52 * z, 28 * z, 12 * z);
+        const wx = x + w - 70;
+        build(DF.Buildings.hangar(look(x + 40, 82)), x + 40, 82); build(DF.Buildings.tower(look(wx - 12, 26)), wx - 12, 26);
+        ctx.fillStyle = '#555'; ctx.fillRect(sx(wx) + 27 * z, sy(terrain(wx)) - 36 * z, 1.4 * z, 38 * z);
         ctx.fillStyle = '#d8d0b0'; ctx.fillRect(sx(wx) + 28 * z, sy(terrain(wx)) - 34 * z, 22 * z, 7 * z);
         ctx.fillStyle = o.s > 0.5 ? '#c43' : '#e6e6e6'; ctx.fillRect(sx(wx) + 28 * z, sy(terrain(wx)) - 34 * z, 11 * z, 7 * z);
         break;
@@ -1158,21 +1122,14 @@
         ctx.fillStyle = sheep ? '#e9e4d6' : v < 0.5 ? '#6a4630' : '#efeae0'; ctx.beginPath(); ctx.ellipse(0, -5.4, sheep ? 4.6 : 5.6, sheep ? 3.2 : 3, 0, 0, TAU); ctx.fill(); if (!sheep && v > 0.5) { ctx.fillStyle = '#2b2624'; ctx.beginPath(); ctx.ellipse(-1.4, -5.8, 2, 1.7, 0, 0, TAU); ctx.fill(); }
         ctx.fillStyle = sheep ? '#2f2a26' : '#4a3426'; const low = run > 0.05 ? -6.6 : -4 + Math.sin(time * 0.5 + i) * 1.4; ctx.beginPath(); ctx.ellipse(5.6, low, 1.9, 1.4, 0.4, 0, TAU); ctx.fill(); ctx.restore();
       } break;
-      case 'bunker': { const X = sx(x), Y = sy(terrain(x + 30)); ctx.fillStyle = '#7d8077'; ctx.beginPath(); ctx.moveTo(X, Y + 2); ctx.lineTo(X + 8 * z, Y - 22 * z); ctx.lineTo(X + 62 * z, Y - 22 * z); ctx.lineTo(X + 72 * z, Y + 2); ctx.fill(); ctx.fillStyle = '#25262a'; ctx.fillRect(X + 22 * z, Y - 17 * z, 28 * z, 5 * z); break; }
+      case 'bunker': build(DF.Buildings.bunker(look(x, 74)), x, 74); break;
       case 'tanks': for (let i = 0; i < o.n; i++) { const wx = x + i * 56; const X = sx(wx), Y = sy(terrain(wx)); ctx.fillStyle = '#5c6048'; ctx.fillRect(X, Y - 9 * z, 40 * z, 9 * z); ctx.fillRect(X + 9 * z, Y - 16 * z, 20 * z, 8 * z); ctx.fillRect(X + 28 * z, Y - 14 * z, 22 * z, 2.5 * z); ctx.fillStyle = '#2a2a2a'; ctx.fillRect(X - 2 * z, Y - 6 * z, 44 * z, 6 * z); ctx.fillStyle = '#444'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(X + (4 + k * 8) * z, Y - 3 * z, 2.6 * z, 0, TAU); ctx.fill(); } } break;
       case 'radar': { const X = sx(x), Y = sy(terrain(x)); ctx.strokeStyle = '#444'; ctx.lineWidth = 2.5 * z; ctx.beginPath(); ctx.moveTo(X - 10 * z, Y); ctx.lineTo(X, Y - 70 * z); ctx.lineTo(X + 10 * z, Y); ctx.moveTo(X - 6 * z, Y - 30 * z); ctx.lineTo(X + 6 * z, Y - 30 * z); ctx.stroke(); ctx.save(); ctx.translate(X, Y - 74 * z); ctx.rotate(Math.sin(time) * 0.4); ctx.strokeStyle = '#666'; ctx.strokeRect(-14 * z, -6 * z, 28 * z, 12 * z); ctx.restore(); break; }
       case 'city': {
         for (let i = 0; i < o.n; i++) {
           const wx = x + i * 70, w = 50 + hash(wk(x) + i) * 22, h = 70 + hash(wk(x) + i * 2) * 140;
-          const X = sx(wx), Y = sy(terrain(wx + w / 2));
-          const cols = ['#9aa3a8', '#b3b8b4', '#7f8b93', '#c2c0b6'];
-          ctx.fillStyle = cols[(i + Math.floor(o.s * 4)) % 4]; ctx.fillRect(X, Y - h * z, w * z, h * z + 2);
-          ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(X + w * 0.7 * z, Y - h * z, w * 0.3 * z, h * z);
-          const night = theme.night;
-          for (let wy = 8; wy < h - 6; wy += 11) {
-            ctx.fillStyle = night ? (hash(wx + wy) > 0.55 ? '#f4d27a' : '#1d2330') : (i % 2 ? 'rgba(60,90,120,0.55)' : 'rgba(40,50,60,0.45)');
-            ctx.fillRect(X + 4 * z, Y - (wy + 6) * z, (w - 8) * z, 5 * z);
-          }
+          const X = sx(wx), Y = sy(terrain(wx + w / 2)), cols = ['#9aa3a8', '#b3b8b4', '#7f8b93', '#c2c0b6'];
+          build(DF.Buildings.office(w, h, cols[(i + Math.floor(o.s * 4)) % 4], look(wx, w)), wx, w);
           if (h > 160) { ctx.fillStyle = '#555'; ctx.fillRect(X + w * 0.5 * z, Y - (h + 22) * z, 1.6 * z, 22 * z); ctx.fillStyle = Math.floor(time * 1.5 + i) % 2 ? '#f33' : '#600'; ctx.fillRect(X + w * 0.5 * z - 1.5 * z, Y - (h + 24) * z, 4 * z, 3 * z); }
         }
         break;
@@ -1189,13 +1146,7 @@
         }
         break;
       }
-      case 'dome': {
-        const X = sx(x), Y = sy(terrain(x));
-        ctx.fillStyle = '#8b8f8c'; ctx.fillRect(X - 14 * z, Y - 36 * z, 28 * z, 36 * z);
-        ctx.fillStyle = '#eef0ee'; ctx.beginPath(); ctx.arc(X, Y - 50 * z, 22 * z, 0, TAU); ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.arc(X + 6 * z, Y - 48 * z, 18 * z, -1.2, 1.9); ctx.fill();
-        break;
-      }
+      case 'dome': build(DF.Buildings.radome(look(x - 23, 46)), x - 23, 46); break;
       case 'pylon': {
         let px = null, py = null;
         ctx.lineWidth = Math.max(1, 1.4 * z);
@@ -1208,7 +1159,7 @@
         }
         break;
       }
-      case 'oil': { const X = sx(x), Y = sy(terrain(x + 30)); for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#8a8d85' : '#9b9e96'; ctx.fillRect(X + i * 30 * z, Y - 34 * z, 26 * z, 34 * z); ctx.beginPath(); ctx.ellipse(X + (13 + i * 30) * z, Y - 34 * z, 13 * z, 4 * z, 0, 0, TAU); ctx.fill(); } break; }
+      case 'oil': build(DF.Buildings.silos(look(x, 88)), x, 88); break;
     }
   }
 
