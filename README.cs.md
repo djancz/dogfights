@@ -39,7 +39,8 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2. Gamepad, který to umí
 stisk kolečka (nebo R) raketa; světlice, přídavné spalování a esa zůstávají na klávesnici. U jedné klávesnice má myš hráč 1 a hráč 2 létá šipkami.
 
 **Dotyk** (telefon, tablet): levý palec položte kamkoli vlevo a ukažte, kam má letoun letět; čím dál od středu, tím víc plynu.
-Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
+Zbraně jsou vpravo i s počtem zbývajících kusů, esa dole uprostřed. Kulomety pálí samy, jakmile máte nepřítele v zaměřovači; vypnout to jde v nabídce *Ovládání* a v pauze.
+Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat na plochu* v nabídce prohlížeče spustí hru na celou obrazovku.
 
 **Menu** se dá ovládat i bez myši: šipky / d-pad / levá páčka přesouvají výběr, Enter, mezerník nebo A potvrdí, B vrací zpět, Start zvolí zvýrazněnou hlavní volbu.
 

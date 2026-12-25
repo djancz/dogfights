@@ -39,7 +39,8 @@ Local play: 1st gamepad = player 1, 2nd gamepad = player 2. Gamepads that suppor
 wheel click (or R) missile; flares, afterburner and aces stay on the keyboard. At one keyboard player 1 has the mouse and player 2 the arrow keys.
 
 **Touch** (phone, tablet): put your left thumb anywhere on the left and point where the plane should fly; the farther from the centre, the more throttle.
-Weapons are on the right, aces at the bottom. Best held sideways.
+Weapons are on the right with the number of rounds left, aces at the bottom. The guns fire by themselves when an enemy plane is in your sights; you can switch this off in the *Controls* and pause menus.
+Best held sideways. The Back button pauses the flight, and *Add to home screen* in the browser menu runs the game in full screen.
 
 **Menus** work without a mouse: arrows / d-pad / left stick move between choices, Enter, Space or A confirms, B goes back, Start picks the highlighted main option.
 

@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-- `index.html` loads the browser scripts, defines the page styles, and embeds the favicon.
+- `index.html` loads the browser scripts, defines the page styles, and embeds the favicon. `manifest.webmanifest` and `icon.svg` let phones install the game.
 - `js/main.js` manages menus and the game loop. `js/data.js` defines aircraft and missions, `js/game.js` runs the simulation, `js/ground.js` adds the war on the ground (vehicles, the city, downed airmen), `js/front.js` runs the battle for the front, `js/training.js` holds the training steps, and `js/ai.js` controls bots.
 - `js/progress.js` stores medals, ranks, records, and unlocked paints in `localStorage`.
 - `js/render.js`, `js/paint.js`, `js/planes_art.js`, and `js/ground_art.js` draw the procedural Canvas artwork. `js/hud.js`, `js/input.js`, `js/touch.js`, and `js/audio.js` handle the HUD, keyboard and gamepad input, touch controls, and sound.

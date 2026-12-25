@@ -89,6 +89,7 @@
     });
     // výchozí fokus pro klávesnici / gamepad (pole pro kód má vlastní autofocus)
     // výsledek a pauza bez automatického fokusu: držený Enter/mezerník ke střelbě by jinak hned spustil odvetu
+    if ($ui.querySelector('[data-act="back"], [data-act="levels"], [data-act="leaveOnline"], [data-act="mainMenu"], [data-act="quit"]')) guardBack(); // je kam se vrátit
     if (!(opts && opts.noFocus) && !$ui.querySelector('input')) { const f = mainChoice() || focusables()[0]; if (f) f.focus({ preventScroll: true }); }
   }
   // hlavní volba obrazovky: výslovně označená, jinak první zvýrazněné tlačítko
@@ -164,6 +165,9 @@
     <button data-act="setSnd" data-w="music" data-then="${then}">${t('snd.music')}: ${volText('music')}</button>
     <button data-act="setSnd" data-w="shake" data-then="${then}">${t('snd.shake')}: ${t(R.calm() ? 'snd.off' : 'snd.on')}</button></div>`;
 
+  // automatická střelba při dotykovém ovládání
+  const autoSeg = (then) => `<div class="row seg snd"><button data-act="setAuto" data-then="${then}">${t('ctl.auto')}: ${t(DF.Touch.auto ? 'snd.on' : 'snd.off')}</button></div>`;
+
   // volba ovládání; data-then = obrazovka k překreslení
   const CTRL = { rot: 'Rot', pilot: 'Pilot', mouse: 'Mouse' }; // přípona textů pro daný režim
   const ctrlSeg = (then) => `<div class="row seg ctrl">${Object.keys(CTRL).map((m) =>
@@ -231,7 +235,7 @@
       const b = t('ctl.touch').split('|');
       ui(`<h2>${t('ctl.title')}</h2><p class="sub">${t('ctl.touchDesc')}</p>
         <div class="touch-keys">${b.map((s, i) => (i % 2 ? '' : `<span><kbd>${s}</kbd> ${b[i + 1]}</span>`)).join('')}</div>
-        <p class="sub">${t('ctl.touchAces')}</p>${list(notes.slice(1))}${opts}`, { cls: 'controls' });
+        <p class="sub">${t('ctl.touchAces')}<br>${t('ctl.autoDesc')}</p>${list(notes.slice(1))}${opts.replace('<div class="opts">', '<div class="opts">' + autoSeg('controls'))}`, { cls: 'controls' });
       return;
     }
     ui(`<h2>${t('ctl.title')}</h2>
@@ -449,6 +453,7 @@
       if (d.then === 'pause') { pauseMenu(); setHint(S.game.cfg); } else controls();
       const b = $ui.querySelector(`[data-m="${d.m}"]`); if (b) b.focus({ preventScroll: true });
     },
+    setAuto(d) { DF.Touch.setAuto(!DF.Touch.auto); if (d.then === 'pause') pauseMenu(); else controls(); },
     setSnd(d) {
       if (d.w === 'shake') R.setCalm(!R.calm()); else DF.Audio.cycleVolume(d.w);
       if (d.then === 'pause') pauseMenu(); else controls();
@@ -745,7 +750,7 @@
     S.remoteInT = S.lastSnap = performance.now(); // až po přípravě scény, jinak by hra začala hláškou o výpadku
     R.clearFx(); DF.Hud.clear();
     DF.Input.clearEdges(true); // tlačítko držené při volbě v menu nesmí hned vystřelit
-    clearUi();
+    clearUi(); guardBack();
     setHint(cfg);
   }
 
@@ -760,7 +765,7 @@
     const jet = PLANES[cfg.players[0].type].jet, m = CTRL[DF.Input.ctrl];
     return S.local
       ? t('hint.p1' + m) + (jet ? t('hint.p1Jet') : '') + '\n' + t(m === 'Pilot' ? 'hint.p2Pilot' : 'hint.p2Rot') + (jet ? t('hint.p2Jet') : '')
-      : DF.Touch.on ? (upright() ? t('hint.rotate') + '\n' : '') + t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause');
+      : DF.Touch.on ? (upright() ? t('hint.rotate') + '\n' : '') + t(DF.Touch.auto && !cfg.training ? 'hint.touchAuto' : 'hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause');
   }
   // Při letu se ukáže jen v prvních letech s daným ovládáním, pak už jen zabírá místo; pauza ji má vždycky.
   const HINT_FLIGHTS = 3;
@@ -770,6 +775,7 @@
     const key = (S.local ? 'two' : DF.Touch.on ? 'touch' : DF.Input.ctrl) + (S.local ? DF.Input.ctrl : '') + (PLANES[cfg.players[0].type].jet ? 'Jet' : '');
     try { seen = Object.assign({}, seen, JSON.parse(localStorage.getItem('df_hints') || '{}')); } catch (e) { /* poškozené: počítat od začátku */ }
     const n = +seen[key] || 0;
+    S.touchLabels = DF.Touch.on && (n < HINT_FLIGHTS || !!cfg.training); // názvy pod tlačítky v prvních letech
     if (n >= HINT_FLIGHTS) { showHint(DF.Touch.on && upright() ? t('hint.rotate') : ''); return; }
     seen[key] = n + 1; try { localStorage.setItem('df_hints', JSON.stringify(seen)); } catch (e) { /* nic */ }
     showHint(hintText(cfg));
@@ -782,6 +788,15 @@
   }
   window.addEventListener('blur', away);
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+  // Tlačítko Zpět (hlavně na telefonu): za letu hru pozastaví, v nabídce vrátí o obrazovku zpátky. Stránku opustí až z hlavní nabídky.
+  let guarded = false;
+  function guardBack() { if (!guarded && window.history && window.history.pushState) { guarded = true; window.history.pushState({ df: 1 }, ''); } }
+  window.addEventListener('popstate', () => {
+    guarded = false;
+    if (S.state === 'play') { if (S.game && !S.game.over) { S.state = 'pause'; S.pending = {}; pauseMenu(); } guardBack(); return; }
+    const b = ['resume', 'back', 'levels', 'leaveOnline', 'mainMenu', 'quit'].map((a) => $ui.querySelector(`[data-act="${a}"]`)).find(Boolean);
+    if (b) { b.click(); if (S.state === 'play') guardBack(); }
+  });
   // Ctrl (puma) spolu s W (otáčení) zavírá kartu a stránka to nesmí zakázat: aspoň se zeptat
   window.addEventListener('beforeunload', (e) => { if (S.state === 'play' && DF.Input.ctrlHeld()) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -806,6 +821,7 @@
     if (cur !== canvas.className) canvas.className = cur;
     if (cur === 'fly' && DF.Input.mouseTried() && !S.mouseTip) { S.mouseTip = true; showHint(t('hint.mouseOff')); }
     DF.Touch.show(!!g && S.state === 'play' && !g.over, g && PLANES[g.cfg.players[0].type].missiles, S.local);
+    if (DF.Touch.on && g) DF.Touch.badges(g.humanPlane(S.viewSlots[0]), S.touchLabels);
     if (S.state === 'menu' || !g) {
       R.setViews(1);
       updateDemo(dt);
@@ -923,9 +939,22 @@
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
 
+  // Automatická střelba na telefonu: pálí, když střely dolétnou k letícímu nepříteli nebo cíli, na který příď právě míří.
+  function autoFire(g, p) {
+    if (p.st !== 'fly' || p.ammo < 2) return false;
+    const aimed = (x, y, r) => { const ex = DF.dx(p.x, x), ey = y - p.y, d = Math.hypot(ex, ey); return d > 30 && Math.abs(DF.wrapAngle(Math.atan2(ey, ex) - p.a)) < Math.atan2(r, d) + 0.025; };
+    for (const q of g.planes) {
+      if (q.st !== 'fly' || q.side === p.side || q.inv > 0 || g.sightBlocked(p.x, p.y, q.x, q.y)) continue;
+      const at = DF.leadPoint(p, q);
+      if (at && aimed(at.x, at.y, PLANES[q.type].r * 1.3)) return true;
+    }
+    return g.targets.some((q) => airTarget(q) && !q.dead && q.side !== p.side && Math.hypot(DF.dx(p.x, q.x), q.y - p.y) < 560 && aimed(q.x, q.y, (q.h || 70) * 0.4));
+  }
+
   // dotyková páčka nebo kurzor myši ukazuje směr letu: převést na otáčení a plyn podle toho, jak letoun právě letí
   function steer(inp, p) {
     if (!p) return;
+    if (DF.Touch.on && DF.Touch.auto && !S.local && S.state === 'play' && S.game && !S.game.over && !S.game.training && autoFire(S.game, p)) inp.fire = true;
     if (inp.ptr && inp.aim == null && !inp.turn) { // vychýlená páčka gamepadu má přednost
       R.useView(0); // rozdělená obrazovka: myš má hráč 1 v horní polovině
       const q = R.worldToScreen(p.x, p.y), ex = inp.ptr.x - q.x, ey = inp.ptr.y - q.y;
@@ -1075,7 +1104,7 @@
   }
 
   function pauseMenu() {
-    ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>${DF.Touch.on ? '' : ctrlSeg('pause')}<p class="sub keys-line">${hintText(S.game.cfg)}</p>${sndSeg('pause')}`, { noFocus: true });
+    ui(`<h2>${t('pause.title')}</h2>${S.mode === 'online' ? `<p class="sub">${t('pause.online')}</p>` : ''}<div class="btns"><button class="primary" data-act="resume">${t('pause.resume')}</button><button data-act="quit">${t('pause.quit')}</button></div>${DF.Touch.on ? autoSeg('pause') : ctrlSeg('pause')}<p class="sub keys-line">${hintText(S.game.cfg)}</p>${sndSeg('pause')}`, { noFocus: true });
   }
 
   // medaile za misi: list = Progress.judge, had = maska dřív získaných, fresh = nově získané

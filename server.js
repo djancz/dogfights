@@ -6,8 +6,8 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
 const ROOT = __dirname;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const PUBLIC = new Set(['index.html']);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const PUBLIC = new Set(['index.html', 'manifest.webmanifest', 'icon.svg']);
 
 const server = http.createServer((req, res) => {
   let url;
