@@ -50,6 +50,7 @@
   const GUN_KIND = { 1: 'mg', 2: 'flak', 3: 'aaa' };
   // bedny na padáku; oprava padá častěji
   const PICKUP_KINDS = { 1: ['repair', 'repair', 'ammo', 'power', 'armor'], 2: ['repair', 'repair', 'ammo', 'power', 'armor'], 3: ['repair', 'repair', 'ammo', 'missile', 'power', 'armor'] };
+  const GUARD_RANGE = 1400; // jak blízko k hlídanému vlaku se smí, než zasáhne stráž
   const SHOT_LIFE = 0.75; // s: jak dlouho letí střela stíhačky
   const AB_AGAIN = 0.15; // kolik paliva musí po vyčerpání přibýt, než přídavné spalování znovu naskočí
   const POWER_T = 12, ARMOR_T = 10; // s: zápalná munice (dvojnásobné zásahy) a pancíř (jen 30 % poškození)
@@ -353,11 +354,14 @@
       const me = this.leader();
       if (!me) return; // během návratu do hry nic nepřidávat
       if (foes) this.cleared = false; else if (!this.cleared) { this.cleared = true; this.waveCleared(); }
-      if (!this.waves.length || (this.clearT < 3 && this.waveT < (this.levelDef.gap || (foes > 1 ? 70 : 40))) || (this.survival && foes > 5)) return;
+      // hlídaný vlak: kdo se k němu přiblíží, přivolá další vlnu hned, pokud už nebojuje se dvěma stíhači; přiletí od vlaku
+      const train = this.levelDef.guard && this.targets.find((q) => q.kind === 'train' && !q.dead), away = train ? dx(me.x, train.x) : 0;
+      const alarm = train && foes < 2 && this.pilots().some((p) => Math.abs(dx(p.x, train.x)) < GUARD_RANGE);
+      if (!this.waves.length || (this.clearT < 3 && !alarm && this.waveT < (this.levelDef.gap || (foes > 1 ? 70 : 40))) || (this.survival && foes > 5)) return;
       const list = this.waves.shift(), extra = {};
       if (this.survival) { extra.wave = ++this.survival.wave; this.waves.push(this.coopWave(DF.survivalWave(extra.wave + 1))); }
       this.waveT = 0; this.clearT = 0;
-      this.spawnWave(list, me.x, this.rand() < 0.5 ? -1 : 1);
+      const side = this.rand() < 0.5 ? -1 : 1; this.spawnWave(list, me.x, train ? Math.sign(away) || side : side);
       this.event('wave', me.x, me.y, 1, Object.assign(extra, { n: list.reduce((s, q) => s + q[1], 0) }));
       // sestřeleného wingmana v dlouhých misích s další vlnou nahradí nový, přilétá zezadu
       if (this.wings > 0 && !this.planes.some((p) => p.wing && p.st === 'fly')) {
