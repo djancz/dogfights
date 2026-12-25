@@ -52,6 +52,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
   jejich sestřely se počítají jejich hráči. Při odvetách výsledek ukazuje i počet vyhraných soubojů.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, míření před letící cíl, esa, bomby, v moderní éře rakety a světlice).
   Kdo se dlouho netrefuje, tomu kroužek ukáže, kam mířit. Nováček má výcvik jako první tlačítko hlavní nabídky, později je ve výběru mise.
+  Pomáhá i první mise: průzkumník začíná před vámi, a když se netrefujete, ukáže se týž kroužek.
 - **Pokračovat:** první tlačítko hlavní nabídky vás vezme rovnou do další mise s letounem, se kterým jste letěli naposledy.
 - **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru mise, ukládá se nejlepší vlna i skóre.
 - **Bitva o frontu:** dvě letky a dvě armády se přetahují o frontovou linii, sólo i ve dvou. Z obou stran k ní jezdí vozidla a kdo je na místě silnější, ten ji posouvá (tank platí za dva náklaďáky). Bez vaší pomoci naši pomalu prohrávají.

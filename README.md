@@ -52,6 +52,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
   their kills count for their player. The number of duels won stays on the result while you keep playing rematches.
 - **Training:** a few short tasks teach the controls (turning, throttle, guns, shooting ahead of a moving target, aces, bombs, plus missiles and flares in the modern era).
   When you keep missing, a ring shows where to aim. A new player finds it as the first button of the main menu, later it is in the mission select.
+  The first mission helps too: the scout starts ahead of you, and if you keep missing, the same ring appears.
 - **Continue:** the first button of the main menu takes you straight to your next mission with the plane you flew last.
 - **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the mission select; the best wave and score are saved.
 - **Battle for the Front:** two flights and two armies fight over a front line, solo or as co-op. Vehicles drive to the front from both sides and whoever is stronger there pushes it forward (a tank counts as two trucks). Without your help our army slowly loses.

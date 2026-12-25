@@ -297,12 +297,14 @@
               if (gap > far) { far = gap; from = side; x = bx; }
             }
           }
-          const y = bomber ? -850 - this.rand() * 200 : -450 - this.rand() * 800;
-          const p = this.spawn(type, eside, x, y, from > 0 ? Math.PI : 0, { skill, role });
+          const scout = this.levelDef.scout && this.t === 0 && i === 0; // průzkumník letí kousek před hráčem stejným směrem: první cíl nového hráče
+          if (scout) x = wrapX(hx + dir * (this.era === 3 ? 1100 : 750));
+          const y = bomber ? -850 - this.rand() * 200 : scout ? -600 : -450 - this.rand() * 800;
+          const p = this.spawn(type, eside, x, y, (from > 0) !== scout ? Math.PI : 0, { skill, role });
           p.maxhp = p.hp = sp.hp * (role === 'ace' ? 1.15 : 0.75 + 0.5 * skill) * df.hp * (bomber && this.levelDef.city ? DF.CITY_RAID.hp : 1);
           if (this.survival) p.wn = this.survival.wave;
           if (role === 'ace') this.makeAce(p);
-          if (this.levelDef.scout && this.t === 0 && i === 0) { p.task = 'scout'; this.goals.push({ k: 'scout', st: 'open', id: p.id }); }
+          if (scout) { p.task = 'scout'; this.goals.push({ k: 'scout', st: 'open', id: p.id }); }
           i++;
         }
       }

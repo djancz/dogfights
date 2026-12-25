@@ -50,6 +50,28 @@ test('training can be finished step by step', () => {
   }
 });
 
+test('a full circle flown right from the start of the training counts', () => {
+  for (const era of [1, 2, 3]) for (const turn of [1, -1]) {
+    const DF = loadGame(), g = new DF.Game({ mode: 'bots', training: true, era, diff: 'normal', players: [{ type: PLANE[era] }] }), me = g.humanPlane(0);
+    let sum = 0, a = me.a;
+    me.y = -1500;
+    for (let i = 0; i < 20 / DT && !g.training.i; i++) { g.step(DT, [{ rot: true, turn }]); sum += DF.wrapAngle(me.a - a); a = me.a; }
+    assert.ok(Math.abs(sum) < Math.PI * 2 + 0.2, `era ${era}: ${(Math.abs(sum) / Math.PI / 2).toFixed(2)} circles needed`);
+  }
+});
+
+test('the scout of the first mission flies ahead of the player until it is hit or time passes', () => {
+  for (const era of [1, 2, 3]) {
+    const start = () => { const DF = loadGame(), g = new DF.Game({ mode: 'bots', era, level: 0, diff: 'normal', players: [{ type: PLANE[era] }] }), me = g.humanPlane(0), foe = g.planes.find((p) => p.side !== me.side); return { DF, g, me, foe }; };
+    const { DF, g, me, foe } = start();
+    assert.ok(DF.dx(me.x, foe.x) > 500 && Math.cos(foe.a) > 0.9 && Math.abs(foe.y - me.y) < 200, `era ${era}: not ahead`);
+    for (let i = 0; i < 6 / DT; i++) { g.step(DT, [{}]); assert.ok(Math.cos(foe.a) > 0.8, `era ${era}: it turns too early`); }
+    for (let i = 0; i < 12 / DT; i++) g.step(DT, [{}]);
+    assert.ok(foe.ai, `era ${era}: it never starts to fight`);
+    const hit = start(); hit.g.step(DT, [{}]); assert.ok(!hit.foe.ai); hit.foe.hp -= 1; hit.g.step(DT, [{}]); assert.ok(hit.foe.ai, `era ${era}: a hit does not wake it up`);
+  }
+});
+
 test('training shows where to aim only within range and accepts only the gun', () => {
   for (const era of [1, 2, 3]) {
     const DF = loadGame(), g = new DF.Game({ mode: 'bots', training: true, era, diff: 'normal', players: [{ type: PLANE[era] }] }), tr = g.training, me = g.humanPlane(0);
@@ -61,8 +83,12 @@ test('training shows where to aim only within range and accepts only the gun', (
     assert.ok(!tr.aim, `era ${era}: a ring out of range`);
     fly(330, 150, 5);
     assert.ok(tr.aim, `era ${era}: no ring after many misses`);
-    fly(330, 0, 1);
-    assert.ok(!tr.aim, `era ${era}: the ring stays after a hit`);
+    const hits = g.slots[0].hits; for (let i = 0; i < 200 && g.slots[0].hits === hits; i++) fly(330, 0, DT);
+    fly(330, 150, 0.1); assert.ok(tr.aim, `era ${era}: the ring disappears with the first lucky hit`);
+    fly(330, 0, 1.5);
+    assert.ok(!tr.aim, `era ${era}: the ring stays after several hits`);
+    fly(1500, 0, 1); assert.ok(!tr.far); fly(1500, 0, 1.5); assert.ok(tr.far, `era ${era}: no advice when the plane is far away`);
+    fly(330, 0, 0.1); assert.ok(!tr.far);
     for (const src of ['missile', undefined]) g.damage(foe, 999, me.id, src);
     assert.equal(foe.st, 'fly', `era ${era}: another weapon counts`);
     g.damage(foe, 999, me.id, 'gun'); g.step(DT, [{}]);

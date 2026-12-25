@@ -255,16 +255,18 @@
   // výcvik: štítek s právě plněným krokem a jeho postupem
   const TRAIN_W = 640;
   let trainH = 84; // roste s počtem řádků (náhradní písmo bývá širší)
-  // v úzkém okně by štítek zakryl rakety a světlice v panelu proudového letounu – tam leží až pod ním
-  const trainTop = (g, w) => (g.era === 3 && w / 2 - TRAIN_W / 2 < 250 ? 160 : 122);
+  // Výcvik nemá skóre: štítek leží úplně nahoře a radar pod ním. V úzkém okně by zakryl panel letounu, tam je až pod ukazateli.
+  const trainWide = (w) => w / 2 - TRAIN_W / 2 >= 255;
+  const trainTop = (g, w) => (trainWide(w) ? 8 : g.era === 3 ? 160 : 122);
+  const trainRadar = (w) => (trainWide(w) ? 8 + trainH + 10 : 70);
   function trainPanel(ctx, tr, w) {
     const x = w / 2 - TRAIN_W / 2, y = trainTop(tr.g, w), step = tr.step;
     ctx.font = `16px ${FONT}`;
-    const lines = step ? wrap(ctx, L('tr.step.' + step + (ringSeen ? 'Aim' : ''), markKeys(trainKeys())), TRAIN_W - 60) : [];
+    const lines = step ? wrap(ctx, L('tr.step.' + step + (ringSeen ? 'Aim' : tr.far ? 'Far' : ''), markKeys(trainKeys())), TRAIN_W - 60) : [];
     trainH = 84 + Math.max(0, lines.length - 2) * 21;
     plate(ctx, x, y, TRAIN_W, trainH, 0.86);
     if (!step) { ctx.font = `24px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#b8e08a'; ctx.fillText(L('tr.good'), w / 2, y + 50); return; }
-    text(ctx, `${tr.i + 1} / ${tr.list.length}`, w / 2 - 142, y + trainH - 11, 13, '#c9a860', 'right');
+    text(ctx, `${L('tr.name')} · ${tr.i + 1} / ${tr.list.length}`, w / 2 - 142, y + trainH - 11, 13, '#c9a860', 'right');
     lines.forEach((s, i) => keyText(ctx, s, w / 2, y + (lines.length > 1 ? 28 : 38) + i * 21, 16));
     bar(ctx, w / 2 - 130, y + trainH - 19, 260, 8, tr.prog, '#b8e08a');
   }
@@ -281,10 +283,10 @@
   let banners = [];
   function drawBanners(ctx, w) {
     const now = R.time();
-    banners = banners.filter((b) => now - b.t < 3.2 && now >= b.t);
+    banners = banners.filter((b) => now - b.t < b.hold && now >= b.t);
     banners.forEach((b, i) => {
       const k = now - b.t;
-      ctx.globalAlpha = clamp(Math.min(k / 0.2, (3.2 - k) / 0.6), 0, 1);
+      ctx.globalAlpha = clamp(Math.min(k / 0.2, (b.hold - k) / 0.6), 0, 1);
       ctx.font = `22px ${DISPLAY}`; ctx.textAlign = 'center';
       const y = topPad + 42 + i * 32 - 10 * (1 - clamp(k / 0.2, 0, 1));
       ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(20,12,5,0.75)'; ctx.strokeText(b.s, w / 2, y);
@@ -413,11 +415,12 @@
       if (q.label) text(ctx, q.label, clamp(q.x, q.half, w - q.half), q.side === 'b' ? q.y - 14 : q.y + 24, 11, q.labelCol, 'center');
     }
     // esa: hráč 1 vlevo dole, hráč 2 vpravo dole; jeden hráč vpravo nahoře
+    const aces = !g.training || g.training.reached('ace');
     if (local) for (const s of slots) acePanel(ctx, g.humanPlane(s), s ? w - 24 - 194 : 24, y1 - (split && !lower ? 94 : 64), s ? ['N1', 'N2', 'N3', 'N4'] : ['1', '2', '3', '4']);
-    else if (DF.Touch.on) { // pod prsty: dole uprostřed, stejně velké jako dotykové plochy (viz #touch .t-aces)
+    else if (DF.Touch.on && aces) { // pod prsty: dole uprostřed, stejně velké jako dotykové plochy (viz #touch .t-aces)
       const s = DF.Touch.aceSize / 50 / v.hk;
       ctx.save(); ctx.translate(DF.Touch.aceX / v.hk - 97 * s, h - DF.Touch.aceBottom / v.hk - 50 * s); ctx.scale(s, s); acePanel(ctx, g.humanPlane(slots[0]), 0, 0, ['', '', '', '']); ctx.restore();
-    } else acePanel(ctx, g.humanPlane(slots[0]), w - 24 - 194, 14, ['1', '2', '3', '4']);
+    } else if (aces) acePanel(ctx, g.humanPlane(slots[0]), w - 24 - 194, 14, ['1', '2', '3', '4']);
     aimRing(v);
     // vlastní letoun v mraku: nepřítel ho nevidí
     for (const s of slots) {
@@ -436,13 +439,13 @@
     }
   }
 
-  // výcvik: kroužek v místě, kam má mířit příď, spojený s cílem
+  // výcvik a první mise: kroužek v místě, kam má mířit příď, spojený s cílem
   let ringSeen = false; // kroužek je právě vidět: jen pak na něj smí odkazovat rada
   function aimRing(v) {
-    const tr = v.g.training, at = tr && tr.aim;
+    const tr = v.g.training, aim = tr ? tr.aim && { at: tr.aim, foe: tr.st.p } : v.aim;
     ringSeen = false;
-    if (!at) return;
-    const { ctx } = v, a = v.wts(at.x, at.y), b = v.wts(tr.st.p.x, tr.st.p.y);
+    if (!aim) return;
+    const { ctx } = v, a = v.wts(aim.at.x, aim.at.y), b = v.wts(aim.foe.x, aim.foe.y);
     ringSeen = a.x > 10 && a.x < v.w - 10 && a.y > topPad && a.y < v.h - 10;
     for (const [col, w] of [['rgba(18,13,8,0.6)', 5], ['#ffd36a', 2.2]]) {
       ctx.strokeStyle = col; ctx.lineWidth = w;
@@ -504,15 +507,16 @@
     if (!sl) return; // online klient ještě nemá první snapshot
     const nb = g.bases.filter((b) => !b.home).length, bl = g.basesLeft();
     // skóre ×násobič; ve dvou společné skóre a zásoba letounů (násobiče mají hráči pod svými panely)
+    if (g.training) { trainPanel(ctx, g.training, w); return; }
     const pw = 300;
     plate(ctx, w / 2 - pw / 2, 6, pw, 58);
     const sc = String(g.slots.reduce((n, q) => n + (q.score || 0), 0)).padStart(7, '0');
     text(ctx, sc, w / 2 - 24, 40, 26, '#f6dc96', 'center');
     if (v.coop) { planeIcon(ctx, sl.type, w / 2 + 76, 30, 24, sl.paint); text(ctx, String(Math.max(0, sl.lives)), w / 2 + 112, 38, 20, '#f6dc96', 'center'); }
     else text(ctx, '×' + (sl.mult || 1), w / 2 + 92, 40, 20, (sl.mult || 1) > 1 ? '#ffb85a' : '#b8a27a', 'center');
-    text(ctx, g.training ? L('tr.name') : g.survival ? L('sv.hud', { n: g.survival.wave }) : g.cfg.front ? L('fr.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
+    text(ctx, g.survival ? L('sv.hud', { n: g.survival.wave }) : g.cfg.front ? L('fr.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
     // životy (ikony letadla)
-    const lifeY = PLANES[sl.type].missiles ? 172 : 136, lives = g.training || v.coop ? 0 : Math.max(0, sl.lives);
+    const lifeY = PLANES[sl.type].missiles ? 172 : 136, lives = v.coop ? 0 : Math.max(0, sl.lives);
     for (let i = 0; i < Math.min(8, lives); i++) planeIcon(ctx, sl.type, 36 + i * 30, lifeY, 24, sl.paint);
     if (lives > 8) text(ctx, '+' + (lives - 8), 268, lifeY + 5, 13, '#f1e8cf');
     // úkoly mise
@@ -527,13 +531,12 @@
       parts.push(`${DF.targetName(kind, g.era)}${all.length > 1 ? ` ${alive}/${all.length}` : alive ? '' : ' ✔'}`);
     }
     const ty = v.split ? 80 : 128; // při rozdělení je radar na předělu, úkoly se posunou na jeho místo
-    if (g.training) trainPanel(ctx, g.training, w);
-    else if (g.cfg.front) frontBar(ctx, g, w, v.split ? ty + 9 : ty);
+    if (g.cfg.front) frontBar(ctx, g, w, v.split ? ty + 9 : ty);
     else if (parts.length) skyText(ctx, parts.join('  ·  '), w / 2, ty, 13, '#f1e8cf');
     const goals = goalTexts(g);
     if (goals.length) skyText(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, ty + 18, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080');
     else if (goHome(g)) skyText(ctx, L(g.levelDef.rescue ? 'hud.goHomeMen' : 'hud.goHome'), w / 2, ty + 19, 14, '#b8e08a');
-    else if (!left && !g.training && !g.cfg.front && (bl || g.targetsLeft())) skyText(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080');
+    else if (!left && !g.cfg.front && (bl || g.targetsLeft())) skyText(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080');
     // wingman: výdrž pod řadou zbývajících letounů
     const wing = wingOf(g);
     if (wing) {
@@ -632,29 +635,30 @@
 
   DF.Hud = {
     // key: nová hláška nahradí starší stejného druhu
-    banner(s, col, key) { if (key) banners = banners.filter((b) => b.key !== key); banners.push({ s, col, key, t: R.time() }); if (banners.length > 3) banners.shift(); },
+    banner(s, col, key, hold = 3.2) { if (key) banners = banners.filter((b) => b.key !== key); banners.push({ s, col, key, hold, t: R.time() }); if (banners.length > 3) banners.shift(); },
     clear() { banners = []; },
+    keys: () => trainKeys(), // názvy kláves pro rady za letu
     // výška pásu ukazatelů nahoře v px obrazovky – kamera pod ním nechává letoun; view = polovina rozdělené obrazovky
     topHeight: (view) => (view == null ? topPad : SPLIT_TOP[view]) * hudScale(),
     fullTop: () => TOP * hudScale(),
     scale: () => hudScale(),
-    // opts: { local: dva hráči u jedné obrazovky, viewSlots: čí letouny se sledují }
+    // opts: { local: dva hráči u jedné obrazovky, viewSlots: čí letouny se sledují, aim: { at, foe } = kam mířit na který letoun }
     draw(ctx, g, opts) {
       const sz = R.size(), hk = hudScale(), w = sz.w / hk, h = sz.h / hk;
       const slots = opts.viewSlots, split = R.views() > 1;
       const v = {
-        ctx, g, w, h, hk, split, local: opts.local, coop: g.coop, duel: opts.local && !g.coop, mySide: (g.slots[slots[0]] || {}).side,
+        ctx, g, w, h, hk, split, local: opts.local, coop: g.coop, duel: opts.local && !g.coop, mySide: (g.slots[slots[0]] || {}).side, aim: opts.aim,
         wts: (x, y) => { const p = R.worldToScreen(x, y); p.x /= hk; p.y /= hk; return p; },
       };
       minText = DF.Touch.on ? Math.min(13, 9.6 / hk) : 0;
-      topPad = split ? SPLIT_TOP[0] : g.training ? trainTop(g, w) + trainH : TOP;
+      topPad = split ? SPLIT_TOP[0] : g.training ? Math.max(trainTop(g, w) + trainH, g.training.reached('fire') ? trainRadar(w) + 44 : 0) : TOP;
       ctx.save();
       ctx.scale(hk, hk);
       if (split) for (const s of slots) { R.useView(s); drawView(v, [s], s * h / 2, (s + 1) * h / 2); }
       else drawView(v, slots, 0, h);
       if (split) drawDivider(ctx, w, h / 2);
       drawCenter(v);
-      drawRadar(v, slots, split ? h / 2 - 20 : 70);
+      if (!g.training || g.training.reached('fire')) drawRadar(v, slots, split ? h / 2 - 20 : g.training ? trainRadar(w) : 70);
       if (g.mode === 'bots') drawAce(v, slots);
       drawTitle(v);
       drawBanners(ctx, w);

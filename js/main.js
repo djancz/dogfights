@@ -777,7 +777,7 @@
       const el = document.documentElement;
       if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* nejde to, hraje se v okně */ });
     }
-    S.game = new DF.Game(cfg); S.scene = S.next = null;
+    S.game = new DF.Game(cfg); S.scene = S.next = null; S.coach = newCoach(cfg);
     if (cfg.players.length === 1 && cfg.level != null) try { localStorage.setItem('df_last', cfg.era + '|' + cfg.players[0].type); } catch (e) { /* nic */ }
     S.local = cfg.players.length > 1 && !cfg.online;
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
@@ -818,9 +818,23 @@
     try { seen = Object.assign({}, seen, JSON.parse(localStorage.getItem('df_hints') || '{}')); } catch (e) { /* poškozené: počítat od začátku */ }
     const n = +seen[key] || 0;
     S.touchLabels = DF.Touch.on && (n < HINT_FLIGHTS || !!cfg.training); // názvy pod tlačítky v prvních letech
-    if (n >= HINT_FLIGHTS) { showHint(DF.Touch.on && upright() ? t('hint.rotate') : ''); return; }
+    if (n >= HINT_FLIGHTS || cfg.training) { showHint(DF.Touch.on && upright() ? t('hint.rotate') : ''); return; }
     seen[key] = n + 1; try { localStorage.setItem('df_hints', JSON.stringify(seen)); } catch (e) { /* nic */ }
     showHint(hintText(cfg));
+  }
+
+  // První mise éry, dokud ji hráč nesplní: po několika ranách mimo se ukáže, kam mířit,
+  // a kdo má nepřítele delší dobu za zády, dostane jednou radu, ať se otočí.
+  const newCoach = (cfg) => (cfg.mode === 'bots' && cfg.level === 0 && !S.local && !Pr.done(cfg.era) ? { aid: new DF.AimAid(10), aim: null, behind: 0, told: {} } : null);
+  function coach(g, c, dt) {
+    const slot = S.viewSlots[0], me = g.humanPlane(slot), foe = me && me.st === 'fly' && !g.over && g.planes.find((p) => p.side !== me.side && p.st === 'fly' && !g.hidden(p));
+    c.aim = null;
+    if (!foe) { c.behind = 0; return; }
+    const tell = (k) => { if (!c.told[k]) { c.told[k] = true; DF.Hud.banner(t('coach.' + k, DF.Hud.keys()), '#ffd36a', 'coach', 5); } };
+    const at = c.aid.update(g.slots[slot], me, foe), nose = Math.abs(DF.wrapAngle(Math.atan2(foe.y - me.y, DF.dx(me.x, foe.x)) - me.a));
+    if (at && !g.sightBlocked(me.x, me.y, foe.x, foe.y)) { c.aim = { at, foe }; tell('aim'); }
+    c.behind = nose > 2 ? c.behind + dt : 0;
+    if (c.behind > 3) tell('behind');
   }
 
   // Hráč přepnul do jiného okna nebo karty: hra počká, jinak by letoun bez řízení spadl. Online běží dál.
@@ -943,6 +957,7 @@
       }
     }
 
+    if (S.coach && !paused) coach(g, S.coach, dt);
     // efekty a zvuk
     R.consumeEvents(g, S.viewSlots);
     if (!paused) { R.updateFx(g, dt); R.whizz(g, S.viewSlots); }
@@ -952,7 +967,7 @@
     // kamera
     updateCamera(g, dt);
     if (R.views() > 1) for (const i of S.viewSlots) { R.useView(i); R.draw(g, [i]); } else R.draw(g, S.viewSlots);
-    DF.Hud.draw(R.ctx(), g, { local: S.local, viewSlots: S.viewSlots });
+    DF.Hud.draw(R.ctx(), g, { local: S.local, viewSlots: S.viewSlots, aim: S.coach && S.coach.aim });
 
     // motor
     const me = ended ? null : g.eyes(S.viewSlots[0]);
