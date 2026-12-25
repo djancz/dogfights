@@ -1068,28 +1068,15 @@
         break;
       }
       case 'palms': for (let i = 0; i < o.n; i++) { const v = hash(wk(x) + i * 2.7), wx = x + i * 40 + v * 18; stamp((v < 0.26 && DF.land === 'desert' ? treeSpr.alt : treeSpr.palm || treeSpr.main)[Math.floor(v * 97) % 3], sx(wx), sy(terrain(wx) + 2), (v < 0.26 && DF.land === 'desert' ? 34 : 66) + v * 34); } break;
-      case 'adobe': { // hliněné domy s plochou střechou, někdy s kupolí a minaretem
-        const cols = theme.night ? ['#6d5a48', '#5d4d3e'] : ['#d8b486', '#c9a070', '#e2c196'];
+      case 'adobe': // hliněné domy s plochou střechou, někdy s kupolí a minaretem
         for (let i = 0; i < 4; i++) {
-          const v = hash(wk(x) + i * 3.1), wx = x + i * 44, w = 34 + v * 16, h = 20 + hash(wk(x) + i) * 24, X = sx(wx), Y = sy(terrain(wx + w / 2));
-          ctx.fillStyle = cols[i % cols.length]; ctx.fillRect(X, Y - h * z, w * z, h * z + 2); ctx.fillStyle = 'rgba(70,40,20,0.2)'; ctx.fillRect(X + w * 0.7 * z, Y - h * z, w * 0.3 * z, h * z);
-          ctx.fillStyle = 'rgba(80,50,28,0.8)'; for (let k = 4; k < w - 3; k += 8) ctx.fillRect(X + k * z, Y - (h - 3) * z, 2 * z, 2 * z); // konce trámů
-          ctx.fillStyle = theme.night && v > 0.4 ? '#f2c76a' : '#4a3222'; ctx.fillRect(X + w * 0.2 * z, Y - h * 0.62 * z, 5 * z, 6 * z); ctx.fillRect(X + w * 0.52 * z, Y - 13 * z, 7 * z, 13 * z);
-          if (i === 1 && o.s > 0.45) { ctx.fillStyle = theme.night ? '#7d7468' : '#e9ddc4'; ctx.beginPath(); ctx.arc(X + w * 0.5 * z, Y - h * z, 12 * z, Math.PI, 0); ctx.fill(); const mx = X + (w + 6) * z; ctx.fillRect(mx, Y - 84 * z, 8 * z, 84 * z); ctx.fillRect(mx - 3 * z, Y - 72 * z, 14 * z, 3 * z); ctx.beginPath(); ctx.moveTo(mx - 1 * z, Y - 84 * z); ctx.quadraticCurveTo(mx + 4 * z, Y - 102 * z, mx + 9 * z, Y - 84 * z); ctx.fill(); }
+          const v = hash(wk(x) + i * 3.1), wx = x + i * 44, w = 34 + v * 16, h = 20 + hash(wk(x) + i) * 24, l = look(wx, w);
+          build(DF.Buildings.adobe(w, h, ['#d8b486', '#c9a070', '#e2c196'][i % 3], l), wx, w);
+          if (i === 1 && o.s > 0.45) build(DF.Buildings.mosque(w, h, l), wx, w);
         }
         break;
-      }
-      case 'fort': { // pouštní pevnost
-        const X = sx(x), Y = sy(terrain(x + 90)), c = theme.night ? '#5d4d3e' : '#c89e6c';
-        ctx.fillStyle = c; ctx.fillRect(X, Y - 34 * z, 180 * z, 36 * z); for (let i = 0; i < 12; i++) ctx.fillRect(X + (2 + i * 15) * z, Y - 40 * z, 8 * z, 7 * z);
-        for (const tx of [-8, 78, 162]) { ctx.fillStyle = c; ctx.fillRect(X + tx * z, Y - 54 * z, 28 * z, 56 * z); for (let i = 0; i < 3; i++) ctx.fillRect(X + (tx + i * 10.5) * z, Y - 60 * z, 7 * z, 7 * z); ctx.fillStyle = 'rgba(70,40,20,0.22)'; ctx.fillRect(X + (tx + 19) * z, Y - 54 * z, 9 * z, 56 * z); }
-        ctx.fillStyle = '#4a3222'; ctx.beginPath(); ctx.moveTo(X + 84 * z, Y + 2); ctx.lineTo(X + 84 * z, Y - 15 * z); ctx.arc(X + 92 * z, Y - 15 * z, 8 * z, Math.PI, 0); ctx.lineTo(X + 100 * z, Y + 2); ctx.fill(); break;
-      }
-      case 'ruinedArch': { // antické sloupy
-        const X = sx(x), Y = sy(terrain(x + 50)); ctx.fillStyle = theme.night ? '#7a7468' : '#ddd0b4';
-        for (let i = 0; i < 6; i++) { const h = (i === 2 || i === 3 ? 58 : 20 + hash(wk(x) + i) * 40); ctx.fillRect(X + i * 19 * z, Y - h * z, 7 * z, h * z + 2); ctx.fillRect(X + (i * 19 - 2) * z, Y - h * z, 11 * z, 3 * z); }
-        ctx.fillRect(X + 36 * z, Y - 64 * z, 31 * z, 7 * z); break;
-      }
+      case 'fort': build(DF.Buildings.fort(look(x, 180)), x - 10, 200); break; // pouštní pevnost
+      case 'ruinedArch': build(DF.Buildings.columns(look(x, 108)), x, 108); break; // antické sloupy
       case 'camels': for (let i = 0; i < 5; i++) { // karavana jde pomalu tam a zpět
         const go = Math.sin(time * 0.02 + o.s * 6), dir = Math.cos(time * 0.02 + o.s * 6) > 0 ? 1 : -1, wx = x + 90 + go * 60 - dir * i * 26, st = Math.sin(time * 3 + i * 1.4) * 2.4;
         ctx.save(); ctx.translate(sx(wx), sy(terrain(wx)) + 1); ctx.scale(z * dir, z); ctx.strokeStyle = ctx.fillStyle = theme.night ? '#5d4a38' : '#a87a48'; ctx.lineWidth = 1.7;
@@ -1104,16 +1091,11 @@
         ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(32, -30 + Math.sin(a) * 28); ctx.lineTo(32, 0); ctx.moveTo(-28, -32 - Math.sin(a) * 28); ctx.lineTo(-27, -8); ctx.stroke(); ctx.restore(); break;
       }
       case 'huts': for (let i = 0; i < o.n; i++) { // pestré domky na kůlech
-        const wx = x + i * 52, v = hash(wk(x) + i * 1.9), X = sx(wx), Y = sy(terrain(wx + 16)); ctx.save(); ctx.translate(X, Y); ctx.scale(z, z);
-        ctx.fillStyle = '#5a4632'; for (const k of [1, 15, 29]) ctx.fillRect(k, -7, 2.4, 8); ctx.fillStyle = era === 1 ? '#c9b38a' : ['#d8c9a0', '#8fb0b8', '#d6a08a', '#e4dcc4'][Math.floor(v * 4)]; ctx.fillRect(0, -26, 33, 19);
-        ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(24, -26, 9, 19); ctx.fillStyle = theme.night && v > 0.4 ? '#f2c76a' : '#4a5a62'; ctx.fillRect(6, -21, 6, 6); ctx.fillStyle = '#5a4030'; ctx.fillRect(17, -19, 6, 12);
-        ctx.fillStyle = era === 1 ? '#a08a52' : ['#8a4a36', '#5a6a5c', '#a08a52'][i % 3]; ctx.beginPath(); ctx.moveTo(-5, -25); ctx.lineTo(7, -38); ctx.lineTo(27, -38); ctx.lineTo(38, -25); ctx.fill(); ctx.restore();
+        const wx = x + i * 52, v = hash(wk(x) + i * 1.9);
+        build(DF.Buildings.hut(era === 1 ? '#c9b38a' : ['#d8c9a0', '#8fb0b8', '#d6a08a', '#e4dcc4'][Math.floor(v * 4)], era === 1 ? '#a08a52' : ['#8a4a36', '#5a6a5c', '#a08a52'][i % 3], look(wx, 34)), wx, 34);
       } break;
       case 'lighthouse': { // maják s otáčivým světlem
-        const X = sx(x + 20), Y = sy(terrain(x + 20)); ctx.save(); ctx.translate(X, Y); ctx.scale(z, z);
-        const shape = (y0, y1, c) => { const w = (y) => 11 - y * 0.055; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-w(y0), -y0); ctx.lineTo(-w(y1), -y1); ctx.lineTo(w(y1), -y1); ctx.lineTo(w(y0), -y0); ctx.fill(); };
-        for (let i = 0; i < 5; i++) shape(i * 19 - (i ? 0 : 2), (i + 1) * 19, i % 2 ? '#b8392c' : '#efeadc'); ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(2.5, -95, 4, 95);
-        ctx.fillStyle = '#3a3d40'; ctx.fillRect(-8, -98, 16, 3); ctx.fillRect(-5.5, -112, 11, 2); ctx.beginPath(); ctx.moveTo(-7, -111); ctx.lineTo(0, -119); ctx.lineTo(7, -111); ctx.fill();
+        build(DF.Buildings.lighthouse(look(x, 40)), x, 40); ctx.save(); ctx.translate(sx(x + 20), sy(terrain(x + 20))); ctx.scale(z, z);
         ctx.fillStyle = theme.light < 0.9 ? '#ffe9a0' : '#cfe0e6'; ctx.fillRect(-4.5, -110, 9, 12); ctx.restore(); break;
       }
       case 'herd': for (let i = 0; i < 8; i++) { // stádo; před nízko letícím strojem uteče

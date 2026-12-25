@@ -262,5 +262,77 @@
     });
   }
 
-  DF.Buildings = { put, house, ruin, church, office, factory, hangar, tower, radome, silos, mill, tent, bunker };
+  // ------------------------------------------------------------ poušť a ostrovy
+  // hliněná zeď: měkké světlo, praskliny a oprýskaná místa, bez podezdívky
+  function mud(g, r, x, w, h, col, foot) {
+    g.fillStyle = grad(g, x, 0, x + w, 0, [[0, tone(col, 1.1)], [0.68, tone(col, 0.98)], [0.72, tone(col, 0.8)], [1, tone(col, 0.72)]]); g.fillRect(x, -h, w, h + foot);
+    for (let i = 0; i < w * h / 60; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,238,204,0.1)' : 'rgba(92,52,22,0.09)'; const a = 2 + r() * 6, b = 1 + r() * 3; g.fillRect(x + r() * Math.max(0, w - a), -h + r() * (h - b), a, b); }
+    g.fillStyle = grad(g, 0, -h * 0.4, 0, 0, [[0, 'rgba(96,58,26,0)'], [1, 'rgba(96,58,26,0.28)']]); g.fillRect(x, -h * 0.4, w, h * 0.4 + foot);
+    g.fillStyle = tone(col, 1.2); g.fillRect(x - 0.6, -h - 0.8, w + 1.2, 1.6);
+  }
+  function adobe(w, h, col, o) {
+    w = step(w, 4); h = step(h, 4);
+    return sprite(['adobe', w, h, col].join(), o, w, h + 4, (g, r) => {
+      ground(g, w); mud(g, r, 0, w, h, col, o.foot);
+      for (let x = 4; x < w - 3; x += 7) { g.fillStyle = '#6e4a2b'; g.fillRect(x, -h + 4, 2, 1.8); g.fillStyle = 'rgba(70,38,14,0.34)'; shape(g, [[x, -h + 5.8], [x + 2, -h + 5.8], [x + 4.4, -h + 10], [x + 2.4, -h + 10]]); g.fill(); } // konce trámů se stínem
+      const dx0 = o.v === 1 ? w * 0.2 : w * 0.54;
+      g.fillStyle = '#3d2817'; g.beginPath(); g.moveTo(dx0, 0); g.lineTo(dx0, -9); g.arc(dx0 + 3.5, -9, 3.5, Math.PI, 0); g.lineTo(dx0 + 7, 0); g.fill(); g.strokeStyle = 'rgba(255,232,190,0.4)'; g.lineWidth = 0.8; g.stroke();
+      for (const x of [o.v === 1 ? w * 0.56 : w * 0.18, w * 0.8]) if (h > 24 || x < w * 0.7) { g.fillStyle = 'rgba(255,236,200,0.4)'; g.fillRect(x - 0.8, -h * 0.62 - 0.8, 5.6, 6.8); g.fillStyle = '#3d2a1b'; g.fillRect(x, -h * 0.62, 4, 5.4); if (o.night && r() > 0.4) lights.push(() => lamp(g, x, -h * 0.62, 4, 5.4)); }
+      if (o.v === 2) { g.strokeStyle = '#7d5a36'; g.lineWidth = 0.8; g.beginPath(); for (const a of [0, 3.4]) { g.moveTo(w * 0.32 + a, 0); g.lineTo(w * 0.32 + a + 3, -h - 3); } for (let y = -3; y > -h; y -= 3) { g.moveTo(w * 0.32 + 0.4 - y * 0.06, y); g.lineTo(w * 0.32 + 3.6 - y * 0.06, y); } g.stroke(); } // žebřík na střechu
+    });
+  }
+  // kupole s minaretem; stojí na střeše a vedle domu širokého w a vysokého h
+  function mosque(w, h, o) {
+    w = step(w, 4); h = step(h, 4);
+    return sprite(['mosque', w, h].join(), o, w + 18, 104, (g) => {
+      const c = '#e6dabf', q = g.createRadialGradient(w / 2 - 5, -h - 8, 1, w / 2, -h - 2, 15); q.addColorStop(0, '#fbf3df'); q.addColorStop(0.6, c); q.addColorStop(1, '#a89a7c');
+      g.fillStyle = q; g.beginPath(); g.moveTo(w / 2 - 12, -h); g.bezierCurveTo(w / 2 - 14, -h - 11, w / 2 - 4, -h - 14, w / 2, -h - 18); g.bezierCurveTo(w / 2 + 4, -h - 14, w / 2 + 14, -h - 11, w / 2 + 12, -h); g.fill(); g.fillStyle = '#b08a3a'; g.fillRect(w / 2 - 0.4, -h - 22, 0.8, 5);
+      const x = w + 6; g.fillStyle = grad(g, x, 0, x + 9, 0, [[0, '#f3e9d0'], [0.4, c], [1, '#a3957a']]); g.fillRect(x, -84, 9, 84); g.fillRect(x - 2.5, -73, 14, 3); g.fillStyle = 'rgba(120,96,60,0.4)'; for (const y of [-60, -44, -28]) g.fillRect(x, y, 9, 1); g.fillStyle = 'rgba(60,40,20,0.3)'; g.fillRect(x - 2.5, -70, 14, 1.4);
+      g.fillStyle = '#3d2a1b'; for (const y of [-80, -54, -38]) { g.beginPath(); g.moveTo(x + 3, y + 5); g.lineTo(x + 3, y + 1); g.arc(x + 4.5, y + 1, 1.5, Math.PI, 0); g.lineTo(x + 6, y + 5); g.fill(); } if (o.night) lights.push(() => lamp(g, x + 3, -80, 3, 5));
+      g.fillStyle = grad(g, x, 0, x + 9, 0, [[0, '#8fb0a4'], [1, '#4c6a62']]); g.beginPath(); g.moveTo(x - 0.8, -84); g.quadraticCurveTo(x + 0.6, -92, x + 4.5, -100); g.quadraticCurveTo(x + 8.4, -92, x + 9.8, -84); g.fill();
+    });
+  }
+  function fort(o) {
+    return sprite('fort', o, 200, 62, (g, r) => { // počátek je o 10 vlevo od hradby
+      const c = '#c89e6c', merlons = (x, w, y, n) => { g.fillStyle = tone(c, 1.06); const a = w / (n * 2 - 1); for (let i = 0; i < n; i++) g.fillRect(x + i * 2 * a, y - 6, a, 6.4); };
+      const stones = (x, w, h) => { g.fillStyle = 'rgba(92,54,24,0.17)'; for (let y = -h + 4, k = 0; y < 2; y += 5, k++) { g.fillRect(x, y, w, 0.6); for (let q = (k % 2) * 4 + r() * 2; q < w; q += 8 + r() * 3) g.fillRect(x + q, y, 0.6, 5); } };
+      ground(g, 200); mud(g, r, 10, 180, 34, c, o.foot); stones(10, 180, 34); merlons(12, 176, -34, 12);
+      g.fillStyle = 'rgba(70,40,16,0.2)'; for (const x of [30, 116]) g.fillRect(x, -34, 10, 34 + o.foot); // stíny věží na hradbě
+      for (const x of [2, 88, 172]) { mud(g, r, x, 28, 54, c, o.foot); stones(x, 28, 54); merlons(x, 28, -54, 3); g.fillStyle = '#4a3020'; g.fillRect(x + 12, -44, 2.4, 9); }
+      g.fillStyle = 'rgba(255,232,190,0.35)'; g.beginPath(); g.moveTo(92, 1); g.lineTo(92, -15); g.arc(102, -15, 10, Math.PI, 0); g.lineTo(112, 1); g.fill(); g.fillStyle = '#4a3020'; g.beginPath(); g.moveTo(94, 1); g.lineTo(94, -15); g.arc(102, -15, 8, Math.PI, 0); g.lineTo(110, 1); g.fill();
+      g.fillStyle = 'rgba(200,150,90,0.25)'; for (let x = 96; x < 110; x += 3) g.fillRect(x, -21, 0.8, 21); g.fillStyle = '#8a6a44'; g.fillRect(101.6, -23, 0.8, 24);
+      if (o.night) lights.push(() => { lamp(g, 14, -44, 2.4, 9); lamp(g, 184, -44, 2.4, 9); });
+    });
+  }
+  function columns(o) {
+    return sprite('columns', o, 108, 68, (g, r) => {
+      const c = '#ddd0b4'; ground(g, 108); g.fillStyle = tone(c, 0.72); g.fillRect(-2, -2.6, 112, 3 + o.foot); g.fillStyle = tone(c, 0.95); g.fillRect(-2, -2.6, 112, 1);
+      for (let i = 0; i < 6; i++) {
+        const whole = i === 2 || i === 3, h = whole ? 58 : 18 + r() * 38, x = 1 + i * 19;
+        g.fillStyle = grad(g, x, 0, x + 8, 0, [[0, tone(c, 1.1)], [0.35, c], [1, tone(c, 0.62)]]); g.beginPath(); g.moveTo(x, -2); g.lineTo(x + 0.5, -h); if (!whole) { g.lineTo(x + 2.4, -h - 3); g.lineTo(x + 4.2, -h + 1.4); g.lineTo(x + 6, -h - 1.6); } g.lineTo(x + 7.5, -h); g.lineTo(x + 8, -2); g.fill();
+        g.fillStyle = 'rgba(96,78,48,0.24)'; for (const k of [2.2, 4.1, 6]) g.fillRect(x + k, -h + 2, 0.5, h - 5); for (let y = -12; y > -h; y -= 13) g.fillRect(x, y, 8, 0.6); // žlábky a spáry
+        g.fillStyle = tone(c, 0.9); g.fillRect(x - 1.4, -5, 10.8, 2.6); if (whole) { g.fillStyle = tone(c, 1.05); g.fillRect(x - 2, -h - 3, 12, 3.4); }
+      }
+      g.fillStyle = grad(g, 0, -68, 0, -61, [[0, tone(c, 1.12)], [1, tone(c, 0.82)]]); shape(g, [[35, -61], [36, -68], [69, -67], [71, -61]]); g.fill(); g.fillStyle = 'rgba(96,78,48,0.35)'; g.fillRect(35, -63, 36, 0.7); g.fillRect(52, -68, 0.6, 7);
+      for (let i = 0; i < 7; i++) { g.fillStyle = tone(c, 0.66 + r() * 0.3); g.fillRect(r() * 104, -3 - r() * 2.4, 3 + r() * 5, 2 + r() * 2.4); }
+    });
+  }
+  function lighthouse(o) {
+    return sprite('lighthouse', o, 40, 120, (g) => {
+      ground(g, 40); const w = (y) => 11 - y * 0.055, seg = (y0, y1) => shape(g, [[20 - w(y0), -y0], [20 - w(y1), -y1], [20 + w(y1), -y1], [20 + w(y0), -y0]]);
+      for (let i = 0; i < 5; i++) { const c = i % 2 ? '#b0402f' : '#ebe5d6'; seg(i ? i * 19 : -o.foot, (i + 1) * 19); g.fillStyle = grad(g, 9, 0, 31, 0, [[0, tone(c, 1.06)], [0.4, tone(c, 0.98)], [1, tone(c, 0.6)]]); g.fill(); }
+      g.fillStyle = '#2f3a42'; for (const y of [30, 58, 82]) { g.fillRect(18.6, -y, 3, 5); if (o.night) lights.push(() => lamp(g, 18.6, -y, 3, 5)); } door(g, 16.5, 7, 12);
+      g.fillStyle = '#34383b'; g.fillRect(11, -98, 18, 3); g.fillRect(14.5, -112, 11, 2); shape(g, [[12.6, -111], [20, -120], [27.4, -111]]); g.fill(); g.strokeStyle = '#34383b'; g.lineWidth = 0.6; for (let x = 11.5; x <= 28.5; x += 3.4) { g.beginPath(); g.moveTo(x, -98); g.lineTo(x, -102); g.stroke(); } g.beginPath(); g.moveTo(11, -102); g.lineTo(29, -102); g.stroke();
+    });
+  }
+  function hut(col, roof, o) {
+    return sprite(['hut', col, roof].join(), o, 34, 42, (g, r) => {
+      ground(g, 34); g.fillStyle = '#54412f'; for (const k of [1, 15, 29]) g.fillRect(k, -8, 2.6, 9 + o.foot); g.strokeStyle = '#54412f'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(2, -1); g.lineTo(15, -7); g.moveTo(17, -7); g.lineTo(30, -1); g.stroke();
+      g.fillStyle = grad(g, 0, 0, 33, 0, [[0, tone(col, 1.08)], [0.7, tone(col, 0.95)], [0.72, tone(col, 0.76)], [1, tone(col, 0.72)]]); g.fillRect(0, -26, 33, 19); g.fillStyle = 'rgba(0,0,0,0.11)'; for (let y = -24; y < -7; y += 2.6) g.fillRect(0, y, 33, 0.6);
+      pane(g, 5, -21.5, 5.4, 6, '#efe7d2', o.night && r() > 0.4); g.save(); g.translate(0, -7); door(g, 16, 6.4, 12); g.restore(); g.fillStyle = '#6b5238'; g.fillRect(-2, -7.6, 37, 1.8);
+      g.save(); shape(g, [[-5, -25], [7, -38], [27, -38], [38, -25]]); g.clip(); g.fillStyle = grad(g, 0, -38, 0, -25, [[0, tone(roof, 1.16)], [1, tone(roof, 0.8)]]); g.fillRect(-5, -38, 44, 14); for (let x = -5; x < 39; x += 1.8) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.13)' : 'rgba(255,240,200,0.1)'; g.fillRect(x, -38, 0.8, 14); } g.restore(); g.fillStyle = 'rgba(20,12,6,0.45)'; g.fillRect(-5, -25.4, 43, 1);
+    });
+  }
+
+  DF.Buildings = { put, house, ruin, church, office, factory, hangar, tower, radome, silos, mill, tent, bunker, adobe, mosque, fort, columns, lighthouse, hut };
 })();
