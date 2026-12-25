@@ -667,11 +667,13 @@
     const P = DF.Paint, sn = !!theme.snow, leaf = ['#4f7030', '#46682c', '#5c7a34'], con = ['#38563a', '#2f4d36', '#416040'];
     const mk = (kind, cols, s) => cols.map((c, i) => P.makeTree(s + i * 7, kind, sn && kind === 'bush' ? '#4a5a4c' : c, sn));
     treeSpr = { leaf: mk('leaf', leaf, 3), conifer: mk('conifer', con, 40), bush: mk('bush', leaf, 80) };
+    treeSpr.poplar = mk('poplar', sn ? ['#5a6a58', '#536250', '#62705c', '#4e5d4c'] : land === 'autumn' ? ['#b08a38', '#9a7430', '#bd9a48', '#86682e'] : ['#4c6830', '#577436', '#435e2c', '#627c3a'], 121);
+    treeSpr.bare = mk('bare', ['#524638', '#4c4034', '#584c40'], 60);
     treeSpr.main = sn ? treeSpr.conifer : treeSpr.leaf; treeSpr.alt = sn ? treeSpr.leaf : treeSpr.conifer;
     if (land === 'autumn') { treeSpr.main = mk('leaf', ['#b5702a', '#c79a35', '#96502a'], 3); treeSpr.bush = mk('bush', ['#a8762f', '#8a7a34', '#9c5a2c'], 80); }
     if (land === 'desert' || land === 'isles') { treeSpr.palm = mk('palm', ['#5f8a3a', '#6f9440', '#527d38'], 11); treeSpr.main = treeSpr.palm; treeSpr.alt = land === 'desert' ? mk('cactus', ['#5e8248', '#6b8a4a', '#567a44'], 21) : treeSpr.leaf; if (land === 'desert') treeSpr.bush = mk('bush', ['#8f8450', '#a08d55', '#7f7a48'], 80); }
   }
-  const stamp = (spr, X, Y, h) => { const H = h * cam.zoom; ctx.drawImage(spr, X - H * 0.375, Y - H, H * 0.75, H); };
+  const stamp = (spr, X, Y, h) => { const H = h * cam.zoom, w = H * spr.width / spr.height; ctx.drawImage(spr, X - w / 2, Y - H, w, H); };
 
   // silnice podél fronty s občasným autem
   function drawRoad(pal, x0, x1) {
@@ -982,28 +984,12 @@
     ctx.fillStyle = '#3b2a22'; ctx.fillRect(X + w * 0.4 * z, Y - 16 * z, 9 * z, 16 * z);
   }
 
-  function tree(x, h, col, bare) {
-    const gy = terrain(x), X = sx(x), Y = sy(gy), z = cam.zoom;
-    if (bare) {
-      ctx.fillStyle = '#4a382a'; ctx.fillRect(X - 1.6 * z, Y - h * 0.5 * z, 3.2 * z, h * 0.5 * z);
-      ctx.strokeStyle = '#3a2d24'; ctx.lineWidth = 1.6 * z;
-      ctx.beginPath(); ctx.moveTo(X, Y - h * 0.4 * z); ctx.lineTo(X, Y - h * z);
-      ctx.moveTo(X, Y - h * 0.6 * z); ctx.lineTo(X - 10 * z, Y - h * 0.85 * z); ctx.moveTo(X, Y - h * 0.5 * z); ctx.lineTo(X + 9 * z, Y - h * 0.75 * z);
-      ctx.moveTo(X, Y - h * 0.8 * z); ctx.lineTo(X + 6 * z, Y - h * 0.98 * z);
-      ctx.stroke();
-      return;
-    }
-    stamp((hash(wk(x) * 1.3) < 0.3 ? treeSpr.alt : treeSpr.main)[Math.floor(hash(wk(x)) * 97) % 3], X, Y + 2 * z, h * 1.12);
+  function tree(x, h, bare) {
+    const v = hash(wk(x)), list = bare ? treeSpr.bare : hash(wk(x) * 1.3) < 0.3 ? treeSpr.alt : treeSpr.main;
+    stamp(list[Math.floor(v * 97) % 3], sx(x), sy(terrain(x)) + 2 * cam.zoom, h * 1.12);
   }
 
-  function poplar(x, h) {
-    const gy = terrain(x), X = sx(x), Y = sy(gy), z = cam.zoom;
-    ctx.fillStyle = '#3b2e22'; ctx.fillRect(X - 1.2 * z, Y - 12 * z, 2.4 * z, 12 * z);
-    ctx.fillStyle = theme.snow ? '#50604f' : '#4c6430';
-    ctx.beginPath(); ctx.ellipse(X, Y - (12 + h * 0.5) * z, h * 0.13 * z, h * 0.5 * z, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(190,210,120,0.18)';
-    ctx.beginPath(); ctx.ellipse(X - 1 * z, Y - (12 + h * 0.58) * z, h * 0.06 * z, h * 0.34 * z, 0, 0, TAU); ctx.fill();
-  }
+  function poplar(x, h) { stamp(treeSpr.poplar[Math.floor(hash(wk(x) * 1.7) * 97) % 4], sx(x), sy(terrain(x)) + 2 * cam.zoom, h * 1.1); }
 
   function smokeStack(x, y, strength) {
     // animovaný kouř z komína (x,y obrazovkově)
@@ -1051,9 +1037,9 @@
           stamp((v < 0.3 ? treeSpr.alt : treeSpr.main)[Math.floor(v * 97) % 3], sx(wx), sy(terrain(wx) + 2 + row * 5), (row ? 46 : 60) + v * 34);
         }
         break;
-      case 'poplar': for (let i = 0; i < o.n; i++) poplar(x + i * 34, 90 + hash(wk(x) + i) * 40); break;
-      case 'deadtree': for (let i = 0; i < o.n; i++) tree(x + i * 60, 60 + hash(wk(x) + i) * 30, '#333', true); break;
-      case 'tree': for (let i = 0; i < o.n; i++) tree(x + i * 46, 48 + hash(wk(x) + i) * 40, hash(wk(x) + i * 3) > 0.5 ? '#3f6228' : '#4d7030'); break;
+      case 'poplar': for (let i = 0; i < o.n; i++) poplar(x + i * 34 + (hash(wk(x) + i * 5.1) - 0.5) * 14, 78 + hash(wk(x) + i) * 36); break;
+      case 'deadtree': for (let i = 0; i < o.n; i++) tree(x + i * 60, 64 + hash(wk(x) + i) * 30, true); break;
+      case 'tree': for (let i = 0; i < o.n; i++) tree(x + i * 46, 48 + hash(wk(x) + i) * 40); break;
       case 'farm': house(x, 82, 34, '#cbbd9a', '#7b3b2a', false); house(x + 95, 56, 24, '#b9aa86', '#6a4a35', o.s > 0.6); break;
       case 'farm2': house(x, 70, 32, '#d6cdb0', '#8a4332', false); house(x + 80, 46, 22, '#c3b99a', '#5c4636', false); break;
       case 'church': {
