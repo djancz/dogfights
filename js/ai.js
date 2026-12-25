@@ -99,10 +99,10 @@
       if (p.escort) for (const b of g.bases) if (!b.dead && b.side !== p.side && (!base || Math.abs(dx(p.x, b.x)) < Math.abs(dx(p.x, base.x)))) base = b;
       if (base) {
         const d = dx(p.x, base.x);
-        const city = base.raid || (base.kind === 'block' && DF.CITY_RAID);
-        if (ai.leg == null) { ai.leg = Math.sign(d) || 1; ai.runs = 1; p.load = city ? city.load : 5; }
+        const city = base.raid || (base.kind === 'block' && DF.CITY_RAID), load = city ? city.load[g.cfg.diff] || city.load.normal || city.load : 5;
+        if (ai.leg == null) { ai.leg = Math.sign(d) || 1; ai.runs = 1; p.load = load; }
         if (d * ai.leg < -1300) {
-          if (city && ai.runs >= city.passes) p.task = 'leave'; else { ai.leg = -ai.leg; ai.runs++; p.load = city ? city.load : 5; }
+          if (city && ai.runs >= city.passes) p.task = 'leave'; else { ai.leg = -ai.leg; ai.runs++; p.load = load; }
         }
         dirA = ai.leg > 0 ? 0 : Math.PI;
         const h = Math.max(0, base.y - base.h - p.y - 14);

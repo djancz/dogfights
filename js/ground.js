@@ -14,7 +14,7 @@
   const PATROL = { from: [1500, 1900, -2300], 1: [58, 84, 112], 2: [50, 72, 96], 3: [42, 60, 80] };
   const REACH = 40; // tak blízko k letci hlídka dojede
   const CITY = 5; // čtvrtí ve městě
-  DF.CITY_RAID = { load: 3, passes: 2, hp: 0.7 }; // nálet na město: pum na jeden přelet, kolik přeletů, než se bombardér vrátí domů, a jeho výdrž
+  DF.CITY_RAID = { load: { easy: 2, normal: 3, hard: 5 }, passes: 2, hp: 0.7 }; // nálet na město: pum na jeden přelet podle obtížnosti, kolik přeletů, než se bombardér vrátí domů, a jeho výdrž
   const CITY_KEEP = 3; // kolik jich musí zůstat kvůli bonusu
   DF.VEHICLES = VEHICLES; DF.AIRMAN = AIRMAN; DF.CITY_KEEP = CITY_KEEP;
 

@@ -88,7 +88,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 - **Bombardéry** brání střelec, který nevidí pod letoun – útočte zespodu.
 - **Rychlé sestřely:** další sestřel do 6 sekund přidá bonusové body.
 - **Letadla:** šest v každé éře, tři na každé straně, s vlastní rychlostí, obratností, pancířem a výzbrojí. Nepřátelské vlny typy střídají.
-- **Boti** mají různé styly, esa používají stejné manévry jako vy a těžce poškozený bot se odpoutá. Na střední a těžkou obtížnost útočí dvě stíhačky jako dvojice:
+- **Boti** mají různé styly, esa používají stejné manévry jako vy a těžce poškozený bot se odpoutá. Na normální a těžkou obtížnost útočí dvě stíhačky jako dvojice:
   jedna nalétává, druhá čeká nad vámi a vrhne se dolů, jakmile první odletí.
 - **Doprovod (mise 6):** mise končí, jakmile padnou obě nepřátelské základny. Hlídejte bombardér, nebo ho na chvíli opusťte a bombardujte základny sami.
 - **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
