@@ -106,7 +106,7 @@ function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 
     if (f === 'js/paint.js') for (const k in window.DF.Paint) if (k.startsWith('make')) window.DF.Paint[k] = paint ? once(k, window.DF.Paint[k]) : () => { const canvas = new Element('canvas', page); return k === 'makeRange' ? { canvas, scale: 1, w: 300, h: 150, base: 100 } : canvas; };
   }
   return {
-    DF: window.DF, S: window.__df, ui, hint, problems, store,
+    window, DF: window.DF, S: window.__df, ui, hint, problems, store,
     // posune čas o n snímků
     run(n, dt = 1000 / 60) {
       for (let i = 0; i < n; i++) {

@@ -1,7 +1,8 @@
 /* Dogfights – dotykové ovládání (telefon, tablet)
  *
  * Levý palec: páčka kdekoli v levé polovině obrazu ukazuje směr letu, výchylka je plyn.
- * Vpravo tlačítka zbraní, dole uprostřed ikony es (kreslí je HUD, tady jsou jen jejich dotykové plochy).
+ * Vpravo tlačítka zbraní s počtem zbývajících kusů, dole uprostřed ikony es (kreslí je HUD, tady jsou jen jejich dotykové plochy).
+ * Kulomety umí střílet i samy, jakmile je nepřítel v zaměřovači (auto).
  * Zapne se prvním dotykem, vypne stiskem klávesy.
  */
 (function () {
@@ -10,7 +11,9 @@
   const BTNS = [['fire', '✹'], ['bomb', '●'], ['missile', '➤'], ['flare', '✺'], ['ab', '»'], ['pause', 'II']];
   const HOLD = ['fire', 'bomb', 'ab'];
   const held = {}, tapped = {}, edge = { missile: false, flare: false, ace: 0, pause: false };
-  let on = false, root = null, base = null, knob = null;
+  let on = false, root = null, base = null, knob = null, btn = {};
+  let auto = true; // automatická střelba
+  try { auto = localStorage.getItem('df_autofire') !== '0'; } catch (e) { /* nic */ }
   let stick = null; // { id prstu, x, y: střed, dx, dy }
 
   function build() {
@@ -18,6 +21,7 @@
     root.innerHTML = `<div class="tz"></div><div class="tb"><i></i></div>${BTNS.map(([k, c]) => `<b class="t-${k}" data-t="${k}">${c}</b>`).join('')}<div class="t-aces">${[1, 2, 3, 4].map((n) => `<b data-t="ace" data-n="${n}"></b>`).join('')}</div>`;
     document.body.appendChild(root);
     base = root.querySelector('.tb'); knob = base.firstChild;
+    btn = Object.fromEntries(BTNS.map(([k]) => [k, root.querySelector(`[data-t="${k}"]`)]));
     const zone = root.querySelector('.tz');
     zone.addEventListener('pointerdown', (e) => { if (stick) return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; move(e); });
     window.addEventListener('pointermove', move);
@@ -28,6 +32,7 @@
     root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (DF.Audio) DF.Audio.resume();
       const k = b.dataset.t;
+      if (k !== 'fire' && navigator.vibrate) navigator.vibrate(8); // potvrzení pod prstem
       if (HOLD.includes(k)) { held[k] = e.pointerId; tapped[k] = true; } else edge[k] = k === 'ace' ? +b.dataset.n : true;
     }));
     root.addEventListener('contextmenu', (e) => e.preventDefault()); // dlouhé podržení
@@ -35,9 +40,10 @@
   function move(e) {
     if (!stick || e.pointerId !== stick.id) return;
     stick.dx = e.clientX - stick.x; stick.dy = e.clientY - stick.y;
-    const d = Math.hypot(stick.dx, stick.dy), k = d > R ? R / d : 1;
+    const d = Math.hypot(stick.dx, stick.dy);
+    if (d > R) { const k = 1 - R / d; stick.x += stick.dx * k; stick.y += stick.dy * k; stick.dx -= stick.dx * k; stick.dy -= stick.dy * k; } // střed se táhne za prstem: změna směru je hned znát
     base.style.display = 'block'; base.style.left = stick.x + 'px'; base.style.top = stick.y + 'px';
-    knob.style.transform = `translate(${stick.dx * k}px, ${stick.dy * k}px)`;
+    knob.style.transform = `translate(${stick.dx}px, ${stick.dy}px)`;
   }
   const narrow = () => window.innerWidth < 640;
   const release = () => { stick = null; for (const k of HOLD) { held[k] = null; tapped[k] = false; } if (base) base.style.display = 'none'; };
@@ -45,8 +51,23 @@
   window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') on = true; }, true);
   window.addEventListener('keydown', () => { on = false; });
 
+  // kolik čeho zbývá, píše se do rohu tlačítka; prázdná zbraň zešedne
+  const shown = {};
+  function badges(p, labels) {
+    const left = p ? { bomb: p.bombs, missile: p.missiles, flare: p.flares, fire: p.ammo > 1 ? '' : 0, ab: p.fuel > 0.15 ? '' : 0 } : {};
+    for (const [k] of BTNS) {
+      const el = btn[k], n = left[k] == null ? '' : String(left[k]), key = n + '|' + (labels ? 1 : 0);
+      if (shown[k] === key) continue;
+      shown[k] = key; el.dataset.left = n; el.dataset.l = labels && k !== 'pause' ? DF.t('touch.' + k) : '';
+      el.classList.toggle('empty', n === '0');
+    }
+  }
+
   DF.Touch = {
     get on() { return on; },
+    get auto() { return auto; },
+    setAuto(v) { auto = !!v; try { localStorage.setItem('df_autofire', auto ? '1' : '0'); } catch (e) { /* nic */ } },
+    badges(p, labels) { if (root && on) badges(p, labels); },
     // výška ikon es nad spodním okrajem: v úzkém okně až nad tlačítky zbraní (HUD je kreslí na stejné místo)
     get aceBottom() { return narrow() && window.innerHeight > window.innerWidth ? 200 : 6; },
     get aceSize() { return narrow() ? 48 : 58; }, // strana jedné ikony v px

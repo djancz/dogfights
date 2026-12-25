@@ -5,7 +5,7 @@ const { DT, loadGame, autopilot, name } = require('./helpers');
 const SECONDS = 75;
 const PLANE = { 1: 'camel', 2: 'spit', 3: 'f16' };
 const MATE = { 1: 'dri', 2: 'zero', 3: 'su27' };
-const LISTS = { planes: 40, bullets: 600, bombs: 120, missiles: 60, flares: 200, smokes: 400, pickups: 12, turrets: 60, targets: 20 };
+const LISTS = { planes: 40, bullets: 600, bombs: 120, missiles: 60, flares: 200, smokes: 400, pickups: 12, turrets: 60, targets: 40 };
 
 function checkState(g, at) {
   for (const k in LISTS) {

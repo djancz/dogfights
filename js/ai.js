@@ -1,13 +1,15 @@
 /* Dogfights – umělá inteligence botů
  *
  * Styl bota: 'aggr' (útočí zblízka a čelně), 'calm' (drží si odstup, brzy odpoutává),
- * 'energy' (nabírá výšku a útočí střemhlav). Kdo z botů smí zrovna útočit, určuje Game.assignAttackers.
+ * 'energy' (nabírá výšku a útočí střemhlav). Kdo z botů smí zrovna útočit, určuje Game.assignAttackers,
+ * kdo z útočící dvojice nalétává a kdo čeká nad ní, Game.pairUp.
  */
 (function () {
   const DF = window.DF;
   const { PLANES, dx, wrapAngle, clamp, terrain } = DF;
 
   const STYLES = ['aggr', 'calm', 'energy'];
+  const PERCH = [330, 260]; // kde čeká druhý z dvojice: tolik za cílem a tolik nad ním
 
   // je protivník q na dostřel za námi a míří na nás?
   function onMyTail(p, q) {
@@ -93,12 +95,15 @@
       const dy = wantY - p.y;
       let dirA = cosA >= 0 ? 0 : Math.PI;
       // nálet: letět k základně protivníka, shodit sérii pum, přeletět a vrátit se na další průlet
-      let base = g.home && !g.home.dead && g.home.side !== p.side ? g.home : null;
+      let base = g.raidBase(p);
       if (p.escort) for (const b of g.bases) if (!b.dead && b.side !== p.side && (!base || Math.abs(dx(p.x, b.x)) < Math.abs(dx(p.x, base.x)))) base = b;
       if (base) {
         const d = dx(p.x, base.x);
-        if (ai.leg == null) { ai.leg = Math.sign(d) || 1; p.load = 5; }
-        if (d * ai.leg < -1300) { ai.leg = -ai.leg; p.load = 5; }
+        const city = base.raid || (base.kind === 'block' && DF.CITY_RAID), load = city ? city.load[g.cfg.diff] || city.load.normal || city.load : 5;
+        if (ai.leg == null) { ai.leg = Math.sign(d) || 1; ai.runs = 1; p.load = load; }
+        if (d * ai.leg < -1300) {
+          if (city && ai.runs >= city.passes) p.task = 'leave'; else { ai.leg = -ai.leg; ai.runs++; p.load = load; }
+        }
         dirA = ai.leg > 0 ? 0 : Math.PI;
         const h = Math.max(0, base.y - base.h - p.y - 14);
         const fall = (Math.sqrt(900 + 760 * h) - 30) / 380; // doba pádu pumy z výšky h
@@ -162,7 +167,7 @@
     const muzzle = (sp.muzzle || 650) + 50;
     const gunRange = (sp.muzzle || 650) * 0.75 + 150;
     let desired = p.a;
-    let dist = 9999, bearing = p.a;
+    let dist = 9999, bearing = p.a, cover = false, wait = 0; // cover: druhý z dvojice, wait: jak daleko má na své místo
     if (tgt) {
       const rx = dx(p.x, tgt.x), ry = tgt.y - p.y;
       dist = Math.hypot(rx, ry);
@@ -174,12 +179,18 @@
       const wobble = Math.sin(g.t * (1.3 + ai.phase * 0.1) + ai.phase) * (1 - skill) * 0.28;
       desired = bearing + wobble;
       const engaged = ai.engaged || ai.provoked > 0;
+      cover = !!ai.pair && !ai.pair.lead && !(ai.provoked > 0);
       if (!engaged && !(ai.flee > 0)) {
         // čeká, až na něj přijde řada: krouží opodál ve výšce a neútočí
         const away = Math.atan2(-ry, -rx), turnDir = p.id % 2 ? 1 : -1;
         const ring = clamp((dist - 1000) / 400, -1, 1); // >0 daleko, <0 blízko
         desired = away + turnDir * (Math.PI / 2 + ring * 1.1);
         if (p.y > -650) desired = cosA >= 0 ? -0.5 : -Math.PI + 0.5;
+      } else if (cover && !(ai.flee > 0)) {
+        // druhý z dvojice: drží se nad cílem a za ním, aby mohl nastoupit, jakmile první prolétne
+        const dir = Math.sign(tgt.vx) || 1, px = rx - dir * PERCH[0], py = clamp(tgt.y - PERCH[1], -2250, terrain(p.x) - 260) - p.y;
+        wait = Math.hypot(px, py);
+        desired = wait > 140 ? Math.atan2(py + tgt.vy * 0.4, px + tgt.vx * 0.4) : dir > 0 ? 0 : Math.PI;
       } else if (ai.style === 'energy' && dist > 520 && p.y > tgt.y - 220 && tgt.y > -1900) {
         desired = Math.atan2(ry - 420, rx); // nejdřív nabrat výšku, pak střemhlav
       }
@@ -243,6 +254,7 @@
     else inp.thr = p.thr < 0.85 ? 1 : 0;
     if (p.task === 'escape') inp.thr = clamp((0.5 - p.thr) * 8, -1, 1);
     if (!tgt && leader && ai.form < 400 && !emergency) inp.thr = clamp(((leader.v + (ai.form - 130) * 0.5 - sp.vmin) / (sp.vmax - sp.vmin) - p.thr) * 6, -1, 1);
+    if (cover && wait < 420 && !emergency) inp.thr = clamp(((tgt.v + (wait - 120) * 0.4 - sp.vmin) / (sp.vmax - sp.vmin) - p.thr) * 6, -1, 1);
     if (p.stalled) inp.pitch = clamp(-p.f * wrapAngle(Math.PI / 2 - p.a) * 3, -1, 1);
 
     // přídavné spalování: útěk před raketou, ztráta rychlosti, dohánění vzdáleného cíle
@@ -254,7 +266,7 @@
     // střelba
     const aimErr = Math.abs(wrapAngle(bearing - p.a));
     const cone = (0.06 + skill * 0.1) * (p.trait === 'duel' ? 1.2 : ai.style === 'aggr' ? 1.15 : 1);
-    const mayFire = tgt && !blind && !(ai.flee > 0) && !(ai.hide > 0) && p.task !== 'escape' && ai.engaged;
+    const mayFire = tgt && !blind && !(ai.flee > 0) && !(ai.hide > 0) && p.task !== 'escape' && ai.engaged && !cover;
     ai.fireDelay -= dt;
     if (mayFire && dist < gunRange && dist > 40 && aimErr < cone && !emergency) {
       if (ai.fireDelay <= 0) inp.fire = true;

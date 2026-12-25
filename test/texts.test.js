@@ -66,6 +66,13 @@ test('briefings, tips and orders are complete in both languages', () => {
   DF.setLang(lang);
 });
 
+test('an older page gets the orders it knows, a new one also the new tasks', () => {
+  const kinds = (gen) => new Set(Array.from({ length: 300 }, (q, seed) => DF.orders(seed + 1, 1, gen).parts[0][0]));
+  assert.deepEqual([...kinds(1)].sort(), ['airship', 'balloons', 'bases', 'escort', 'photos', 'ships', 'train']);
+  assert.deepEqual([...kinds()].filter((k) => !kinds(1).has(k)).sort(), ['column', 'rescue']);
+  assert.deepEqual(DF.orders(20261224, 2, 1).parts, [['bases', 1]]); // stejné semínko musí starší stránce dát pořád stejnou misi
+});
+
 test('the first start follows the browser, later starts the player', () => {
   assert.equal(loadGame({ language: 'cs-CZ' }).lang, 'cs');
   assert.equal(loadGame({ language: 'de' }).lang, 'en');

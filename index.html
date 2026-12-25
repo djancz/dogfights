@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1a1510">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Dogfights – aerial combat</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ctext y=%2724%27 font-size=%2726%27%3E%E2%9C%88%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,6 +34,7 @@
     #ui > .panel { zoom:var(--ui, 1); max-width:min(940px, 94vw / var(--ui, 1)); max-height:calc(92vh / var(--ui, 1)); }
     #ui > .controls { max-width:min(1100px, 96vw / var(--ui, 1)); max-height:calc(96vh / var(--ui, 1)); }
     #ui > .logbook { max-height:calc(96vh / var(--ui, 1)); }
+    #ui > .levels { max-width:min(1120px, 96vw / var(--ui, 1)); }
   } }
   .panel.dark { color:var(--paper); border:2px solid #7a5a2a;
     background:
@@ -90,11 +96,12 @@
   .stat span:first-child { width:62px; text-align:right; }
   .stat i { flex:1; height:7px; background:rgba(0,0,0,.2); position:relative; }
   .stat i em { position:absolute; inset:0 auto 0 0; background:var(--red); }
-  .lv { display:grid; grid-template-columns: repeat(6, 1fr); gap:10px; margin-top:16px; }
-  .lv button { font-size:15px; padding:10px 6px; line-height:1.25; }
+  .lv { display:grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap:10px; margin-top:16px; }
+  .lv button { font-size:14px; padding:10px 3px; line-height:1.25; }
   .lv button b { font-size:24px; display:block; font-family:var(--display); font-weight:700; font-synthesis:none; }
   .lv button small { display:block; font-size:11px; opacity:.85; margin-top:2px; }
   .lv button small .mds { display:inline-flex; vertical-align:-1px; }
+  .levels { max-width:min(1120px, 96vw); }
   .lv-extra { display:flex; gap:10px; margin-top:10px; }
   .lv-extra button { flex:1; font-size:14px; padding:8px 10px; line-height:1.3; }
   .lv-extra button b { display:block; font-size:18px; font-family:var(--display); font-weight:700; font-synthesis:none; }
@@ -163,6 +170,9 @@
   #touch .tb i { position:absolute; left:33px; top:33px; width:50px; height:50px; border-radius:50%; background:radial-gradient(circle at 38% 32%, #f4dca0, #8a6a30); opacity:.9; }
   #touch b { position:absolute; display:flex; align-items:center; justify-content:center; width:62px; height:62px; border-radius:50%; font-size:26px; font-weight:400; color:#f4dca0; border:2px solid rgba(214,170,90,.75); background:rgba(30,22,13,.55); }
   #touch b:active { background:rgba(150,60,40,.75); }
+  #touch b.empty { opacity:.45; }
+  #touch b[data-left]:not([data-left=""])::after { content:attr(data-left); position:absolute; right:-3px; top:-3px; min-width:20px; height:20px; padding:0 4px; border-radius:10px; font-size:13px; line-height:20px; text-align:center; color:#1a1510; background:#f4dca0; }
+  #touch b[data-l]:not([data-l=""])::before { content:attr(data-l); position:absolute; left:50%; bottom:-15px; transform:translateX(-50%); font-size:11px; white-space:nowrap; color:#fff6dc; text-shadow:0 1px 2px #000, 0 0 3px #000; }
   #touch .t-fire { right:22px; bottom:26px; width:92px; height:92px; font-size:40px; }
   #touch .t-bomb { right:126px; bottom:18px; }
   #touch .t-missile, #touch .t-flare, #touch .t-ab { display:none; }
@@ -171,13 +181,14 @@
   #touch.jet .t-ab { display:flex; right:14px; bottom:200px; }
   #touch .t-pause { right:12px; top:12px; width:44px; height:44px; font-size:17px; border-radius:8px; }
   #touch.two > :not(.t-pause) { display:none !important; }
-  body.touch .hint { bottom:auto; top:calc(50% + 60px); max-width:92vw; }
+  body.touch .hint { bottom:auto; top:calc(50% + 60px); max-width:min(92vw, max(60vw, 100vw - 350px)); }
   #touch .t-aces { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); display:flex; }
   #touch .t-aces b { position:static; width:var(--s, 58px); height:var(--s, 58px); border:0; background:none; border-radius:0; }
   .hint { position:fixed; left:0; right:0; bottom:8px; width:fit-content; max-width:max(52vw, 100vw - 440px * var(--ui, 1)); margin:0 auto; white-space:pre-line; line-height:1.35; padding:calc(4px * var(--ui, 1)) calc(14px * var(--ui, 1)); border-radius:4px; background:rgba(20,14,8,.55); text-align:center; font-size:calc(14px * var(--ui, 1)); pointer-events:none; }
   .hint:empty { display:none; }
   #ui:not(:empty) ~ .hint { display:none; }
   @media (max-width: 900px) { .hint { font-size:12px; line-height:1.25; } }
+  @media (max-width: 700px) { .lv { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
   .era-card { width:276px; padding:18px 12px; }
   .era-card h3 { font-family:var(--display); font-weight:700; font-synthesis:none; margin:6px 0; font-size:24px; }
   .era-card canvas { width:226px; height:114px; margin-bottom:10px; } .era-card p { margin:8px 0 0; opacity:.75; }
@@ -195,14 +206,25 @@
     .many .plane-card canvas { width:78px; height:40px; }
     .many .plane-card { width:min(252px, 29vw); grid-template-columns:78px 1fr; gap:1px 8px; padding:3px 8px; font-size:11.5px; } .many .stat { margin:1px 0; } .many .stat span:first-child { width:52px; } .many .plane-card b { font-size:12.5px; } .many .plane-card p { font-size:11px; } .many .stat.load { display:none; }
     .btns .pair { display:contents; } .btns button small { font-size:11.5px; margin-top:0; } .near { margin-top:6px; font-size:14px; }
+    .controls p.sub { margin:0 0 3px; font-size:12.5px; } .controls .btns { margin-top:6px; }
     .notes { font-size:12px; gap:3px 18px; margin:6px 0 0; } .notes b { font-size:13px; } .touch-keys { margin:4px 0; gap:3px 14px; font-size:13px; }
     .era-card { width:min(236px, 29vw); padding:8px; } .era-card h3 { font-size:19px; margin:2px 0; } .era-card canvas { width:150px; height:76px; margin-bottom:4px; } .era-card p { margin:3px 0 0; }
     .seg button, .seg.lang button, .seg.snd button { font-size:13px; padding:4px 12px; }
-    .lv { gap:6px; margin-top:8px; } .lv button { padding:2px 5px; font-size:13px; line-height:1.15; } .lv button b { font-size:17px; }
-    .lv-extra { margin-top:7px; } .lv-extra button { padding:5px 10px; }
+    .lv { gap:6px; margin-top:8px; } .lv button { padding:2px 2px; font-size:12px; line-height:1.15; } .lv button b { font-size:17px; }
+    .lv-extra { margin-top:7px; } .lv-extra button { padding:5px 6px; } .lv-extra button b { font-size:15px; } .lv-extra button small { display:none; } .levels { padding:8px 16px; } .levels .btns { margin-top:7px; }
     .brief-name { font-size:26px; margin:2px 0; } .brief-text { font-size:15px; line-height:1.3; } .brief hr { margin:6px 50px; } .brief h3 { display:none; }
     .brief-tip { font-size:13.5px; line-height:1.3; } .brief-extra, .brief-medals { margin-top:5px; }
     .big { font-size:28px; } .medals, .promo { margin-top:6px; }
+  }
+  @media (max-height: 480px) and (min-width: 600px) { .lv { grid-template-columns:repeat(8, minmax(0, 1fr)); } .lv button { font-size:clamp(9.5px, 1.45vw, 12px); } }
+  /* telefon na šířku s lištou prohlížeče: všechny režimy musí být vidět bez posouvání */
+  @media (max-height: 370px) {
+    .panel, .controls, .logbook { padding:8px 16px; max-height:98vh; }
+    .levels { padding:6px 14px; } .levels h2 { font-size:18px; } .levels p.sub { margin:0 0 2px; font-size:12px; } .levels p.diff { display:none; } .levels .row { margin-top:3px; }
+    .lv { gap:4px 5px; margin-top:6px; } .lv button { line-height:1.08; padding:1px 2px; } .lv button b { font-size:15px; } .lv button small { margin-top:1px; } .lv button .md { width:8px; height:8px; }
+    .lv-extra { margin-top:5px; } .lv-extra button { padding:4px 6px; } .btns { margin-top:5px; } .btns button { padding:5px 12px; }
+    .card { padding:4px; } .card canvas { height:46px; } .era-card { padding:5px 8px; } .era-card canvas { width:130px; height:62px; }
+    .brief-name { font-size:22px; } .brief-text { font-size:14px; line-height:1.25; } .brief hr { margin:3px 50px; } .brief-tip { font-size:12.5px; line-height:1.25; } .brief-tasks { font-size:13px; line-height:1.25; margin:3px 0; }
   }
 </style>
 </head>
@@ -214,12 +236,15 @@
 <script src="js/i18n.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/game.js"></script>
+<script src="js/ground.js"></script>
+<script src="js/front.js"></script>
 <script src="js/training.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/touch.js"></script>
 <script src="js/input.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/planes_art.js"></script>
+<script src="js/ground_art.js"></script>
 <script src="js/paint.js"></script>
 <script src="js/render.js"></script>
 <script src="js/hud.js"></script>

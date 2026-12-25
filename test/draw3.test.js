@@ -1,1 +1,1 @@
-require('./draw')(3);
+require('./draw').missions(3);

@@ -9,7 +9,7 @@ const BROKEN = /undefined|NaN|\[object|\{\w+\}/;
 module.exports = (lang) => test(`a walk through the menus and results, ${lang}`, () => {
   const game = openGame({ store: { df_lang: lang, df_prog_1: '12', df_prog_2: '7', df_aces: 'fox' }, seed: lang === 'cs' ? 5 : 11 }), { S, ui } = game, rnd = loadGame().rng(lang === 'cs' ? 3 : 8), seen = {}, used = (b) => seen[b.dataset.act] || 0;
   game.run(2);
-  for (let i = 0; i < 320; i++) {
+  for (let i = 0; i < 360; i++) {
     const at = `step ${i}, state ${S.state}: ${ui.innerHTML.replace(/<[^>]*>/g, ' ').slice(0, 150)}`;
     assert.ok(!BROKEN.test(ui.innerHTML) && !BROKEN.test(game.hint.textContent), at);
     if (S.state === 'play') {
@@ -20,10 +20,10 @@ module.exports = (lang) => test(`a walk through the menus and results, ${lang}`,
     }
     const buttons = ui.querySelectorAll('[data-act]:not([disabled])').filter((b) => !['join', 'onlineHost', 'onlineJoinForm', 'setLang'].includes(b.dataset.act));
     assert.ok(buttons.length, at);
-    const least = Math.min(...buttons.map(used)), pool = rnd() < 0.5 ? buttons.filter((q) => used(q) === least) : buttons; // častěji to, co se ještě nezkoušelo
+    const least = Math.min(...buttons.map(used)), pool = rnd() < 0.7 ? buttons.filter((q) => used(q) === least) : buttons; // častěji to, co se ještě nezkoušelo
     const b = pool[Math.floor(rnd() * pool.length)];
     seen[b.dataset.act] = used(b) + 1; b.click(); game.run(1);
   }
-  for (const act of ['goOn', 'level', 'launch', 'orders', 'survival', 'training', 'logbook', 'controls', 'retry', 'next', 'target', 'paint']) assert.ok(seen[act], `the walk never used ${act}`);
+  for (const act of ['goOn', 'level', 'launch', 'orders', 'survival', 'front', 'training', 'logbook', 'controls', 'retry', 'next', 'target', 'paint']) assert.ok(seen[act], `the walk never used ${act}`);
   assert.deepEqual(game.problems, []);
 });

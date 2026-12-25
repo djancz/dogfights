@@ -107,6 +107,7 @@
       deco: four.map((v) => P.makeCloud(500 + v * 13, cl)),
       cover: four.map((v) => P.makeCloud(900 + v * 17, cl, true)),
       cirrus: theme.dark || theme.night || themeName === 'fog' ? [] : [0, 1, 2].map((v) => P.makeCirrus(70 + v * 9, cl[2])),
+      aurora: theme.aurora ? P.makeAurora() : null,
       rays: theme.sun ? P.makeRays(11, theme.sunLow ? '255,205,140' : '255,246,214') : null,
     };
     skyCache.set(themeName, sky);
@@ -123,14 +124,14 @@
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   }
   const puffCache = {};
-  function tintedPuff(c) { // c: 0..255 šedá
-    const k = c >> 3;
+  function tintedPuff(c, col) { // c: 0..255 šedá, nebo col = 'r,g,b'
+    const k = col || c >> 3;
     if (puffCache[k]) return puffCache[k];
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     const g = cv.getContext('2d');
     g.drawImage(puffSpr, 0, 0);
     g.globalCompositeOperation = 'source-in';
-    g.fillStyle = `rgb(${k * 8},${k * 8},${k * 8 + 2})`; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = col ? `rgb(${col})` : `rgb(${k * 8},${k * 8},${k * 8 + 2})`; g.fillRect(0, 0, 64, 64);
     puffCache[k] = cv;
     return cv;
   }
@@ -147,14 +148,38 @@
     g.putImageData(im, 0, 0);
   }
 
+  // stavby a zeleň mimo běžná pole: [druh, váha, vlastnosti podle náhodného čísla]
+  const LAND_OBJECTS = {
+    desert: {
+      1: [['palms', 4], ['adobe', 3], ['fort', 1.4], ['tents', 1.6], ['camels', 1.6], ['crater', 0.8], ['wire', 0.6], ['ruinedArch', 1]],
+      2: [['palms', 4], ['adobe', 3], ['fort', 1.2], ['tents', 1], ['camels', 1], ['tanks', 1], ['airfield', 0.8], ['oil', 0.8], ['ruinedArch', 0.8]],
+      3: [['palms', 3], ['adobe', 2.4], ['pump', 2.2], ['oil', 1], ['pylon', 1], ['dome', 0.8], ['tanks', 0.8], ['airfield', 0.7], ['city', 0.8], ['camels', 0.7]],
+    },
+    isles: {
+      1: [['palms', 4], ['huts', 3], ['lighthouse', 1.2], ['church', 1], ['forest', 1.4], ['herd', 0.8]],
+      2: [['palms', 4], ['huts', 2.6], ['lighthouse', 1.2], ['airfield', 1], ['bunker', 0.8], ['forest', 1.4], ['radar', 0.6], ['herd', 0.6]],
+      3: [['palms', 4], ['huts', 2], ['lighthouse', 1.2], ['city', 1], ['turbine', 1], ['dome', 0.6], ['forest', 1.2], ['airfield', 0.6]],
+    },
+  };
+  const OBJECT_SIZE = { adobe: 190, fort: 190, camels: 200, ruinedArch: 120, pump: 90, lighthouse: 60, church: 100, tents: 0, oil: 90, bunker: 70, radar: 40, dome: 60, airfield: 420, wire: 200, herd: 170 }; // šířka, u ostatních podle počtu
+  function landObject(list, r) {
+    let k = r() * list.reduce((s, q) => s + q[1], 0);
+    const t = list.find((q) => (k -= q[1]) <= 0) || list[0], o = { t: t[0] };
+    if (OBJECT_SIZE[o.t]) o.w = OBJECT_SIZE[o.t]; else o.n = 2 + Math.floor(r() * 4);
+    if (o.t === 'forest') { o.n = 7 + Math.floor(r() * 9); o.step = 23; }
+    return o;
+  }
   function genObjects(e) {
     const r = DF.rng((e === 1 ? 4141 : e === 2 ? 8282 : 9393) + DF.terrainSeed * 613);
     const out = [];
     let x = 80;
     while (x < W - 100) {
       const roll = r();
+      const own = !theme.snow && LAND_OBJECTS[DF.land];
       let o;
-      if (r() < 0.17) o = { t: 'forest', n: 9 + Math.floor(r() * 13), step: 23 };
+      if (own) o = landObject(own[e], r);
+      else if (r() < 0.07) o = { t: 'herd', w: 170 };
+      else if (r() < 0.17) o = { t: 'forest', n: 9 + Math.floor(r() * 13), step: 23 };
       else if (e === 1) {
         if (roll < 0.20) o = { t: 'trench', w: 380 + r() * 420 };
         else if (roll < 0.30) o = { t: 'wire', w: 160 + r() * 240 };
@@ -196,6 +221,8 @@
       const w = o.w || 160 + (o.n || 1) * 60;
       const q = DF.riverAt(x + w / 2, w / 2 + 50);
       if (q) { x += Math.max(60, dx(x, q.x) + q.w / 2 + 70); continue; } // až za řekou
+      const spot = DF.clearSpots.find(([c, half]) => Math.abs(dx(c, x + w / 2)) < half + w / 2);
+      if (spot) { x += Math.max(60, dx(x, spot[0]) + spot[1] + 20); continue; }
       out.push(o);
       x += w + 120 + r() * 380;
     }
@@ -215,7 +242,7 @@
     era = eraNum; themeName = themeKey; theme = DF.THEMES[themeKey] || DF.THEMES.day;
     groundKind = theme.snow ? 'snow' : 'grass';
     objects = genObjects(eraNum);
-    craters = []; columns = []; lights = []; beams = [];
+    craters = []; columns = []; lights = []; beams = []; herds.clear();
     buildSky(); buildTrees();
     clouds = genClouds(theme.clouds);
     clouds.length = theme.clouds * 2;
@@ -248,6 +275,25 @@
     if (alt > 0 && !theme.night) { ctx.fillStyle = `rgba(10,20,45,${alt * 0.28})`; ctx.fillRect(-20, -20, VW + 40, VH + 40); }
   }
 
+  // Závěsy polární záře se pomalu vlní. Kreslí se do malého plátna jen párkrát za sekundu a pak se roztáhnou přes oblohu.
+  const AW = 160, AH = 90, auroraBuf = [null, null];
+  function drawAurora(hy) {
+    let b = auroraBuf[view];
+    if (!b) { const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; b = auroraBuf[view] = { cv, g: cv.getContext('2d'), t: -1 }; }
+    if (b.t < 0 || time - b.t > 0.09 || time < b.t) {
+      const g = b.g; b.t = time; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, AW, AH); g.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 3; k++) for (let x = 0; x < AW; x++) {
+        const u = (x * 9 + cam.ux * 0.015 * (k + 1)) / 190 + k * 4.1, wave = Math.sin(u * 0.9 + time * 0.09 * (k + 1)) + 0.5 * Math.sin(u * 2.3 - time * 0.13), q = 0.5 + 0.5 * Math.sin(u * 0.55 - time * 0.06 + k * 1.7);
+        const a = 0.58 * q * q * (0.72 + 0.28 * Math.sin(u * 14 + time * 0.7 + Math.sin(u * 3.1) * 2)) * (1 - k * 0.22);
+        if (a < 0.02) continue;
+        const h = AH * (0.36 + 0.28 * q + 0.09 * wave), y1 = AH * (0.88 - k * 0.17 + wave * 0.07);
+        g.globalAlpha = a; g.drawImage(sky.aurora, 4, 0, 8, 256, x, y1 - h, 1, h);
+      }
+      g.globalAlpha = 1;
+    }
+    const H = Math.max(60, VH * 0.58);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true; ctx.drawImage(b.cv, 0, hy * 0.55 - H * 0.8, VW, H); ctx.restore();
+  }
   function drawCelestial() {
     const hy = sy(0) - 10 * cam.zoom; // horizont
     if (theme.stars) {
@@ -261,6 +307,7 @@
       }
       ctx.globalAlpha = 1;
     }
+    if (sky.aurora) drawAurora(hy);
     if (theme.moon) {
       const mx = VW * 0.78 - 60 * Math.sin(TAU * cam.x / W), my = Math.max(60, hy * 0.25);
       const g = ctx.createRadialGradient(mx, my, 10, mx, my, 120);
@@ -333,7 +380,7 @@
   // malované pásy hor a kopců (předrenderované při změně scény)
   const rangeCache = new Map();
   function buildRanges() {
-    const key = era + '|' + themeName + '|' + DF.terrainSeed;
+    const key = era + '|' + themeName + '|' + DF.terrainSeed + '|' + DF.land;
     if (rangeCache.has(key)) { ranges = rangeCache.get(key); rangeCache.delete(key); rangeCache.set(key, ranges); return; }
     const P = DF.Paint;
     const hz = theme.haze;
@@ -351,8 +398,14 @@
       { k: 0.14, kk: 0.88, off: 40, o: { w: 4000, amp: 180, cells: 4, layers: 3, seed: seed + 2, hazeK: 0.1 + 0.32 * hz, layerHaze: 0.14, snowLine: snowy ? 0 : 0.92, treeLine: 0.5, trees: 0.55, conifer: era !== 1 || snowy, depth: 300 } },
       { k: 0.32, kk: 0.93, off: 18, o: { w: 3400, amp: 74, cells: 4, layers: 2, seed: seed + 3, hazeK: 0.04 + 0.2 * hz, treeLine: 1.2, trees: 0.12, treeSize: 1.6, conifer: snowy, valley: 0.4, depth: 260 } },
     ];
-    ranges = defs.map((d) => {
-      const r = P.makeRange(Object.assign({ rock, grass, forest, snow, snowShade, haze, snowy, sun: -1 }, d.o));
+    // krajina mimo sníh: poušť má stolové hory bez lesa, souostroví nízké zelené kopce, podzim zrezlé lesy
+    const look = snowy || DF.land === 'fields' ? null : {
+      autumn: [{ grass: night ? '#2e2c30' : '#a8894a', forest: night ? '#1c1a1e' : '#8a5a2c' }, {}, {}, {}],
+      desert: [{ grass: night ? '#39343c' : '#cfa468', forest: night ? '#2c2830' : '#c0935a', rock: night ? '#3a3238' : '#b0744a', snowLine: 2, trees: 0 }, { mesa: true, ridged: false, amp: 300 }, { mesa: true, amp: 190 }, { amp: 58 }],
+      isles: [{ grass: night ? '#22363a' : '#7fa556', forest: night ? '#13262a' : '#3f7038', rock: night ? '#2c3a42' : '#7d8a70', snowLine: 2, conifer: false }, { amp: 190, ridged: false }, { amp: 120 }, { amp: 50 }],
+    }[DF.land];
+    ranges = defs.map((d, i) => {
+      const r = P.makeRange(Object.assign({ rock, grass, forest, snow, snowShade, haze, snowy, sun: -1 }, d.o, look && look[0], look && look[i + 1]));
       const c = r.canvas.getContext('2d').getImageData(Math.floor(r.canvas.width / 2), r.canvas.height - 1, 1, 1).data;
       return { k: d.k, kk: d.kk, off: d.off, r, fill: `rgb(${c[0]},${c[1]},${c[2]})` };
     });
@@ -447,6 +500,9 @@
     1: { top: ['#7d8a4a', '#9a9255', '#6e7a42', '#a39a5c', '#8a7a48'], soil: '#5a4630', deep: '#2b2118', grass: '#9fae5c', hedge: '#3f5226', wood: ['#45562c'] },
     2: { top: ['#6f8a3f', '#8a9a48', '#a08f50', '#5f7c3a', '#9a8450'], soil: '#4f4030', deep: '#231b14', grass: '#9ab85a', hedge: '#355224', wood: ['#3d5a28'] },
     3: { top: ['#6c9147', '#86a352', '#a7a35e', '#5d8743', '#93a15a'], soil: '#4d4335', deep: '#201b16', grass: '#93c25e', hedge: '#2f5126', wood: ['#365a2c'] },
+    autumn: { top: ['#a88a45', '#8f8a48', '#b57f3f', '#7d7f42', '#a06f3a'], soil: '#5a4030', deep: '#2b1d14', grass: '#b59a55', hedge: '#6a4a24', wood: ['#7a5228'] },
+    desert: { top: ['#d9b377', '#cfa768', '#e0bd84', '#c99f62', '#d4ad70'], soil: '#a9804c', deep: '#7a5632', grass: '#e6c78e', hedge: '#8a7a48', wood: ['#c79c5e'], bare: true },
+    isles: { top: ['#6fa04c', '#8fb05a', '#c9b27a', '#5f9447', '#a3ad60'], soil: '#7a6440', deep: '#23301c', grass: '#a5c968', hedge: '#3b6b2c', wood: ['#3f6e30'] },
     snow: { top: ['#e6edf3', '#dbe4ec', '#f1f5f8', '#d2dce6', '#e9eef1'], soil: '#a9b6c3', deep: '#5d6875', grass: '#ffffff', hedge: '#33452f', wood: ['#93a5b0'], snow: true },
   };
 
@@ -481,9 +537,11 @@
   const py = (x, d) => sy(terrain(x) * (1 - Math.min(1, d / 900)) + d);
   const mod = (a, n) => ((a % n) + n) % n;
 
+  // paleta země: sníh má přednost před krajinou, pole mají barvy podle éry
+  const landPal = () => (theme.snow ? PAL.snow : PAL[DF.land] || PAL[era]);
   let rowCols = null, rowKey = '';
   function rowPalette(pal) { // barvy polí po pásech (bližší o něco tmavší), počítají se jednou za scénu
-    const key = era + '|' + groundKind;
+    const key = era + '|' + groundKind + '|' + DF.land;
     if (rowKey !== key) { rowKey = key; rowCols = ROWS.map((d, r) => pal.top.concat(pal.wood).map((c) => mix(c, pal.deep, 0.02 + r * 0.055))); }
     return rowCols;
   }
@@ -498,7 +556,7 @@
 
   const groundMat = typeof DOMMatrix !== 'undefined' ? new DOMMatrix() : null;
   function drawGround() {
-    const pal = theme.snow ? PAL.snow : PAL[era];
+    const pal = landPal();
     const zoom = cam.zoom;
     // při malém přiblížení stačí řidší vzorkování (na obrazovce ~12–16 px)
     const step = zoom < 0.5 ? 24 : 12;
@@ -527,6 +585,11 @@
       for (const q of list) {
         ctx.fillStyle = cols[r][q.wood ? nTop : Math.floor(q.h * 6.7) % nTop];
         ctx.beginPath(); stripPath(q.xa, q.xb + 1.5, d0, d1 + 1, 48); ctx.fill();
+      }
+      if (pal.bare && zoom > 0.4 && r < 7) { // vlnky v písku místo brázd a mezí
+        ctx.strokeStyle = 'rgba(120,80,40,0.16)'; ctx.lineWidth = Math.max(1, zoom * (0.8 + r * 0.3)); ctx.beginPath();
+        for (const q of list) for (let j = 0; j < 3; j++) { const v = hash(q.im * 3.3 + r * 17 + j), xa = q.xa + (q.xb - q.xa) * v * 0.6, len = (q.xb - q.xa) * (0.3 + v * 0.3), d = d0 + (d1 - d0) * (0.2 + 0.28 * j); ctx.moveTo(px(xa, d), py(xa, d)); ctx.quadraticCurveTo(px(xa + len / 2, d), py(xa + len / 2, d) - (3 + r) * zoom, px(xa + len, d), py(xa + len, d)); }
+        ctx.stroke(); continue;
       }
       if (zoom > 0.45 && r < 6) { // brázdy sbíhající se k horizontu
         ctx.strokeStyle = pal.snow ? 'rgba(70,95,125,0.10)' : 'rgba(0,0,0,0.11)'; ctx.lineWidth = Math.max(1, zoom * (0.8 + r * 0.25));
@@ -574,7 +637,7 @@
     // keře a stromy na mezích: čím blíž, tím větší
     for (const { r, d0, list } of rows) {
       for (const q of list) {
-        const n = q.wood ? 6 + r : q.h * 7 % 1 < 0.5 ? 1 : 0;
+        const n = pal.bare ? (q.wood && r < 5 ? 2 : q.h * 7 % 1 < 0.3 ? 1 : 0) : q.wood ? 6 + r : q.h * 7 % 1 < 0.5 ? 1 : 0;
         for (let i = 0; i < n; i++) {
           const x = q.xa + (q.xb - q.xa) * (q.wood ? (i + 0.5) / n : 0), v = hash(q.im * 7 + r * 3 + i);
           const water = DF.riverAt(x, 110 + d0 * 0.2);
@@ -590,13 +653,15 @@
   // stromy jako bitmapy (kreslí se jich hodně); vyrobí se při změně ročního období
   let treeSpr = null, treeKey = '';
   function buildTrees() {
-    const key = theme.snow ? 'snow' : 'era' + era;
+    const land = theme.snow ? 'snow' : DF.land, key = land === 'fields' ? 'era' + era : land;
     if (treeKey === key) return;
     treeKey = key;
     const P = DF.Paint, sn = !!theme.snow, leaf = ['#4f7030', '#46682c', '#5c7a34'], con = ['#38563a', '#2f4d36', '#416040'];
     const mk = (kind, cols, s) => cols.map((c, i) => P.makeTree(s + i * 7, kind, sn && kind === 'bush' ? '#4a5a4c' : c, sn));
     treeSpr = { leaf: mk('leaf', leaf, 3), conifer: mk('conifer', con, 40), bush: mk('bush', leaf, 80) };
     treeSpr.main = sn ? treeSpr.conifer : treeSpr.leaf; treeSpr.alt = sn ? treeSpr.leaf : treeSpr.conifer;
+    if (land === 'autumn') { treeSpr.main = mk('leaf', ['#b5702a', '#c79a35', '#96502a'], 3); treeSpr.bush = mk('bush', ['#a8762f', '#8a7a34', '#9c5a2c'], 80); }
+    if (land === 'desert' || land === 'isles') { treeSpr.palm = mk('palm', ['#5f8a3a', '#6f9440', '#527d38'], 11); treeSpr.main = treeSpr.palm; treeSpr.alt = land === 'desert' ? mk('cactus', ['#5e8248', '#6b8a4a', '#567a44'], 21) : treeSpr.leaf; if (land === 'desert') treeSpr.bush = mk('bush', ['#8f8450', '#a08d55', '#7f7a48'], 80); }
   }
   const stamp = (spr, X, Y, h) => { const H = h * cam.zoom; ctx.drawImage(spr, X - H * 0.375, Y - H, H * 0.75, H); };
 
@@ -709,9 +774,31 @@
     ctx.restore();
   }
 
+  // rybářské a výletní lodě u pobřeží; jen na pohled
+  function drawBoats(q) {
+    if (themeName === 'storm' || theme.snow) return;
+    const z = cam.zoom, n = Math.max(1, Math.round(q.w / 1300));
+    for (let i = 0; i < n; i++) {
+      const h = hash(q.x * 0.01 + i * 7.7), go = time * 0.012 * (0.7 + h) + h * 6, x = cam.x + dx(cam.x, q.x + ((i + 0.5) / n - 0.5) * q.w * 0.8 + Math.sin(go) * 120), d = 26 + h * 46, dir = Math.cos(go) > 0 ? 1 : -1;
+      const X = px(x, d), Y = py(x, d), k = z * persp(d) * 0.95;
+      if (X < -60 * k || X > VW + 60 * k || Y > VH + 60) continue;
+      ctx.save(); ctx.translate(X, Y + Math.sin(time * 1.3 + h * 9) * 1.2 * k); ctx.rotate(Math.sin(time * 0.9 + h * 5) * 0.05); ctx.scale(k * dir, k);
+      const night = theme.light < 0.6, hull = (c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-19, -6); ctx.lineTo(23, -7.5); ctx.lineTo(15, 2); ctx.lineTo(-15, 2); ctx.fill(); };
+      if (era === 3 && h > 0.45) { // motorová jachta
+        hull(night ? '#8a939c' : '#f1f3f2'); ctx.fillStyle = night ? '#7a838c' : '#dfe4e6'; ctx.beginPath(); ctx.moveTo(-11, -6); ctx.lineTo(-8, -13); ctx.lineTo(5, -13); ctx.lineTo(11, -7); ctx.fill(); ctx.fillStyle = night ? '#ffe2a0' : '#3d5a6a'; ctx.fillRect(-7, -11.4, 12, 3);
+      } else if (h > 0.62 || era === 1) { // plachetnice
+        ctx.fillStyle = '#4a3726'; ctx.fillRect(-1, -46, 1.6, 40); const wind = 5 + Math.sin(time * 0.6 + h * 7) * 1.5;
+        ctx.fillStyle = night ? '#8f8a7c' : '#f2ecda'; ctx.beginPath(); ctx.moveTo(-2, -45); ctx.quadraticCurveTo(-12 - wind, -22, -18, -10); ctx.lineTo(-2, -10); ctx.fill(); ctx.fillStyle = night ? '#7f7a6c' : '#e2d9bf'; ctx.beginPath(); ctx.moveTo(1.4, -42); ctx.quadraticCurveTo(12 + wind, -22, 19, -9); ctx.lineTo(1.4, -9); ctx.fill(); hull('#6b4a30');
+      } else { // rybářský kutr
+        ctx.fillStyle = '#d9d2bd'; ctx.fillRect(-12, -17, 11, 12); ctx.fillStyle = night ? '#ffe2a0' : '#33424c'; ctx.fillRect(-10, -15, 7, 4); ctx.strokeStyle = '#3a3a38'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(6, -6); ctx.lineTo(6, -28); ctx.lineTo(17, -12); ctx.moveTo(6, -28); ctx.lineTo(-6, -17); ctx.stroke(); hull(['#2f5a78', '#7a3a2c', '#3d6a4c'][Math.floor(h * 9) % 3]);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(-2, 2.6, 21, 1.5, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+  }
+
   function drawRivers(pal) {
     for (const q of DF.rivers) {
-      if (q.sea) { drawSea(q, pal); continue; }
+      if (q.sea) { drawSea(q, pal); drawBoats(q); continue; }
       const c = cam.x + dx(cam.x, q.x), D = 760, z = cam.zoom;
       const off = (d) => Math.sin(d / 95 + q.ph) * 34 * Math.min(1, d / 90), wd = (d) => q.w / 2 * (1 + d * 0.0005);
       const L = (d, pad) => (c + off(d) - wd(d) - pad - cam.x) * z * persp(d) + VW / 2, R0 = (d, pad) => (c + off(d) + wd(d) + pad - cam.x) * z * persp(d) + VW / 2;
@@ -1015,6 +1102,61 @@
         ctx.fillStyle = o.s > 0.5 ? '#c43' : '#e6e6e6'; ctx.fillRect(sx(wx) + 28 * z, sy(terrain(wx)) - 34 * z, 11 * z, 7 * z);
         break;
       }
+      case 'palms': for (let i = 0; i < o.n; i++) { const v = hash(wk(x) + i * 2.7), wx = x + i * 40 + v * 18; stamp((v < 0.26 && DF.land === 'desert' ? treeSpr.alt : treeSpr.palm || treeSpr.main)[Math.floor(v * 97) % 3], sx(wx), sy(terrain(wx) + 2), (v < 0.26 && DF.land === 'desert' ? 34 : 66) + v * 34); } break;
+      case 'adobe': { // hliněné domy s plochou střechou, někdy s kupolí a minaretem
+        const cols = theme.night ? ['#6d5a48', '#5d4d3e'] : ['#d8b486', '#c9a070', '#e2c196'];
+        for (let i = 0; i < 4; i++) {
+          const v = hash(wk(x) + i * 3.1), wx = x + i * 44, w = 34 + v * 16, h = 20 + hash(wk(x) + i) * 24, X = sx(wx), Y = sy(terrain(wx + w / 2));
+          ctx.fillStyle = cols[i % cols.length]; ctx.fillRect(X, Y - h * z, w * z, h * z + 2); ctx.fillStyle = 'rgba(70,40,20,0.2)'; ctx.fillRect(X + w * 0.7 * z, Y - h * z, w * 0.3 * z, h * z);
+          ctx.fillStyle = 'rgba(80,50,28,0.8)'; for (let k = 4; k < w - 3; k += 8) ctx.fillRect(X + k * z, Y - (h - 3) * z, 2 * z, 2 * z); // konce trámů
+          ctx.fillStyle = theme.night && v > 0.4 ? '#f2c76a' : '#4a3222'; ctx.fillRect(X + w * 0.2 * z, Y - h * 0.62 * z, 5 * z, 6 * z); ctx.fillRect(X + w * 0.52 * z, Y - 13 * z, 7 * z, 13 * z);
+          if (i === 1 && o.s > 0.45) { ctx.fillStyle = theme.night ? '#7d7468' : '#e9ddc4'; ctx.beginPath(); ctx.arc(X + w * 0.5 * z, Y - h * z, 12 * z, Math.PI, 0); ctx.fill(); const mx = X + (w + 6) * z; ctx.fillRect(mx, Y - 84 * z, 8 * z, 84 * z); ctx.fillRect(mx - 3 * z, Y - 72 * z, 14 * z, 3 * z); ctx.beginPath(); ctx.moveTo(mx - 1 * z, Y - 84 * z); ctx.quadraticCurveTo(mx + 4 * z, Y - 102 * z, mx + 9 * z, Y - 84 * z); ctx.fill(); }
+        }
+        break;
+      }
+      case 'fort': { // pouštní pevnost
+        const X = sx(x), Y = sy(terrain(x + 90)), c = theme.night ? '#5d4d3e' : '#c89e6c';
+        ctx.fillStyle = c; ctx.fillRect(X, Y - 34 * z, 180 * z, 36 * z); for (let i = 0; i < 12; i++) ctx.fillRect(X + (2 + i * 15) * z, Y - 40 * z, 8 * z, 7 * z);
+        for (const tx of [-8, 78, 162]) { ctx.fillStyle = c; ctx.fillRect(X + tx * z, Y - 54 * z, 28 * z, 56 * z); for (let i = 0; i < 3; i++) ctx.fillRect(X + (tx + i * 10.5) * z, Y - 60 * z, 7 * z, 7 * z); ctx.fillStyle = 'rgba(70,40,20,0.22)'; ctx.fillRect(X + (tx + 19) * z, Y - 54 * z, 9 * z, 56 * z); }
+        ctx.fillStyle = '#4a3222'; ctx.beginPath(); ctx.moveTo(X + 84 * z, Y + 2); ctx.lineTo(X + 84 * z, Y - 15 * z); ctx.arc(X + 92 * z, Y - 15 * z, 8 * z, Math.PI, 0); ctx.lineTo(X + 100 * z, Y + 2); ctx.fill(); break;
+      }
+      case 'ruinedArch': { // antické sloupy
+        const X = sx(x), Y = sy(terrain(x + 50)); ctx.fillStyle = theme.night ? '#7a7468' : '#ddd0b4';
+        for (let i = 0; i < 6; i++) { const h = (i === 2 || i === 3 ? 58 : 20 + hash(wk(x) + i) * 40); ctx.fillRect(X + i * 19 * z, Y - h * z, 7 * z, h * z + 2); ctx.fillRect(X + (i * 19 - 2) * z, Y - h * z, 11 * z, 3 * z); }
+        ctx.fillRect(X + 36 * z, Y - 64 * z, 31 * z, 7 * z); break;
+      }
+      case 'camels': for (let i = 0; i < 5; i++) { // karavana jde pomalu tam a zpět
+        const go = Math.sin(time * 0.02 + o.s * 6), dir = Math.cos(time * 0.02 + o.s * 6) > 0 ? 1 : -1, wx = x + 90 + go * 60 - dir * i * 26, st = Math.sin(time * 3 + i * 1.4) * 2.4;
+        ctx.save(); ctx.translate(sx(wx), sy(terrain(wx)) + 1); ctx.scale(z * dir, z); ctx.strokeStyle = ctx.fillStyle = theme.night ? '#5d4a38' : '#a87a48'; ctx.lineWidth = 1.7;
+        ctx.beginPath(); ctx.moveTo(-5, -9); ctx.lineTo(-5 - st, 0); ctx.moveTo(-3.6, -9); ctx.lineTo(-3.6 + st, 0); ctx.moveTo(4, -9); ctx.lineTo(4 + st, 0); ctx.moveTo(5.4, -9); ctx.lineTo(5.4 - st, 0); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, -10.5, 7.6, 3.6, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(-0.5, -13.4, 3.1, Math.PI, 0); ctx.fill(); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(7, -11); ctx.quadraticCurveTo(10.5, -11, 10.5, -17); ctx.lineTo(13.6, -17.4); ctx.stroke();
+        if (i % 2 === 0) { ctx.fillStyle = ['#8a3a2c', '#3d5570', '#c9b27a'][i % 3]; ctx.fillRect(-3, -15.6, 6, 4.4); } ctx.restore();
+      } break;
+      case 'pump': { // kývací čerpadlo na ropu
+        const X = sx(x + 40), Y = sy(terrain(x + 40)), a = Math.sin(time * 1.2 + o.s * 6) * 0.24;
+        ctx.save(); ctx.translate(X, Y); ctx.scale(z, z); ctx.strokeStyle = '#4a4c4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(0, -32); ctx.lineTo(9, 0); ctx.stroke();
+        ctx.fillStyle = '#6a6c66'; ctx.fillRect(-38, -8, 22, 9); ctx.save(); ctx.translate(0, -33); ctx.rotate(a); ctx.fillStyle = '#b5532e'; ctx.fillRect(-28, -3, 54, 5); ctx.beginPath(); ctx.arc(25, 1, 9, -1.3, 1.3); ctx.fill(); ctx.fillStyle = '#4a4c4a'; ctx.fillRect(-34, -6, 9, 12); ctx.restore();
+        ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(32, -30 + Math.sin(a) * 28); ctx.lineTo(32, 0); ctx.moveTo(-28, -32 - Math.sin(a) * 28); ctx.lineTo(-27, -8); ctx.stroke(); ctx.restore(); break;
+      }
+      case 'huts': for (let i = 0; i < o.n; i++) { // pestré domky na kůlech
+        const wx = x + i * 52, v = hash(wk(x) + i * 1.9), X = sx(wx), Y = sy(terrain(wx + 16)); ctx.save(); ctx.translate(X, Y); ctx.scale(z, z);
+        ctx.fillStyle = '#5a4632'; for (const k of [1, 15, 29]) ctx.fillRect(k, -7, 2.4, 8); ctx.fillStyle = era === 1 ? '#c9b38a' : ['#d8c9a0', '#8fb0b8', '#d6a08a', '#e4dcc4'][Math.floor(v * 4)]; ctx.fillRect(0, -26, 33, 19);
+        ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(24, -26, 9, 19); ctx.fillStyle = theme.night && v > 0.4 ? '#f2c76a' : '#4a5a62'; ctx.fillRect(6, -21, 6, 6); ctx.fillStyle = '#5a4030'; ctx.fillRect(17, -19, 6, 12);
+        ctx.fillStyle = era === 1 ? '#a08a52' : ['#8a4a36', '#5a6a5c', '#a08a52'][i % 3]; ctx.beginPath(); ctx.moveTo(-5, -25); ctx.lineTo(7, -38); ctx.lineTo(27, -38); ctx.lineTo(38, -25); ctx.fill(); ctx.restore();
+      } break;
+      case 'lighthouse': { // maják s otáčivým světlem
+        const X = sx(x + 20), Y = sy(terrain(x + 20)); ctx.save(); ctx.translate(X, Y); ctx.scale(z, z);
+        const shape = (y0, y1, c) => { const w = (y) => 11 - y * 0.055; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-w(y0), -y0); ctx.lineTo(-w(y1), -y1); ctx.lineTo(w(y1), -y1); ctx.lineTo(w(y0), -y0); ctx.fill(); };
+        for (let i = 0; i < 5; i++) shape(i * 19 - (i ? 0 : 2), (i + 1) * 19, i % 2 ? '#b8392c' : '#efeadc'); ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(2.5, -95, 4, 95);
+        ctx.fillStyle = '#3a3d40'; ctx.fillRect(-8, -98, 16, 3); ctx.fillRect(-5.5, -112, 11, 2); ctx.beginPath(); ctx.moveTo(-7, -111); ctx.lineTo(0, -119); ctx.lineTo(7, -111); ctx.fill();
+        ctx.fillStyle = theme.light < 0.9 ? '#ffe9a0' : '#cfe0e6'; ctx.fillRect(-4.5, -110, 9, 12); ctx.restore(); break;
+      }
+      case 'herd': for (let i = 0; i < 8; i++) { // stádo; před nízko letícím strojem uteče
+        const v = hash(wk(x) + i * 2.3), run = herdRun(x), wx = x + 20 + v * 130 + Math.sin(time * 0.07 + i * 2) * 6 + run * (v < 0.5 ? -1 : 1) * (26 + v * 30), sheep = o.s > 0.4, bob = run > 0.05 ? Math.abs(Math.sin(time * 12 + i)) * 2 : 0, dir = run > 0.05 ? (v < 0.5 ? -1 : 1) : hash(i + wk(x)) < 0.5 ? -1 : 1;
+        ctx.save(); ctx.translate(sx(wx), sy(terrain(wx) + 3 + v * 9) - bob * z); ctx.scale(z * dir, z); ctx.fillStyle = '#2c2620'; for (const k of [-3.4, -1.6, 2, 3.6]) ctx.fillRect(k, -3, 1.1, 3.4);
+        ctx.fillStyle = sheep ? '#e9e4d6' : v < 0.5 ? '#6a4630' : '#efeae0'; ctx.beginPath(); ctx.ellipse(0, -5.4, sheep ? 4.6 : 5.6, sheep ? 3.2 : 3, 0, 0, TAU); ctx.fill(); if (!sheep && v > 0.5) { ctx.fillStyle = '#2b2624'; ctx.beginPath(); ctx.ellipse(-1.4, -5.8, 2, 1.7, 0, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = sheep ? '#2f2a26' : '#4a3426'; const low = run > 0.05 ? -6.6 : -4 + Math.sin(time * 0.5 + i) * 1.4; ctx.beginPath(); ctx.ellipse(5.6, low, 1.9, 1.4, 0.4, 0, TAU); ctx.fill(); ctx.restore();
+      } break;
       case 'bunker': { const X = sx(x), Y = sy(terrain(x + 30)); ctx.fillStyle = '#7d8077'; ctx.beginPath(); ctx.moveTo(X, Y + 2); ctx.lineTo(X + 8 * z, Y - 22 * z); ctx.lineTo(X + 62 * z, Y - 22 * z); ctx.lineTo(X + 72 * z, Y + 2); ctx.fill(); ctx.fillStyle = '#25262a'; ctx.fillRect(X + 22 * z, Y - 17 * z, 28 * z, 5 * z); break; }
       case 'tanks': for (let i = 0; i < o.n; i++) { const wx = x + i * 56; const X = sx(wx), Y = sy(terrain(wx)); ctx.fillStyle = '#5c6048'; ctx.fillRect(X, Y - 9 * z, 40 * z, 9 * z); ctx.fillRect(X + 9 * z, Y - 16 * z, 20 * z, 8 * z); ctx.fillRect(X + 28 * z, Y - 14 * z, 22 * z, 2.5 * z); ctx.fillStyle = '#2a2a2a'; ctx.fillRect(X - 2 * z, Y - 6 * z, 44 * z, 6 * z); ctx.fillStyle = '#444'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(X + (4 + k * 8) * z, Y - 3 * z, 2.6 * z, 0, TAU); ctx.fill(); } } break;
       case 'radar': { const X = sx(x), Y = sy(terrain(x)); ctx.strokeStyle = '#444'; ctx.lineWidth = 2.5 * z; ctx.beginPath(); ctx.moveTo(X - 10 * z, Y); ctx.lineTo(X, Y - 70 * z); ctx.lineTo(X + 10 * z, Y); ctx.moveTo(X - 6 * z, Y - 30 * z); ctx.lineTo(X + 6 * z, Y - 30 * z); ctx.stroke(); ctx.save(); ctx.translate(X, Y - 74 * z); ctx.rotate(Math.sin(time) * 0.4); ctx.strokeStyle = '#666'; ctx.strokeRect(-14 * z, -6 * z, 28 * z, 12 * z); ctx.restore(); break; }
@@ -1151,7 +1293,8 @@
         continue;
       }
       const hit = b.hitT > 0;
-      if (b.kind === 'hangar') {
+      if (b.kind === 'block') { ctx.save(); ctx.translate(X, Y); ctx.scale(z, z); DF.drawBlock(ctx, { era, seed: b.id, hp: b.hp / b.maxhp, night: !!theme.night, time }); ctx.restore(); if (b.hp >= b.maxhp) continue; }
+      else if (b.kind === 'hangar') {
         const col = era === 1 ? '#a99b72' : era === 2 ? '#6f7a5e' : '#8d8f88';
         ctx.fillStyle = col;
         ctx.beginPath(); ctx.moveTo(L, Y + 2); ctx.lineTo(L, Y - h * 0.5); ctx.quadraticCurveTo(X, Y - h * 1.5, L + w, Y - h * 0.5); ctx.lineTo(L + w, Y + 2); ctx.fill();
@@ -1180,7 +1323,7 @@
         if (era === 1) { ctx.fillStyle = '#6a5442'; ctx.fillRect(L + 6 * z, Y - h - 4 * z, w - 12 * z, 5 * z); }
       }
       if (hit) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(L, Y - h * 1.1, w, h * 1.1); }
-      flag(L + w + 6 * z, Y, z, b.side);
+      if (b.kind !== 'block') flag(L + w + 6 * z, Y, z, b.side);
       // ukazatel poškození
       ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(X - 30 * z, Y - h - 30 * z, 60 * z, 4 * z);
       ctx.fillStyle = b.hp / b.maxhp > 0.5 ? '#d9a63a' : '#c9422f'; ctx.fillRect(X - 30 * z, Y - h - 30 * z, 60 * z * (b.hp / b.maxhp), 4 * z);
@@ -1272,6 +1415,14 @@
     for (let i = 0; i < 9 * s; i++) { const a = Math.random() * TAU, v = 160 + Math.random() * 320; fx.spark(x, y, Math.cos(a) * v, Math.sin(a) * v - 60, 0.3 + Math.random() * 0.45); }
     for (let i = 0; i < 12 * s; i++) { const a = Math.random() * TAU, v = 20 + Math.random() * 70; fx.smoke(x, y, Math.cos(a) * v, Math.sin(a) * v - 30, (14 + Math.random() * 16) * s, 1.6 + Math.random() * 1.6, 1); }
     for (let i = 0; i < 10 * s; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 220; fx.debris(x, y, Math.cos(a) * v, Math.sin(a) * v - 90, 0.9 + Math.random() * 0.9); }
+    if (s >= 1.1 && terrain(x) - y < 60 && !DF.riverAt(x)) { // u země se rozběhne prachová vlna na obě strany a vyletí hlína
+      const gy = terrain(x), sand = DF.land === 'desert' && !theme.snow ? '206,170,118' : theme.snow ? '226,232,238' : '122,104,78';
+      for (let i = 0; i < 12 * s; i++) { const side = i % 2 ? 1 : -1, v = (90 + Math.random() * 190) * s; addPart({ k: 'smoke', x: x + side * 8, y: gy - 4 - Math.random() * 8, vx: side * v, vy: -8 - Math.random() * 26, life: 0.9 + Math.random() * 0.7, max: 1.6, size: (7 + Math.random() * 8) * s, dark: 0, col: sand }); }
+      for (let i = 0; i < 9 * s; i++) addPart({ k: 'debris', x, y: gy - 6, vx: (Math.random() - 0.5) * 190, vy: -170 - Math.random() * 230 * s, life: 1 + Math.random() * 0.7, max: 1.7, size: 1.6 + Math.random() * 2.6, rot: Math.random() * 6, col: theme.snow ? '#6b625a' : '#4a3a28' });
+    }
+    if (s >= 1.4) for (let i = 0; i < 3 + 2 * s; i++) { // hořící kusy táhnou za sebou kouř
+      const a = -Math.PI * (0.12 + Math.random() * 0.76), v = 190 + Math.random() * 210; addPart({ k: 'debris', x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.3 + Math.random() * 0.8, max: 2.1, size: 2.4 + Math.random() * 2, rot: 0, col: '#ff9a3c', smoke: true, burn: true });
+    }
     let near = 0; eachCam((c) => { near = Math.max(near, 1 - Math.hypot(dx(c.x, x), y - c.y) / 2600); });
     shake = Math.max(shake, Math.min(14, 5 * s) * near); // vzdálený výbuch otřese obrazem méně
     addLight(x, y, 170 + 130 * s, 0.35 + 0.15 * s);
@@ -1348,7 +1499,12 @@
         case 'wingDown': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingDown'), '#f0a08a'); break;
         case 'wingIn': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingIn'), '#9fd6a4'); break;
         case 'photo': fx.flash(e.x, e.y - 30, calm ? 60 : 150); addLight(e.x, e.y - 40, 260, 0.25); A.shutter(Math.max(0.3, v)); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.photo', { n: e.left }) : DF.t('msg.photoLast'), '#f5e6a8', 'photo'); break;
+        case 'rescue': fx.ring(e.x, e.y - 60, 90); A.pickup(); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.rescue', { n: e.left }) : DF.t('msg.rescueLast'), '#b8e08a', 'photo'); break;
+        case 'captured': if (!e.ok && DF.Hud) DF.Hud.banner(DF.t(e.left ? 'msg.captured' : 'msg.capturedLast', { n: e.left }), '#ff8a6a', 'photo'); break;
         case 'engine': if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.engine', { n: e.left }) : DF.t('msg.engineLast'), e.left ? '#ffc65a' : '#b8e08a', 'engine'); if (!e.left) A.goal(true); break;
+        case 'raid': if (DF.Hud) DF.Hud.banner(DF.t(e.ok ? 'fr.raidUs' : 'fr.raidFoe'), e.ok ? '#9fd6a4' : '#ffb27a', 'raid'); if (!e.ok) A.wave(); break;
+        case 'depot': if (DF.Hud) DF.Hud.banner(DF.t((e.up ? !e.ok : e.ok) ? 'fr.depotFoe' + (e.up ? 'Up' : '') : 'fr.depotUs' + (e.up ? 'Up' : '')), e.ok ? '#b8e08a' : '#ff8a6a', 'depot'); if (!e.up) A.goal(!!e.ok); break;
+        case 'line': if (DF.Hud) DF.Hud.banner(DF.t(e.ok ? 'fr.push' : 'fr.back', { p: e.p }), e.ok ? '#b8e08a' : '#ff8a6a', 'line'); break;
         case 'goal': if (DF.Hud) DF.Hud.banner(DF.t(`goal.${e.ok ? 'won' : 'lost'}.${e.goal}`, { target: DF.targetName('airship', era), era }), e.ok ? '#b8e08a' : '#ff8a6a'); A.goal(!!e.ok); break;
         case 'down': {
           A.down(v);
@@ -1415,6 +1571,17 @@
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+  }
+
+  // jak moc je stádo na místě x vyplašené nízko letícím strojem (0–1)
+  const herds = new Map();
+  const herdRun = (x) => herds.get(wk(x)) || 0;
+  function updateHerds(g, dt) {
+    for (const o of objects) {
+      if (o.t !== 'herd') continue;
+      const k = wk(o.x), cx = o.x + 85, near = g.planes.some((p) => p.st === 'fly' && Math.abs(dx(p.x, cx)) < 230 && terrain(cx) - p.y < 260), v = clamp((herds.get(k) || 0) + dt * (near ? 2 : -0.22), 0, 1);
+      if (v || herds.has(k)) herds.set(k, v);
+    }
   }
 
   // hejna ptáků nízko nad krajinou; před letounem se rozletí vzhůru
@@ -1597,7 +1764,7 @@
   R.updateFx = function (g, dt) {
     time += dt; fxDt = dt;
     updateTrails(g, dt);
-    updateChutes(dt); updateBirds(g, dt);
+    updateChutes(dt); updateBirds(g, dt); updateHerds(g, dt);
     updateBeams(g, dt);
     for (const l of lights) l.life -= dt;
     if (lights.length) lights = lights.filter((l) => l.life > 0);
@@ -1622,6 +1789,11 @@
     for (const t of g.turrets) { if (t.hp < 3 && Math.random() < dt * 10) fx.smoke(t.x, t.y - 10, 0, -30, 6, 1.2, 1); }
     for (const t of g.targets || []) {
       if (t.kind === 'photo' || t.gone || !inSight(t.x, 200)) continue;
+      if (t.kind === 'airman') { // dýmovnice, podle které ho je zdálky vidět
+        if (!t.dead && Math.random() < dt * 16) addPart({ k: 'smoke', x: t.x + 14, y: t.y - 4, vx: 10, vy: -46 - Math.random() * 20, life: 3.4, max: 3.4, size: 4, dark: 0, col: '92,190,96' });
+        continue;
+      }
+      if (g.isVehicle(t) && !t.dead && t.speed && Math.random() < dt * 12) addPart({ k: 'dust', x: t.x - t.dir * 20, y: t.y - 2, vx: -t.dir * 14, vy: -12 - Math.random() * 16, life: 0.9, max: 0.9, size: 5 + Math.random() * 4 }); // prach za koly
       if (t.kind === 'giant') for (const [x, y] of deadEngines(g, t)) { // hořící motory táhnou kouř za sebou
         if (Math.random() < dt * 34) fx.fire(x, y, -t.vx * 0.4, -14, 8 + Math.random() * 6, 0.4);
         if (Math.random() < dt * 26) fx.smoke(x, y - 4, -t.vx * 0.5, -22, 8 + Math.random() * 6, 1.8, 1);
@@ -1632,9 +1804,9 @@
         if (Math.random() < dt * 50) fx.fire(t.x + (Math.random() - 0.5) * spread, t.y + (Math.random() - 0.5) * 20, 0, -40, 12 + Math.random() * 14, 0.6);
         if (Math.random() < dt * 40) fx.smoke(t.x + (Math.random() - 0.5) * spread, t.y, 0, -40, 14 + Math.random() * 10, 2.2, 1);
       } else if (t.dead) {
-        const fy = Math.min(t.y, terrain(t.x)); // loď se potápí, oheň zůstává nad hladinou
-        if (Math.random() < dt * 12) fx.smoke(t.x + (Math.random() - 0.5) * spread * 2, fy - 20, 6, -30, 12, 2.6, 1);
-        if (Math.random() < dt * 6) fx.fire(t.x + (Math.random() - 0.5) * spread * 2, fy - 12, 0, -25, 9, 0.5);
+        const fy = Math.min(t.y, terrain(t.x)), few = g.isVehicle(t) ? 0.4 : 1; // loď se potápí, oheň zůstává nad hladinou
+        if (Math.random() < dt * 12 * few) fx.smoke(t.x + (Math.random() - 0.5) * spread * 2, fy - 20, 6, -30, 12, 2.6, 1);
+        if (Math.random() < dt * 6 * few) fx.fire(t.x + (Math.random() - 0.5) * spread * 2, fy - 12, 0, -25, 9, 0.5);
       } else if (frac < 0.6 && Math.random() < dt * (frac < 0.3 ? 16 : 6)) fx.smoke(t.x + (Math.random() - 0.5) * spread, t.y - (t.dir ? 25 : 0), 4, -26, 9, 2, 0.8);
       if (t.kind === 'ship' && !t.dead && era !== 3 && Math.random() < dt * 12) fx.smoke(t.x + t.dir * (era === 1 ? -8 : 2), t.y - t.h, -t.dir * 26, -22, 6, 2.2, 0.55); // kouř z komínů
       if (t.kind === 'train' && !t.dead && era !== 3 && Math.random() < dt * 9) { // pára z lokomotivy
@@ -1646,6 +1818,9 @@
     // stopa: vlákno světlého kouře za raketou, stejně husté při každé obnovovací frekvenci
     trailAcc += dt * 70;
     const n = Math.floor(trailAcc); trailAcc -= n;
+    if (g.cfg && g.cfg.front && g.line && !g.over && inSight(g.line.x, 300) && Math.random() < dt * 0.9) { // dopady granátů v zemi nikoho
+      const x = wrapX(g.line.x + (Math.random() - 0.5) * 230), y = terrain(x); explosion(x, y, 0.5); groundScar(x, y, 0.4); DF.Audio.setPan(nearCam(x) / 900); DF.Audio.flak(0.5 * vol(x, y)); DF.Audio.setPan(0);
+    }
     for (const m of g.missiles || []) {
       if (!inSight(m.x, 200)) continue;
       for (let i = 0; i < n; i++) {
@@ -1666,7 +1841,7 @@
     for (const p of parts) {
       p.life -= sub;
       p.x = wrapX(p.x + p.vx * sub); p.y += p.vy * sub;
-      if (p.k === 'debris') { p.vy += 380 * sub; p.rot += sub * 8; if (p.smoke && Math.random() < sub * 75) fx.smoke(p.x - p.vx * sub * Math.random(), p.y - p.vy * sub * Math.random(), p.vx * 0.12, p.vy * 0.12, 4 + Math.random() * 3, 0.8, 0.9); }
+      if (p.k === 'debris') { p.vy += 380 * sub; p.rot += sub * 8; if (p.burn && Math.random() < sub * 30) fx.fire(p.x, p.y, p.vx * 0.2, p.vy * 0.2, 5, 0.28); if (p.smoke && Math.random() < sub * 75) fx.smoke(p.x - p.vx * sub * Math.random(), p.y - p.vy * sub * Math.random(), p.vx * 0.12, p.vy * 0.12, 4 + Math.random() * 3, 0.8, 0.9); }
       else if (p.k === 'smoke') { p.vx *= 1 - 0.7 * sub; p.vy -= 18 * sub; p.size += 11 * sub; }
       else if (p.k === 'fire') { p.vx *= 1 - 1.5 * sub; p.vy *= 1 - 1.5 * sub; p.size *= 1 - 0.7 * sub; }
       else if (p.k === 'dust') { p.vy += 60 * sub; }
@@ -1719,7 +1894,7 @@
       if (X < -r || X > VW + r || Y < -r || Y > VH + r) continue;
       const c = p.k === 'dust' ? 130 : Math.round(120 - p.dark * 95);
       ctx.globalAlpha = t * (p.k === 'dust' ? 0.55 : 0.5 + p.dark * 0.15);
-      ctx.drawImage(tintedPuff(c), X - r, Y - r, r * 2, r * 2);
+      ctx.drawImage(p.col ? tintedPuff(0, p.col) : tintedPuff(c), X - r, Y - r, r * 2, r * 2);
       continue;
     }
     ctx.globalAlpha = 1;
@@ -1729,6 +1904,17 @@
     // v místním souboji mají barvy hráčů stejný význam v obou polovinách obrazu, jako značky v HUD
     const own = (viewPlanes && g.slots[g.mode === 'versus' && !g.cfg.online ? 0 : viewPlanes[0]] || {}).side;
     if (lights.length || beams.length) { ctx.globalCompositeOperation = 'lighter'; drawBeams(); drawLights(); ctx.globalCompositeOperation = 'source-over'; }
+    if (theme.light < 0.75) for (const o of objects) { // otáčivé světlo majáku
+      if (o.t !== 'lighthouse' || !inSight(o.x, 560)) continue;
+      const c = Math.cos(time * 0.9 + o.s * 6), X = wsx(o.x + 20), Y = sy(terrain(o.x + 20) - 104), L = 520 * c * cam.zoom, w = (10 + 34 * Math.abs(c)) * cam.zoom, gr = ctx.createLinearGradient(X, 0, X + L, 0);
+      gr.addColorStop(0, 'rgba(255,238,180,0.5)'); gr.addColorStop(1, 'rgba(255,238,180,0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(X, Y - 2); ctx.lineTo(X + L, Y - w); ctx.lineTo(X + L, Y + w * 0.7); ctx.lineTo(X, Y + 2); ctx.fill();
+      const r = (20 + 26 * Math.max(0, 1 - Math.abs(c) * 3)) * cam.zoom; ctx.drawImage(glowWarm, X - r, Y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
+    }
+    if (theme.night) for (const b of g.bases || []) { // rozsvícená okna města
+      if (b.kind !== 'block' || b.dead || !inSight(b.x, 120)) continue;
+      ctx.save(); ctx.translate(wsx(b.x), sy(b.y)); ctx.scale(cam.zoom, cam.zoom); ctx.globalAlpha = 0.6; DF.drawBlock(ctx, { era, seed: b.id, hp: b.hp / b.maxhp, night: true, time, glow: true }); ctx.restore();
+    }
     // střely (stopovky)
     ctx.lineCap = 'round';
     for (const b of g.bullets) {
@@ -2020,16 +2206,53 @@
     const set = { 1: [tent('#b9a878', '#5a4a30'), tent('#a89868', '#4d4028'), crates('#8a6f48'), truck('#6d6a4a'), tent('#b3a273', '#54452c')], 2: [hut('#6f7a5e'), hut('#66715a'), truck('#59624a'), crates('#7a6a48'), mast], 3: [rocket, truck('#59624a'), mast, hut('#7d827a'), rocket] }[era];
     set.forEach((fn, i) => at(-112 + i * 56, fn));
     at(140, () => flag(0, 0, 0.9, t.side));
-    // hledáček: rohy rámečku kolem místa, plní se během expozice
-    const w = t.w * z, y0 = sy(t.y - DF.PHOTO_ALT), y1 = sy(t.y) - 6 * z, L = X - w / 2, k = 1 - t.hp / t.maxhp, s = 26 * z;
+    drawFrame(t, X, z, DF.PHOTO_ALT);
+  }
+  // sestřelený letec se zelenou světlicí
+  function drawAirmanSite(g, t, X, z) {
+    if (!t.dead) {
+      const near = g.planes.some((p) => p.slot >= 0 && p.st === 'fly' && Math.abs(dx(p.x, t.x)) < 900);
+      ctx.save(); ctx.translate(X, sy(terrain(t.x)) + 1); ctx.scale(z, z); DF.drawAirman(ctx, { time, side: 1 - t.side, wave: near ? 1 : 0.25, id: t.id }); ctx.restore();
+    }
+    if (!t.gone) drawFrame(t, X, z, DF.AIRMAN.alt);
+  }
+  // rohy rámečku kolem místa, do kterého se má nízko vletět; plní se, dokud je letoun uvnitř
+  function drawFrame(t, X, z, alt) {
+    const w = t.w * z, y0 = sy(t.y - alt), y1 = sy(t.y) - 6 * z, L = X - w / 2, k = 1 - t.hp / t.maxhp, s = 26 * z;
     if (t.dead) { ctx.fillStyle = 'rgba(184,224,138,0.95)'; ctx.font = `${Math.max(14, 26 * z)}px Georgia,serif`; ctx.textAlign = 'center'; ctx.fillText('✔', X, sy(t.y - 96)); return; }
     ctx.strokeStyle = k > 0 ? 'rgba(255,255,255,0.95)' : `rgba(245,210,90,${0.6 + 0.3 * Math.sin(time * 4)})`; ctx.lineWidth = Math.max(1.6, 2.6 * z);
     ctx.beginPath();
     for (const [x, y, sx1, sy1] of [[L, y0, 1, 1], [L + w, y0, -1, 1], [L, y1, 1, -1], [L + w, y1, -1, -1]]) { ctx.moveTo(x + sx1 * s, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy1 * s); }
     ctx.stroke();
-    ctx.save(); ctx.translate(X, y0); ctx.scale(z, z); ctx.fillStyle = ctx.strokeStyle; // fotoaparát
-    ctx.fillRect(-13, -8, 26, 17); ctx.fillRect(-6, -12, 12, 5); ctx.fillStyle = '#1c1a16'; ctx.beginPath(); ctx.arc(0, 1, 6, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(X, y0); ctx.scale(z, z); ctx.fillStyle = ctx.strokeStyle;
+    if (t.kind === 'photo') { ctx.fillRect(-13, -8, 26, 17); ctx.fillRect(-6, -12, 12, 5); ctx.fillStyle = '#1c1a16'; ctx.beginPath(); ctx.arc(0, 1, 6, 0, TAU); ctx.fill(); } // fotoaparát
+    else { ctx.lineWidth = 2.4; ctx.beginPath(); for (const x of [-5, 5]) { ctx.moveTo(x, -9); ctx.lineTo(x, 26); } for (let y = -4; y < 26; y += 7) { ctx.moveTo(-5, y); ctx.lineTo(5, y); } ctx.stroke(); } // provazový žebřík
+    ctx.restore();
     if (k > 0) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(X - 50 * z, y0 + 18 * z, 100 * z, 6 * z); ctx.fillStyle = '#fff'; ctx.fillRect(X - 50 * z, y0 + 18 * z, 100 * z * k, 6 * z); }
+  }
+
+  // Frontová linie: rozrytá země nikoho, drátěné zátarasy, pěchota obou stran a vlajky
+  function drawFront(g) {
+    const z = cam.zoom, x0 = cam.x + dx(cam.x, g.line.x);
+    if (Math.abs(x0 - cam.x) > VW / 2 / z + 420) return;
+    const ours = (g.slots[0] || {}).side || 0, Y = (x) => sy(terrain(x)), pal = theme.snow ? 'rgba(92,84,76,' : theme.night ? 'rgba(20,18,16,' : 'rgba(70,52,34,';
+    for (let k = Math.ceil((x0 - 210) / 22); k <= (x0 + 210) / 22; k++) { // místa jsou pevná ve světě, fronta je jen odkrývá
+      const h = hash(mod(k, Math.round(W / 22)) * 1.9), x = k * 22 + h * 14, a = 1 - Math.abs(x - x0) / 215;
+      if (a <= 0) continue;
+      ctx.fillStyle = `${pal}${(0.65 * Math.min(1, a * 1.6)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(sx(x), Y(x) + (3 + h * 12) * z, (13 + h * 15) * z, (3 + h * 4) * z, 0, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(38,34,30,0.9)'; ctx.lineWidth = Math.max(0.8, 1.1 * z); ctx.beginPath();
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { // kříže s ostnatým drátem
+      const x = x0 + s * (13 + i * 9), X = sx(x), y = Y(x); ctx.moveTo(X - 4 * z, y); ctx.lineTo(X + 4 * z, y - 12 * z); ctx.moveTo(X + 4 * z, y); ctx.lineTo(X - 4 * z, y - 12 * z);
+      if (i < 3) { ctx.moveTo(X, y - 7 * z); ctx.quadraticCurveTo(X + s * 4.5 * z, y - 2 * z, sx(x + s * 9), Y(x + s * 9) - 7 * z); }
+    }
+    ctx.stroke();
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { // pěšáci: klečí, střílejí a přebíhají
+      const h = hash(i * 5.3 + s * 11 + 40), t = time * (0.16 + h * 0.08) + h * 9, run = (t % 1) < 0.35, x = x0 + s * (46 + i * 8 + h * 9 + Math.sin(Math.floor(t) * 2.4 + i) * 6 + (run ? Math.sin((t % 1) / 0.35 * Math.PI) * -7 : 0));
+      const side = s < 0 ? ours : 1 - ours;
+      ctx.save(); ctx.translate(sx(x), Y(x) + 1); ctx.scale(z * -s, z); DF.drawSoldier(ctx, { era, side, run, time: time + h * 7, fire: !run && Math.sin(time * 5 + h * 40) > 0.93 }); ctx.restore();
+    }
+    for (const s of [-1, 1]) flag(sx(x0 + s * 66), Y(x0 + s * 66), z * 1.15, s < 0 ? ours : 1 - ours);
   }
 
   function drawTargets(g) {
@@ -2041,6 +2264,12 @@
       if (t.kind === 'giant') { drawGiant(g, t, X, Y, z); continue; }
       ctx.save();
       if (t.kind === 'photo') drawPhotoSite(t, X, z);
+      else if (t.kind === 'airman') drawAirmanSite(g, t, X, z);
+      else if (g.isVehicle(t)) {
+        const gun = g.turrets.find((u) => u.follow === t.id && u.hp > 0), slope = Math.atan2(terrain(t.x + 14) - terrain(t.x - 14), 28);
+        ctx.translate(X, sy(terrain(t.x))); ctx.rotate(slope); ctx.scale(z * t.dir, z);
+        DF.drawVehicle(ctx, { era, kind: t.kind, side: t.side, id: t.id, time, moving: !t.dead && t.speed > 0, dead: t.dead, snow: !!theme.snow, gun: gun ? Math.atan2(Math.sin(gun.ang), Math.cos(gun.ang) * t.dir) : null });
+      }
       else if (t.kind === 'balloon') {
         const gy = sy(terrain(t.x));
         if (!t.dead) { ctx.strokeStyle = 'rgba(30,30,30,0.45)'; ctx.lineWidth = Math.max(1, z); ctx.beginPath(); ctx.moveTo(X, Y + 46 * z); ctx.quadraticCurveTo(X + 30 * z, (Y + gy) / 2, X + 70 * z, gy - 10 * z); ctx.stroke(); }
@@ -2161,7 +2390,7 @@
         for (const u of g.turrets) if (u.follow === t.id && u.hp > 0) drawMount(u, X + dx(t.x, u.x) * z, Y + (u.y - (era === 3 ? 8 : 0) - t.y) * z, z);
       }
       // ukazatel poškození
-      if (!t.dead && t.hp < t.maxhp && t.kind !== 'photo') {
+      if (!t.dead && t.hp < t.maxhp && t.kind !== 'photo' && t.kind !== 'airman') {
         const top = t.dir ? Y - ((t.h || 36) + 24) * z : Y - ((t.h || 90) * 0.5 + 26) * z;
         ctx.restore(); ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(X - 30 * z, top, 60 * z, 4 * z);
@@ -2193,6 +2422,18 @@
       const r = d * (theme.snowfall ? 1.8 : 1.4);
       ctx.fillRect(x, y, r, r);
     }
+  }
+
+  // písečná bouře: šmouhy písku ve větru a hustší závoj u země
+  function drawSand() {
+    const top = sy(-620), base = sy(20);
+    if (top < VH) { const g = ctx.createLinearGradient(0, top, 0, Math.max(top + 1, base)); g.addColorStop(0, 'rgba(206,164,108,0)'); g.addColorStop(1, 'rgba(206,164,108,0.36)'); ctx.fillStyle = g; ctx.fillRect(0, Math.max(0, top), VW, VH); }
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 150; i++) {
+      const d = 0.4 + hash(i) * 1.1, v = 620 * d, x = ((hash(i + 40) * 2000 - time * v - cam.sx * d * 0.6) % (VW + 200) + (VW + 200)) % (VW + 200) - 100, y = ((hash(i + 91) * 1400 + Math.sin(time * 0.9 + i) * 22 - cam.sy * d * 0.5) % (VH + 40) + VH + 40) % (VH + 40) - 20;
+      ctx.strokeStyle = `rgba(238,205,152,${(0.1 + 0.16 * hash(i + 7)).toFixed(3)})`; ctx.lineWidth = 0.8 + d; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 24 + 46 * d, y - 2 - hash(i + 3) * 4); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
   }
 
   // ------------------------------------------------------------ kamera a hlavní kreslení
@@ -2272,6 +2513,7 @@
     drawGround();
     drawObjects();
     drawColumns();
+    if (g.cfg && g.cfg.front && g.line) drawFront(g);
     drawTurrets(g);
     drawBases(g);
     drawTargets(g);
@@ -2333,6 +2575,7 @@
     drawPopups(viewPlanes);
     if (theme.rain) drawRain();
     if (theme.snow) drawSnow();
+    if (theme.sand) drawSand();
     if (flash > 0) { ctx.fillStyle = `rgba(220,230,255,${flash * (calm ? 0.1 : 0.42)})`; ctx.fillRect(0, 0, VW, VH); }
 
     ctx.restore();

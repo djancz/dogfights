@@ -39,12 +39,13 @@ Lokálně: 1. gamepad = hráč 1, 2. gamepad = hráč 2. Gamepad, který to umí
 stisk kolečka (nebo R) raketa; světlice, přídavné spalování a esa zůstávají na klávesnici. U jedné klávesnice má myš hráč 1 a hráč 2 létá šipkami.
 
 **Dotyk** (telefon, tablet): levý palec položte kamkoli vlevo a ukažte, kam má letoun letět; čím dál od středu, tím víc plynu.
-Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
+Zbraně jsou vpravo i s počtem zbývajících kusů, esa dole uprostřed. Kulomety pálí samy, jakmile máte nepřítele v zaměřovači; vypnout to jde v nabídce *Ovládání* a v pauze.
+Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat na plochu* v nabídce prohlížeče spustí hru na celou obrazovku.
 
 **Menu** se dá ovládat i bez myši: šipky / d-pad / levá páčka přesouvají výběr, Enter, mezerník nebo A potvrdí, B vrací zpět, Start zvolí zvýrazněnou hlavní volbu.
 
 ## Herní prvky
-- **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise, zvláštní rozkazy a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
+- **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise, zvláštní rozkazy, Bitva o frontu a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
   U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
 - **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5 nebo 10 sestřelů. Každý může mít jednoho nebo dva wingmany,
   jejich sestřely se počítají jejich hráči. Při odvetách výsledek ukazuje i počet vyhraných soubojů.
@@ -52,14 +53,17 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
   Kdo se dlouho netrefuje, tomu kroužek ukáže, kam mířit. Nováček má výcvik jako první tlačítko hlavní nabídky, později je ve výběru mise.
 - **Pokračovat:** první tlačítko hlavní nabídky vás vezme rovnou do další mise s letounem, se kterým jste letěli naposledy.
 - **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru mise, ukládá se nejlepší vlna i skóre.
+- **Bitva o frontu:** dvě letky a dvě armády se přetahují o frontovou linii, sólo i ve dvou. Z obou stran k ní jezdí vozidla a kdo je na místě silnější, ten ji posouvá (tank platí za dva náklaďáky). Bez vaší pomoci naši pomalu prohrávají.
+  Bombardujte a ostřelujte nepřátelská, zastavte bombardéry mířící na frontu a zničte nepřátelský sklad, tím na 45 sekund přerušíte posily.
+  Vyhrajete u nepřátelského velitelství, nebo když po pěti minutách držíte víc než polovinu území. Za první vítězství v každé éře je bod k hodnosti.
 - **Zvláštní rozkazy:** mise náhodně složené z cílů, vln nepřátel, počasí a krajiny. Rozkaz dne mají všichni stejný a jednou denně je za něj bod k hodnosti;
   volba *Jiný rozkaz* nabídne pokaždé novou misi.
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing
   a výsledek napoví, která těsně unikla.
 - **Nepřátelská esa:** každá éra má čtyři pojmenovaná esa s vlastním zbarvením a stylem boje – jedno útočí čelně, druhé uhýbá manévry, třetí je odolné,
-  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7, 10 a 12 a v každé páté vlně Přežití.
+  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7, 10, 12 a 16, v každé páté vlně Přežití, v některých zvláštních rozkazech a později i v Bitvě o frontu.
 - **Deník pilota:** (hlavní menu) součty a rekordy vašich letů a galerie sestřelených nepřátelských es.
-- **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku, za dosažení 5., 10. a 15. vlny v Přežití a za každý den se splněným rozkazem dne. Body zvyšují hodnost
+- **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku, za dosažení 5., 10. a 15. vlny v Přežití, za první vítězství na frontě v každé éře a za každý den se splněným rozkazem dne. Body zvyšují hodnost
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každá má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Směr ukazují žluté šipky s názvem cíle.
@@ -67,18 +71,26 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 - **Průzkum (11. mise):** proleťte nízko vyznačenými rámečky nad čtyřmi nepřátelskými tábory, dokud necvakne závěrka, a snímky dovezte domů. Bojovat nemusíte.
 - **Obr (12. mise):** na naše letiště letí obří čtyřmotorový letoun s vlastními střeleckými věžemi. Trup má pancéřovaný, dokud mu nevyřadíte všechny motory;
   s každým ztraceným motorem letí pomaleji a níž a zbyde mu o dvě pumy méně. Nepoškozený zničí letiště hned prvním náletem.
+- **Kolona (13. mise):** k našemu letišti jedou náklaďáky a tanky. Jakmile dojedou na dostřel, začnou ho ostřelovat, a když ho zničí, mise je prohraná.
+  Na náklaďák stačí kulomety, na tank je potřeba puma.
+- **Město pod palbou (14. mise):** v noci na naše město letí vlny bombardérů. Každý ho přeletí dvakrát a pak odletí; mise je prohraná, když je v troskách všech pět čtvrtí.
+- **Za linií (15. mise):** za frontou čekají tři letci a ke každému jede nepřátelská hlídka. Proleťte nízko vyznačeným rámečkem, vyzvedněte je a dovezte domů.
+  Hlídky můžete i zastavit. Když nepřítel zajme všechny, mise je prohraná.
+- **Létající cirkus (16. mise):** proti vám stojí všechna čtyři esa éry.
 - **Vlny a obtížnost:** nepřátelé přilétají ve vlnách a na hráče útočí naráz nejvýš dva (na lehkou jen jeden), ostatní krouží opodál.
   Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů, palbu děl i počet letounů; rekordy se vedou pro každou zvlášť.
   Po odražené vlně spadne poškozenému hráči bedna s opravou (na těžkou jen při velkém poškození) a hned po návratu v novém letounu útočí jen jeden nepřítel.
 - **Bonusové cíle:** průzkumník po chvíli prchá, bombardéry shazují pumy na naše letiště, vzducholoď letí k frontě. Kdo tomu
   zabrání, dostane za každý cíl 1000 bodů, stejně jako za to, že v 6. misi ochrání náš bombardér. Neúspěch stojí jen bonus, mise pokračuje.
 - **Wingman:** od 4. mise letí s vámi spojenec, který jde hlavně po tom, kdo útočí na vás. Za jeho sestřely máte polovinu bodů.
-  V misích 8, 9, 10 a 12 ho po sestřelení nahradí s další vlnou nový.
+  V misích 8, 9, 10, 12, 14 a 16 ho po sestřelení nahradí s další vlnou nový.
 - **Mraky:** v hustých mracích vás nevidí stíhači, děla ani zaměřovače raket a nejste na radaru, pokud není nepřítel těsně u vás; ztratí vás i raketa, která už letí. Pro nepřítele platí totéž.
 - **Bombardéry** brání střelec, který nevidí pod letoun – útočte zespodu.
 - **Rychlé sestřely:** další sestřel do 6 sekund přidá bonusové body.
 - **Letadla:** šest v každé éře, tři na každé straně, s vlastní rychlostí, obratností, pancířem a výzbrojí. Nepřátelské vlny typy střídají.
-- **Boti** mají různé styly, esa používají stejné manévry jako vy a těžce poškozený bot se odpoutá.
+- **Boti** mají různé styly, esa používají stejné manévry jako vy a těžce poškozený bot se odpoutá. Na normální a těžkou obtížnost útočí dvě stíhačky jako dvojice:
+  jedna nalétává, druhá čeká nad vámi a vrhne se dolů, jakmile první odletí.
+- **Doprovod (mise 6):** mise končí, jakmile padnou obě nepřátelské základny. Hlídejte bombardér, nebo ho na chvíli opusťte a bombardujte základny sami.
 - **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
   (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.
 - **Poškození:** poškozený letoun hůř zatáčí, kouří a táhne k zemi; těžce poškozený hoří.
@@ -94,7 +106,8 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 ## Grafika
 Vše je kreslené procedurálně, bez obrázků: malované pásy hor (šum, osvětlení svahů, sníh, lesy, opar) se generují
 při startu mise (`js/paint.js`), letadla jsou stínovaná světlem shora, zimní mise mají sníh a sněžení.
-Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami a třpytem. V bouři prší, blýská se a hřmí. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
+Každá mise má vlastní terén s poli, lesy, silnicí a řekami, někde i kus moře s vlnami, třpytem a loděmi. Kromě polí uvidíte podzimní lesy, poušť se stolovými horami a karavanami
+a ostrovy s palmami a majáky. V zimní noci svítí polární záře, v poušti zuří písečné bouře a stáda utíkají před nízko letícím letounem. V bouři prší, blýská se a hřmí. Mraky mají barvu podle denní doby, v noci hledají letadla světlomety,
 výbuchy osvětlují okolí, sestřelení piloti vyskakují na padácích a po bojích zůstávají krátery a sloupy kouře. Na letadlech je vidět poškození.
 Hudba i zvuky se skládají za běhu (`js/audio.js`), hudba přitvrdí, když je nepřítel blízko.
 
@@ -102,4 +115,4 @@ Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *D
 a kód jsou vlastní.
 
 ## Struktura
-`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `ground.js` + `ground_art.js` vozidla, město a sestřelení letci · `front.js` bitva o frontu · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.

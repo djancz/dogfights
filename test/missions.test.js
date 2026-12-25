@@ -23,11 +23,12 @@ test('a player who never touches the controls does not get stuck', () => {
 test('ground targets stand on dry land and do not overlap', () => {
   const DF = loadGame();
   const check = (g, at) => {
-    const spots = [...g.bases.map((b) => [b.x, 65, 'base']), ...g.turrets.filter((u) => !u.follow).map((u) => [u.x, 22, 'gun']), ...g.targets.filter((t) => t.kind === 'photo').map((t) => [t.x, 140, 'photo'])];
+    const spots = [...g.bases.map((b) => [b.x, 65, 'base']), ...g.turrets.filter((u) => !u.follow).map((u) => [u.x, 22, 'gun']), ...g.targets.filter((t) => t.kind === 'photo' || t.kind === 'airman').map((t) => [t.x, t.kind === 'photo' ? 140 : 100, t.kind])];
     spots.forEach(([x, half, kind], i) => {
       assert.ok(!DF.riverAt(x, half * 0.9), `${at}: ${kind} in water`);
       for (const [x2, half2, kind2] of spots.slice(i + 1)) assert.ok(Math.abs(DF.dx(x, x2)) >= half + half2, `${at}: ${kind} over ${kind2}`);
     });
+    for (const t of g.targets) if (g.isVehicle(t)) for (let x = 0; x <= Math.abs(DF.dx(t.x, t.to)); x += 60) assert.ok(!DF.riverAt(t.x + t.dir * x, 0), `${at}: a vehicle would drive through water`);
     for (const t of g.targets) if (t.kind === 'ship') for (const s of [0, t.range]) for (const e of [-1, 1]) assert.ok(DF.riverAt(t.x0 + s + e * t.w / 2, -20), `${at}: ship ashore`);
   };
   for (const era of [1, 2, 3]) {

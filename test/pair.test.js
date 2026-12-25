@@ -81,6 +81,42 @@ test('a player with an older version of the page can still play', async () => {
   assert.ok(host.S.game.slots[1].shots > 0 && host.S.remoteIn.turn === 1);
 });
 
+test('the battle for the front works for two online and both see the same result', async () => {
+  const { host, guest, step } = await room({ coop: true, level: 0 }), S = host.S;
+  Object.assign(S, { front: true, state: 'menu', game: null }); host.on.relay({ d: { k: 'ready', type: 'camel', paint: 'std', gen: host.DF.GEN } });
+  host.click('[data-act="onlineStart"]'); step(60);
+  const g = host.S.game, q = guest.S.game;
+  assert.ok(g.cfg.front && q.cfg.front && q.line && q.troops(0).length === g.troops(0).length && q.troops(1).length > 0);
+  g.line.x = 8700; step(5); // u nepřátelského velitelství
+  assert.ok(g.over && g.over.win && q.over && q.over.front === g.over.front, JSON.stringify([g.over, q.over]));
+  for (let i = 0; i < 400 && guest.S.state !== 'over'; i++) step();
+  assert.equal(guest.S.state, 'over'); assert.ok(guest.ui.innerHTML.includes(guest.DF.t('fr.total')));
+  assert.deepEqual(guest.DF.Progress.front(1, 'normal', true).share, g.over.front);
+  assert.deepEqual([...host.problems, ...guest.problems], []);
+});
+
+test('missions and orders that an older page does not know cannot be started with it', async () => {
+  const { host, guest, step } = await room({ coop: true, level: 0 }), S = host.S;
+  const pick = (gen) => { S.state = 'menu'; S.game = null; host.on.relay({ d: { k: 'ready', type: 'camel', paint: 'std', gen } }); const b = host.ui.querySelector('[data-act="onlineStart"]'); return !b.disabled; };
+  for (const [level, orders, surv, old] of [[3, 0, false, true], [11, 0, false, true], [12, 0, false, false], [0, 77, false, false], [15, 0, true, true]]) {
+    Object.assign(S, { level, orders, surv, front: false });
+    assert.equal(pick(undefined), old, `level ${level}, orders ${orders}: with an older page`);
+    assert.equal(pick(host.DF.GEN), true);
+  }
+  Object.assign(S, { level: 0, orders: 0, surv: false, front: true }); assert.equal(pick(undefined), false, 'the front with an older page'); assert.equal(pick(host.DF.GEN), true);
+  Object.assign(S, { level: 12, orders: 0, surv: false, front: false });
+  assert.equal(pick(host.DF.GEN), true); host.click('[data-act="onlineStart"]'); step(20);
+  assert.equal(guest.S.game.targets.filter((t) => guest.S.game.isVehicle(t)).length, 7);
+  assert.deepEqual([...host.problems, ...guest.problems], []);
+});
+
+test('the briefing of mission 6 follows the rules of the host, also of one with an older page', async () => {
+  const { guest } = await room({ coop: true, level: 0 }), { DF, S } = guest, brief = (gen) => { S.state = 'menu'; S.game = null; guest.on.relay({ d: { k: 'cfg', era: 1, hostType: 'camel', target: 5, wings: 0, coop: true, diff: 'normal', survival: false, front: false, orders: 0, level: 5, gen } }); guest.click('[data-act="plane"]'); return guest.ui.innerHTML; };
+  assert.ok(brief(DF.GEN).includes(DF.levelBrief(5, 1)));
+  const old = brief(undefined); assert.ok(old.includes(DF.levelBrief(5, 1, 1)) && !old.includes(DF.levelBrief(5, 1)));
+  assert.notEqual(DF.levelBrief(5, 1, 1), DF.levelBrief(5, 1)); assert.equal(DF.levelBrief(4, 1, 1), DF.levelBrief(4, 1));
+});
+
 test('a press of the bomb button drops the same number of bombs for the host and the guest', async () => {
   for (const hz of [60, 120, 144]) for (const [ms, bombs] of [[1000 / hz, 1], [400, 1], [500, 2]]) {
     const { host, guest, step } = await room({ coop: false, hz }), g = host.S.game;
