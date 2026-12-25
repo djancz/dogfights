@@ -255,7 +255,7 @@
   }
 
   // výcvik: štítek s právě plněným krokem a jeho postupem
-  const TRAIN_W = 640;
+  const TRAIN_W = 600;
   let trainH = 84; // roste s počtem řádků (náhradní písmo bývá širší)
   // Výcvik nemá skóre: štítek leží úplně nahoře a radar pod ním. V úzkém okně by zakryl panel letounu, tam je až pod ukazateli.
   const trainWide = (w) => w / 2 - TRAIN_W / 2 >= 255;

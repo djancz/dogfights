@@ -1699,8 +1699,8 @@
     for (let l = 0; l < 2; l++) {
       const q = l ? 1.5 : 1.05; // bližší vrstva ubíhá rychleji
       const U = cam.ux * q, V = cam.y * q, hw = VW / 2 / z + 40, hh = VH / 2 / z + 40;
-      const len = (0.024 + 0.022 * k) * q * z, lx = vx * len, ly = vy * len;
-      ctx.strokeStyle = `rgba(${theme.night ? '165,185,220' : '255,255,255'},${((l ? 0.28 : 0.19) * k * (theme.night ? 0.8 : 1)).toFixed(3)})`;
+      const len = (0.02 + 0.018 * k) * q * z, lx = vx * len, ly = vy * len;
+      ctx.strokeStyle = `rgba(${theme.night ? '165,185,220' : '255,255,255'},${((l ? 0.24 : 0.17) * k * (theme.night ? 0.8 : 1)).toFixed(3)})`;
       ctx.lineWidth = l ? 1.6 : 1.1;
       ctx.beginPath();
       for (let i = Math.floor((U - hw) / C); i <= (U + hw) / C; i++) {
