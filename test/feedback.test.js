@@ -41,6 +41,7 @@ test('after running out of planes the result says what they were lost to and giv
   r = lose('?auto=bots&era=1&level=3', (g, me) => g.damage(me, 999, 0, 'gun')); assert.deepEqual(Object.assign({}, r.by), { guns: 3 }); assert.ok(r.tips('guns'), r.html);
   r = lose('?auto=bots&era=1&level=3', (g, me) => { const f = foe(g, true); g.damage(me, 999, f ? f.id : 0, 'gun'); }, 1); assert.deepEqual(Object.assign({}, r.by), { gunner: 1 }); assert.ok(r.tips('gunner') && !r.html.includes('1 of 1'), r.html);
   r = lose('?auto=orders&era=3', (g, me) => g.damage(me, 999, 0, 'missile')); assert.ok(r.tips('missile'), r.html);
+  r = lose('?auto=bots&era=1&level=3', (g, me) => { const f = foe(g, true); if (!f) return; me.hp = 2; me.x = 4000; g.bombs.push({ x: 4000, y: -20, vx: 0, vy: 400, side: f.side, owner: f.id }); me.y = -90; }, 1); assert.deepEqual(Object.assign({}, r.by), { bomb: 1 }); assert.ok(r.tips('bomb'), r.html);
   // těžce poškozený letoun, který spadl, patří tomu, kdo ho trefil
   r = lose('?auto=bots&era=1&level=1', (g, me) => { const f = foe(g); if (f && me.hp > me.maxhp * 0.3) g.damage(me, me.hp - me.maxhp * 0.2, f.id, 'gun'); me.a = Math.PI / 2; me.y = Math.max(me.y, -60); }, 1); assert.deepEqual(Object.assign({}, r.by), { fighter: 1 });
 });

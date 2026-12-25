@@ -298,7 +298,7 @@
               if (gap > far) { far = gap; from = side; x = bx; }
             }
           }
-          const scout = this.levelDef.scout && this.t === 0 && i === 0; // průzkumník letí kousek před hráčem stejným směrem: první cíl nového hráče
+          const scout = !!this.levelDef.scout && this.t === 0 && i === 0; // průzkumník letí kousek před hráčem stejným směrem: první cíl nového hráče
           if (scout) x = wrapX(hx + dir * (this.era === 3 ? 1100 : 750));
           const y = bomber ? -850 - this.rand() * 200 : scout ? -600 : -450 - this.rand() * 800;
           const p = this.spawn(type, eside, x, y, (from > 0) !== scout ? Math.PI : 0, { skill, role });
@@ -1386,7 +1386,7 @@
           for (const p of this.planes) {
             if (p.st !== 'fly' || p.side === b.side) continue;
             const d = Math.hypot(dx(b.x, p.x), p.y - b.y);
-            if (d < 95) this.damage(p, 16 * (1 - d / 160), b.owner);
+            if (d < 95) this.damage(p, 16 * (1 - d / 160), b.owner, 'bomb');
           }
           this.groundBlast(b.x, b.y, 80, 24 * (b.blast || 1), 10, b.side, b.owner);
         }
@@ -1525,7 +1525,7 @@
       if (p.slot >= 0) this.event('ouch', p.x, p.y, 1, { slot: p.slot, pow: roundTo(Math.min(1, 0.25 + amt / 16), 2) }); // skutečně utržené poškození
       if (p.slot >= 0 && this.slots[p.slot] && this.slots[p.slot].mult) this.slots[p.slot].mult = 1; // zásah = konec série
       if (owner) { p.lastHitBy = owner; p.lastHitT = this.t; }
-      if (p.slot >= 0) { const q = owner && src !== 'missile' && src !== 'ram' ? this.planeById(owner) : null; p.hurtBy = src === 'missile' || src === 'ram' ? src : !owner ? 'guns' : q && PLANES[q.type].cls === 'bomber' ? 'gunner' : 'fighter'; }
+      if (p.slot >= 0) { const own = src === 'missile' || src === 'ram' || src === 'bomb', q = owner && !own ? this.planeById(owner) : null; p.hurtBy = own ? src : !owner ? 'guns' : q && PLANES[q.type].cls === 'bomber' ? 'gunner' : 'fighter'; }
       if (p.ai) p.ai.provoked = 3;
       if (p.hp <= 0) { p.shot = true; this.killPlane(p, owner, false); }
     }

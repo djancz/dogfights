@@ -87,3 +87,11 @@ test('the ace of mission 7 comes from the train and sooner when the player gets 
     assert.equal(Math.sign(DF.dx(me.x, ace().x)), side, `era ${era}: the ace comes from the other side`);
   }
 });
+
+test('reinforcements fly towards the player from either side', () => {
+  for (const era of [1, 2, 3]) for (const level of [1, 6, 8]) for (const dir of [1, -1]) {
+    const DF = loadGame(), g = new DF.Game({ mode: 'bots', era, level, diff: 'normal', players: [{ type: PLANE[era] }] }), old = new Set(g.planes), me = g.humanPlane(0);
+    g.spawnWave([['std', 2, 0.5]], me.x, dir);
+    for (const p of g.planes) if (!old.has(p)) assert.ok(Math.sign(DF.dx(me.x, p.x)) === dir && Math.cos(p.a) * dir < 0, `era ${era}, mission ${level + 1}: a plane from the ${dir > 0 ? 'right' : 'left'} flies away`);
+  }
+});

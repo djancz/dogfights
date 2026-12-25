@@ -74,7 +74,7 @@
     duel: { // kdo střílí mimo, uvidí, kam mířit; komu cvičný letoun uletěl, dostane jinou radu
       start(g, me, st) { drone(g, me, st, 'gun'); st.aid = new AimAid(); st.away = 0; },
       prog(g, me, inp, dt, st) {
-        st.aim = st.aid.update(g.slots[0], me, st.p);
+        st.aim = st.aid.update(g.slots[0], me, st.p); if (g.hidden(st.p) || g.sightBlocked(me.x, me.y, st.p.x, st.p.y)) st.aim = null; // mrak nesmí prozradit
         st.away = st.p.st === 'fly' && !DF.leadPoint(me, st.p) ? st.away + dt : 0;
         return shotDown(g, me, st) ? 1 : 0.9 * (1 - st.p.hp / st.p.maxhp);
       },

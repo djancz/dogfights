@@ -89,6 +89,9 @@ test('training shows where to aim only within range and accepts only the gun', (
     assert.ok(!tr.aim, `era ${era}: the ring stays after several hits`);
     fly(1500, 0, 1); assert.ok(!tr.far); fly(1500, 0, 1.5); assert.ok(tr.far, `era ${era}: no advice when the plane is far away`);
     fly(330, 0, 0.1); assert.ok(!tr.far);
+    fly(330, 150, 3); assert.ok(tr.aim);
+    const { clouds } = g; g.clouds = [{ x: 4330, y: -1150, rx: 160, ry: 90, vx: 0, dx: 0 }]; g.stepClouds = () => {}; fly(330, 150, 0.05); if (g.hidden(foe) || g.sightBlocked(me.x, me.y, foe.x, foe.y)) assert.ok(!tr.aim, `era ${era}: the ring shows a plane in a cloud`); else assert.fail('the cloud does not hide the plane');
+    g.clouds = clouds;
     for (const src of ['missile', undefined]) g.damage(foe, 999, me.id, src);
     assert.equal(foe.st, 'fly', `era ${era}: another weapon counts`);
     g.damage(foe, 999, me.id, 'gun'); g.step(DT, [{}]);

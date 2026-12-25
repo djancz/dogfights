@@ -163,8 +163,14 @@ test('the guest reads the briefing of the next mission and has its landscape rea
     box.querySelector('[data-act="nextBrief"]').click(); assert.ok(guest.ui.innerHTML.includes('brief-name') && guest.ui.innerHTML.includes(want)); assert.equal(guest.S.state, 'menu'); step(60);
     sameScene(pair, 'launch', want);
   }
+  // Přežití nemá briefing: hostitel se vrátí do místnosti a odtud hru spustí
+  finish(pair); host.click('[data-act="levels"]'); host.click('[data-act="survival"]'); step(60); assert.ok(guest.ui.querySelector('.nextup').innerHTML.includes(guest.DF.t('sv.name')));
+  sameScene(pair, 'onlineStart', 'Survival');
   // hostitel si to rozmyslí, když už host briefing čte
   finish(pair); host.click('[data-act="levels"]'); host.click('[data-level="1"]'); step(2); guest.ui.querySelector('.nextup').querySelector('[data-act="nextBrief"]').click();
   host.click('[data-act="levels"]'); host.click('[data-level="3"]'); step(2); assert.ok(guest.ui.innerHTML.includes(guest.DF.levelName(3)));
+  // jen jiná obtížnost a start z místnosti
+  host.click('[data-act="levels"]'); host.click('[data-d="hard"]'); host.click('[data-act="back"]'); step(2); assert.ok(guest.ui.innerHTML.includes(guest.DF.t('diff.hard')), 'the guest reads another difficulty than the one they will fly');
+  host.click('[data-act="onlineStart"]'); step(3); assert.deepEqual([guest.S.game.cfg.level, guest.S.game.cfg.diff], [3, 'hard']);
   assert.deepEqual([...host.problems, ...guest.problems], []);
 });

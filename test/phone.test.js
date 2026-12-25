@@ -88,3 +88,12 @@ test('a bomber that threatens the airfield stands out, but not when it hides in 
   assert.deepEqual(record(game, g, { over: true }), { texts: [], rects: [] });
   assert.deepEqual(game.problems, []);
 });
+
+test('the icons of the aces take no touches until the training gets to them', () => {
+  const game = openGame({ width: 844, height: 390 }), { S } = game;
+  game.window.dispatch('pointerdown', { pointerType: 'touch' }); game.ui.querySelector('[data-act="learn"]').click(); game.run(5);
+  const aces = game.body.nodes.find((n) => n.id === 'touch').querySelector('.t-aces');
+  assert.equal(aces.style.display, 'none', 'invisible icons catch the steering thumb');
+  const tr = S.game.training; tr.i = tr.list.indexOf('ace'); tr.st = null; game.run(2);
+  assert.equal(aces.style.display, '');
+});

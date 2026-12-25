@@ -439,13 +439,14 @@
   }
 
   function onlineHostLobby() {
+    announce(true); // obtížnost nebo misi mohl hostitel mezitím změnit
     ui(`<h2>${t('on.room')}</h2>
       <p class="sub"><b>${DF.eraName(S.era)} · ${roomGame()}</b></p>
       <p class="sub">${t('on.giveCode')}</p>
       <div class="code">${S.code || '····'}</div>
       <p class="sub">${t('on.howJoin', { host: location.host })}</p>
       <p id="peerst">${S.peer ? (S.guestType ? t(oldPage() ? 'on.oldPage' : 'on.peerReady', { plane: PLANES[S.guestType].name }) : t('on.peerPicking')) : t('on.waitPeer')}</p>
-      <div class="btns"><button class="primary" data-act="onlineStart" ${S.peer && S.guestType && !oldPage() ? '' : 'disabled'}>${t('on.start')}</button>${oldPage() ? `<button data-act="levels">${t('over.levels')}</button>` : ''}<button class="ghost" data-act="leaveOnline">${t('on.cancel')}</button></div>`);
+      <div class="btns"><button class="primary" data-act="onlineStart" ${S.peer && S.guestType && !oldPage() ? '' : 'disabled'}>${t('on.start')}</button>${S.coop && S.code ? `<button data-act="levels">${t('over.levels')}</button>` : ''}<button class="ghost" data-act="leaveOnline">${t('on.cancel')}</button></div>`);
   }
 
   function onlineJoinForm(msg) {
@@ -541,7 +542,10 @@
       hist.length = 0; hist.push(mainMenu, () => pickEra(), () => pickPlane(0, null)); briefing();
     },
     training() { startGame({ mode: 'bots', training: true, era: S.era, diff: S.diff, players: [player(0)] }); },
-    survival() { S.surv = true; S.front = false; S.orders = 0; S.scene = null; begin(); },
+    survival() {
+      S.surv = true; S.front = false; S.orders = 0; S.scene = null;
+      if (S.mode === 'online' && S.code) { onlineHostLobby(); if (S.guestType) prepareNext(hostCfg()); } else begin(); // host se dozví, co se poletí, a obě strany si připraví krajinu
+    },
     setWings(d) {
       S.wings = +d.w; targetSelect();
       const b = $ui.querySelector(`[data-w="${d.w}"]`); if (b) b.focus({ preventScroll: true });
@@ -711,7 +715,7 @@
   // Hostitel ohlásí další hru: krajinu si obě strany nakreslí předem a host si zatím přečte briefing.
   // chosen = hostitel ji opravdu vybral; bez toho jde jen o krajinu pro případnou odvetu
   function announce(chosen) {
-    if (S.mode !== 'online' || S.role !== 'host' || !S.guestType || !DF.Net.connected()) return;
+    if (S.mode !== 'online' || S.role !== 'host' || !S.guestType || oldPage() || !DF.Net.connected()) return;
     DF.Net.relay(Object.assign(roomInfo(), { k: 'next', chosen: !!chosen }, !S.coop || S.surv || S.front ? { scene: nextScene() } : {}));
   }
   // host čeká na start a vidí, co se poletí
@@ -736,7 +740,7 @@
       S.guestType = d.type; S.guestPaint = okPaint(d.paint); S.guestGen = okGen(d.gen);
       if (S.guestGen < DF.GEN) S.scene = null; // starší stránka nezná nové krajiny
       if (S.state === 'menu') onlineHostLobby();
-      if (!oldPage()) { announce(true); prepareNext(hostCfg()); }
+      if (!oldPage()) prepareNext(hostCfg());
     } else if (d.k === 'next' && S.role === 'guest') { // hostitel ohlásil další hru
       if (d.era !== S.era || !!d.coop !== S.coop || !S.guestType) return;
       S.room = cleanRoom(d); if (S.room && d.scene) S.room.scene = cleanScene(d.scene);
@@ -841,7 +845,7 @@
     if (!foe) { c.behind = 0; return; }
     const tell = (k) => { if (!c.told[k]) { c.told[k] = true; DF.Hud.banner(t('coach.' + k, DF.Hud.keys()), '#ffd36a', 'coach', 5); } };
     const at = c.aid.update(g.slots[slot], me, foe), nose = Math.abs(DF.wrapAngle(Math.atan2(foe.y - me.y, DF.dx(me.x, foe.x)) - me.a));
-    if (at && !g.sightBlocked(me.x, me.y, foe.x, foe.y)) { c.aim = { at, foe }; tell('aim'); }
+    if (at && !g.sightBlocked(me.x, me.y, foe.x, foe.y)) { c.aim = { at, foe }; if (DF.Hud.ringSeen()) tell('aim'); }
     c.behind = nose > 2 ? c.behind + dt : 0;
     if (c.behind > 3) tell('behind');
   }
@@ -886,7 +890,7 @@
     const cur = !g || S.state !== 'play' || g.over || DF.Touch.on ? '' : DF.Input.ctrl === 'mouse' ? 'aim' : 'fly';
     if (cur !== canvas.className) canvas.className = cur;
     if (cur === 'fly' && DF.Input.mouseTried() && !S.mouseTip) { S.mouseTip = true; showHint(t('hint.mouseOff')); }
-    DF.Touch.show(!!g && S.state === 'play' && !g.over, g && PLANES[g.cfg.players[0].type].missiles, S.local);
+    DF.Touch.show(!!g && S.state === 'play' && !g.over, g && PLANES[g.cfg.players[0].type].missiles, S.local, !!g && !!g.training && !g.training.reached('ace'));
     if (DF.Touch.on && g) DF.Touch.badges(g.humanPlane(S.viewSlots[0]), S.touchLabels);
     if (S.state === 'menu' || !g) {
       R.setViews(1);

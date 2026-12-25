@@ -647,6 +647,7 @@
     banner(s, col, key, hold = 3.2) { if (key) banners = banners.filter((b) => b.key !== key); banners.push({ s, col, key, hold, t: R.time() }); if (banners.length > 3) banners.shift(); },
     clear() { banners = []; },
     keys: () => trainKeys(), // názvy kláves pro rady za letu
+    ringSeen: () => ringSeen, // je v obraze kroužek, kam mířit?
     // výška pásu ukazatelů nahoře v px obrazovky – kamera pod ním nechává letoun; view = polovina rozdělené obrazovky
     topHeight: (view) => (view == null ? topPad : SPLIT_TOP[view]) * hudScale(),
     fullTop: () => TOP * hudScale(),
