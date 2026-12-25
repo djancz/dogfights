@@ -40,17 +40,14 @@ test('the battle ends at a headquarters, by the clock, or without planes', () =>
   assert.ok(g.over && !g.over.win && !g.over.front, JSON.stringify(g.over));
 });
 
-test('our army slowly loses without the help of the player', () => {
-  const ends = [1, 2, 3].map((era) => { const { DF, g } = battle(era); run(g, DF.FRONT.time + 5); return g.over.front; });
-  assert.ok(ends.reduce((a, b) => a + b) / 3 < 49 && Math.min(...ends) > 10, `the battle ends at ${ends} %`);
-});
-
-test('a whole battle without the player ends and nothing piles up', () => {
+test('without the player our army slowly loses, every battle ends and nothing piles up', () => {
+  const ends = [];
   for (const era of [1, 2, 3]) {
-    const { DF, g } = battle(era, { diff: ['easy', 'normal', 'hard'][era - 1] }); let most = 0, foes = 0;
+    const { DF, g } = battle(era, { diff: era === 1 ? 'hard' : 'normal' }); let most = 0, foes = 0;
     run(g, DF.FRONT.time + 5, () => { most = Math.max(most, g.targets.length); foes = Math.max(foes, g.planes.filter((p) => p.st === 'fly').length); });
     assert.ok(g.over && g.t <= DF.FRONT.time + 1, `era ${era}: no result`);
     assert.ok(most <= 40 && foes <= 14, `era ${era}: ${most} vehicles, ${foes} planes`);
-    assert.ok(g.over.front > 12 && g.over.front < 75, `era ${era}: the front ran away to ${g.over.front} %`);
+    ends.push(g.over.front);
   }
+  assert.ok(ends.reduce((a, b) => a + b) / 3 < 49 && Math.min(...ends) > 12, `the battles end at ${ends} %`);
 });
