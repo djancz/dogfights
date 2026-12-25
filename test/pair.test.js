@@ -126,3 +126,45 @@ test('a press of the bomb button drops the same number of bombs for the host and
     assert.equal(before - g.humanPlane(1).bombs, bombs, `${hz} Hz, ${ms.toFixed(0)} ms`);
   }
 });
+
+// kolik hor a mraků se maluje: krajina se má připravit dřív, než hra začne
+function countPaint(w) {
+  const P = w.DF.Paint, n = { ranges: 0, clouds: 0 }, { makeRange, makeCloud } = P;
+  P.makeRange = (...a) => { n.ranges++; return makeRange(...a); }; P.makeCloud = (...a) => { n.clouds++; return makeCloud(...a); };
+  return n;
+}
+const finish = ({ host, guest, step }) => {
+  const g = host.S.game; if (g.mode === 'versus') g.slots[0].kills = 3; else { g.over = { win: false, wave: 1, front: 30 }; g.overT = 0; }
+  for (let i = 0; i < 900 && !(host.S.state === 'over' && guest.S.state === 'over'); i++) step();
+  assert.equal(host.S.state + guest.S.state, 'overover');
+};
+const sameScene = ({ host, guest, step }, start, what) => {
+  const n = [host, guest].map(countPaint); host.click(`[data-act="${start}"]`); step(3);
+  assert.equal(guest.S.state, 'play', what);
+  assert.deepEqual([guest.S.game.themeName, guest.DF.terrainSeed, guest.DF.land], [host.S.game.themeName, host.DF.terrainSeed, host.DF.land], what);
+  assert.deepEqual(n, [{ ranges: 0, clouds: 0 }, { ranges: 0, clouds: 0 }], `${what}: painted after the start`);
+};
+
+test('the landscape of a rematch is painted under the result, the picture on the screen stays', async () => {
+  const pair = await room({ coop: false }), { host, guest, step } = pair;
+  finish(pair); const land = guest.DF.terrainSeed, n = countPaint(guest); step(60);
+  assert.ok(n.ranges > 0, 'nothing was prepared'); assert.equal(guest.DF.terrainSeed, land, 'the landscape on the screen has changed');
+  assert.ok(!guest.ui.querySelector('.nextup'), 'a duel has nothing to announce');
+  sameScene(pair, 'retry', 'rematch');
+  assert.deepEqual([...host.problems, ...guest.problems], []);
+});
+
+test('the guest reads the briefing of the next mission and has its landscape ready', async () => {
+  const pair = await room({ coop: true, level: 0 }), { host, guest, step } = pair;
+  for (const [sel, name] of [['[data-level="2"]', (DF) => DF.levelName(2)], ['[data-act="orders"]', (DF, S) => DF.ordersName(S.orders)], ['[data-act="front"]', (DF) => DF.t('fr.name')]]) {
+    finish(pair); assert.ok(!/nextBrief/.test(guest.ui.querySelector('.nextup').innerHTML), 'announced too early');
+    host.click('[data-act="levels"]'); step(2); host.click(sel); step(60);
+    const want = name(host.DF, host.S), box = guest.ui.querySelector('.nextup'); assert.ok(box.innerHTML.includes(want), `${want}: the guest does not see it`); assert.equal(guest.S.state, 'over');
+    box.querySelector('[data-act="nextBrief"]').click(); assert.ok(guest.ui.innerHTML.includes('brief-name') && guest.ui.innerHTML.includes(want)); assert.equal(guest.S.state, 'menu'); step(60);
+    sameScene(pair, 'launch', want);
+  }
+  // hostitel si to rozmyslí, když už host briefing čte
+  finish(pair); host.click('[data-act="levels"]'); host.click('[data-level="1"]'); step(2); guest.ui.querySelector('.nextup').querySelector('[data-act="nextBrief"]').click();
+  host.click('[data-act="levels"]'); host.click('[data-level="3"]'); step(2); assert.ok(guest.ui.innerHTML.includes(guest.DF.levelName(3)));
+  assert.deepEqual([...host.problems, ...guest.problems], []);
+});

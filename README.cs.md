@@ -47,6 +47,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 ## Herní prvky
 - **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise, zvláštní rozkazy, Bitva o frontu a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
   U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
+  Online si druhý hráč přečte briefing mise, kterou hostitel vybral.
 - **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5 nebo 10 sestřelů. Každý může mít jednoho nebo dva wingmany,
   jejich sestřely se počítají jejich hráči. Při odvetách výsledek ukazuje i počet vyhraných soubojů.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, míření před letící cíl, esa, bomby, v moderní éře rakety a světlice).

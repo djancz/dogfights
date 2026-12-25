@@ -80,6 +80,7 @@
 
   .row.many { gap:10px; }
   .btns button small { display:block; font-size:13px; opacity:.85; letter-spacing:0; margin-top:2px; }
+  .nextup { display:flex; flex-direction:column; gap:10px; } .nextup p { margin:0; }
   .btns .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .btns .pair button { padding:11px 8px; }
   .near { margin:12px 0 0; font-size:16px; color:var(--red); }
   .keys-line { white-space:pre-line; font-size:14px; margin:12px auto 0; max-width:640px; }
@@ -205,6 +206,7 @@
     .card { width:172px; padding:6px; font-size:12px; } .card canvas { height:56px; }
     .many .plane-card canvas { width:78px; height:40px; }
     .many .plane-card { width:min(252px, 29vw); grid-template-columns:78px 1fr; gap:1px 8px; padding:3px 8px; font-size:11.5px; } .many .stat { margin:1px 0; } .many .stat span:first-child { width:52px; } .many .plane-card b { font-size:12.5px; } .many .plane-card p { font-size:11px; } .many .stat.load { display:none; }
+    .nextup { gap:5px; } .nextup ~ button { align-self:end; }
     .btns .pair { display:contents; } .btns button small { font-size:11.5px; margin-top:0; } .near { margin-top:6px; font-size:14px; }
     .controls p.sub { margin:0 0 3px; font-size:12.5px; } .controls .btns { margin-top:6px; }
     .notes { font-size:12px; gap:3px 18px; margin:6px 0 0; } .notes b { font-size:13px; } .touch-keys { margin:4px 0; gap:3px 14px; font-size:13px; }

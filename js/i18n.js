@@ -297,7 +297,7 @@
       'over.duel': 'Score {a} : {b}', 'over.tally': 'Matches {a} : {b}',
       'near.time': '{medal} was only {n} s away', 'near.acc': (v) => `${v.medal} was only ${v.n} percentage point${v.n === 1 ? '' : 's'} away`, 'near.safe': 'A single lost plane cost you {medal}',
       'over.mate': (v) => `${v.who}: ${v.n} points, ${v.k} kill${v.k === 1 ? '' : 's'}`,
-      'over.waitNext': 'Waiting for the host to choose the next mission…',
+      'over.waitNext': 'Waiting for the host to choose the next mission…', 'over.nextUp': 'Next: {name} · {diff}', 'over.nextBrief': 'Read the briefing',
       'over.waitRematch': 'Waiting to see if the host offers a rematch…',
       'over.rematch': 'Rematch',
 
@@ -686,7 +686,7 @@
       'over.duel': 'Skóre {a} : {b}', 'over.tally': 'Vyhrané souboje {a} : {b}',
       'near.time': 'K medaili {medal} chybělo jen {n} s', 'near.acc': (v) => `K medaili ${v.medal} chyběl${csPl(v.n, '', 'y', 'o')} jen ${v.n} ${csPl(v.n, 'procentní bod', 'procentní body', 'procentních bodů')} přesnosti`, 'near.safe': 'Medaile {medal} unikla jen o jediný letoun',
       'over.mate': (v) => `${v.who}: ${v.n} ${csPl(v.n, 'bod', 'body', 'bodů')}, ${v.k} ${csPl(v.k, 'sestřel', 'sestřely', 'sestřelů')}`,
-      'over.waitNext': 'Čekám, až hostitel vybere další misi…',
+      'over.waitNext': 'Čekám, až hostitel vybere další misi…', 'over.nextUp': 'Další na řadě: {name} · {diff}', 'over.nextBrief': 'Přečíst briefing',
       'over.waitRematch': 'Čekám, zda hostitel nabídne odvetu…',
       'over.rematch': 'Odveta',
 

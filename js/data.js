@@ -359,4 +359,9 @@
     DF.clearSpots = DF.groundClear(lv, hx);
   };
   DF.setTerrain(0);
+  // krajina jiné hry jen na chvíli: fn si z ní vezme, co potřebuje, a pak se vrátí ta současná
+  DF.borrowTerrain = (fn) => {
+    const old = table.slice(), { rivers, terrainSeed, land, clearSpots } = DF;
+    try { fn(); } finally { table.set(old); Object.assign(DF, { rivers, terrainSeed, land, clearSpots }); }
+  };
 })();

@@ -252,6 +252,14 @@
     groundPat = ctx.createPattern(groundTiles[groundKind], 'repeat');
     flash = 0; nextFlash = 4; bolt = null;
   };
+  // Nakreslit do zásoby oblohu a hory hry, která teprve začne; na obrazovce se nic nezmění.
+  // Trvá to stejně dlouho jako výměna scény, ta je pak ale hned.
+  R.prepare = (cfg) => DF.borrowTerrain(() => {
+    const now = [era, themeName, theme, sky, ranges];
+    DF.gameTerrain(cfg);
+    era = cfg.era; themeName = DF.gameTheme(cfg); theme = DF.THEMES[themeName];
+    try { buildSky(); buildRanges(); } finally { [era, themeName, theme, sky, ranges] = now; }
+  });
 
   // ------------------------------------------------------------ pomocné
   const sx = (wx) => (wx - cam.x) * cam.zoom + VW / 2;

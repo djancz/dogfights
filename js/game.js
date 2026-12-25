@@ -113,6 +113,21 @@
 
   // semínko krajiny: mise kampaně mají pevné, zvláštní rozkazy podle svého
   DF.missionSeed = (cfg) => (cfg.orders ? 20 + cfg.orders % 900 : cfg.level + 1);
+  // Definice mise, denní doba a krajina podle nastavení hry. Ptá se na ně i nabídka, která krajinu připravuje předem.
+  DF.gameLevel = (cfg) => {
+    const gen = cfg.remote ? cfg.gen || 1 : DF.GEN;
+    return cfg.mode !== 'bots' ? null : cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : cfg.front ? DF.FRONT : cfg.orders ? DF.orders(cfg.orders, cfg.era, gen) : DF.levelFor(cfg.level, gen);
+  };
+  DF.gameTheme = (cfg, lv = DF.gameLevel(cfg)) => (lv && lv.theme) || cfg.theme || 'day';
+  DF.gameTerrain = (cfg, lv = DF.gameLevel(cfg)) => {
+    if (cfg.front) DF.frontTerrain(cfg.seed || 1, cfg.land);
+    else if (lv && !cfg.survival && !cfg.training) DF.missionTerrain(DF.missionSeed(cfg), 3000, lv, cfg.era);
+    else {
+      const s = (cfg.seed || 1234) % 997;
+      const isles = [{ x: 9300, w: 4200 }, { x: 1200, w: 1900 }, { x: 4100, w: 1100 }];
+      DF.setTerrain(1 + s, [[3000, 200], [5200, 200]], cfg.land === 'isles' ? isles : s % 3 === 1 ? isles[0] : null, cfg.land); // třetina náhodných krajin má moře
+    }
+  };
 
   class Game {
     /**
@@ -152,8 +167,8 @@
       this.taken = []; // zabraná místa na zemi [střed, půl šířky]
       this.rand = DF.rng((cfg.seed || 1234) + (cfg.level || 0) * 77);
       this.assist = true;
-      this.levelDef = cfg.mode === 'bots' ? (cfg.training ? DF.TRAINING : cfg.survival ? DF.SURVIVAL : cfg.front ? DF.FRONT : cfg.orders ? DF.orders(cfg.orders, cfg.era, cfg.remote ? cfg.gen || 1 : DF.GEN) : DF.levelFor(cfg.level, cfg.remote ? cfg.gen || 1 : DF.GEN)) : null;
-      this.themeName = (this.levelDef && this.levelDef.theme) || cfg.theme || 'day';
+      this.levelDef = DF.gameLevel(cfg);
+      this.themeName = DF.gameTheme(cfg, this.levelDef);
       this.survival = cfg.survival ? { wave: 1 } : null;
       this.training = cfg.training ? new DF.Training(this) : null;
       this.enemyCount = 0;
@@ -167,13 +182,7 @@
       this.nextLife = LIFE_EVERY;
       this.goals = []; // vedlejší cíle za bonus: { k: 'scout' | 'base' | 'front' | 'escort', st: 'open' | 'won' | 'lost' }
       this.home = null; // naše základna
-      if (cfg.front) DF.frontTerrain(cfg.seed || 1, cfg.land);
-      else if (cfg.mode === 'bots' && !cfg.survival && !cfg.training) DF.missionTerrain(DF.missionSeed(cfg), 3000, this.levelDef, cfg.era);
-      else {
-        const s = (cfg.seed || 1234) % 997;
-        const isles = [{ x: 9300, w: 4200 }, { x: 1200, w: 1900 }, { x: 4100, w: 1100 }];
-        DF.setTerrain(1 + s, [[3000, 200], [5200, 200]], cfg.land === 'isles' ? isles : s % 3 === 1 ? isles[0] : null, cfg.land); // třetina náhodných krajin má moře
-      }
+      DF.gameTerrain(cfg, this.levelDef);
       this.clouds = this.makeClouds((cfg.seed || 1234) + (cfg.level || 0) * 77);
       if (!cfg.remote) this.setup();
     }

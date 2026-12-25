@@ -47,6 +47,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
 ## Features
 - **Two players together:** co-op against bots at one keyboard or online – missions, special orders, the Battle for the Front and Survival. You share the spare planes and the enemy sends one more
   fighter. At one keyboard you share the view while you fly close together; when you split up, so does the screen. Medals and records are for solo flights.
+  Online, the second player reads the briefing of the mission the host has chosen.
 - **Duel:** two players against each other at one keyboard or online, first to 3, 5 or 10 kills. Each side can bring one or two wingmen;
   their kills count for their player. The number of duels won stays on the result while you keep playing rematches.
 - **Training:** a few short tasks teach the controls (turning, throttle, guns, shooting ahead of a moving target, aces, bombs, plus missiles and flares in the modern era).

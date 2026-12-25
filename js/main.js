@@ -25,6 +25,8 @@
     game: null, viewSlots: [0], local: false,
     remoteIn: { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }, remoteEdge: { flip: false, missile: false, flare: false, ace: 0 },
     overShown: false, camInit: false, lastSnap: 0, netAcc: 0,
+    scene: null, // hostitel: krajina příští hry { theme, land, seed }
+    next: null, // host: hostitel už ohlásil další hru { chosen }
     tally: [0, 0], // vyhrané souboje hráčů od poslední volby cíle
   };
   window.__df = S;
@@ -60,17 +62,35 @@
     const id = ++bgJob;
     requestAnimationFrame(() => setTimeout(() => { if (id === bgJob && S.state === 'menu') setBackground(...a); }));
   }
-  // mission: { seed, lv } = krajina mise, jejíž briefing se ukazuje
-  function setBackground(era, theme, mission) {
+  // cfg = nastavení hry, která se chystá: ukáže její krajinu a denní dobu
+  function setBackground(era, cfg) {
+    const theme = cfg ? DF.gameTheme(cfg) : MENU.theme;
     bgJob++;
     R.setViews(1);
     initDemo(era, theme); // nastaví i krajinu podle semínka souboje, proto první
-    if (mission) DF.missionTerrain(mission.seed, 3000, mission.lv, era); else DF.setTerrain(0, null, null, theme === MENU.theme ? MENU.land : 'fields');
+    if (cfg) DF.gameTerrain(cfg); else DF.setTerrain(0, null, null, MENU.land);
     R.setScene(era, theme);
     R.snapCamera(4100, DEMO_LOW, R.baseZoom() * 0.86);
   }
+  // Připravit krajinu další hry: v nabídce ji rovnou ukázat, pod výsledkem jen nakreslit do zásoby.
+  // Online tak po startu nikdo nečeká, zatímco druhý už letí.
+  let nextJob = 0;
+  function prepareNext(cfg) {
+    const id = ++nextJob;
+    if (!cfg) return;
+    if (S.state === 'menu') setBackgroundLater(cfg.era, cfg);
+    else setTimeout(() => { if (id === nextJob && S.state === 'over') R.prepare(cfg); }, 400);
+  }
 
   // ------------------------------------------------------------ UI pomocníci
+  const bindActs = (root) => root.querySelectorAll('[data-act]').forEach((el) => {
+    el.addEventListener('click', () => { DF.Audio.resume(); DF.Audio.click(); acts[el.dataset.act](el.dataset); });
+    // karty (éra, letadlo) nejsou <button> – ovladatelné i klávesnicí
+    if (el.tagName !== 'BUTTON') {
+      el.tabIndex = 0; el.setAttribute('role', 'button');
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+    }
+  });
   function ui(html, opts) {
     $ui.innerHTML = `<div class="panel ${(opts && opts.cls) || ''}">${html}</div>`;
     $ui.querySelectorAll('canvas[data-plane]').forEach((c) => {
@@ -79,14 +99,7 @@
       g.fillStyle = 'rgba(0,0,0,0)';
       DF.drawPlaneIcon(g, c.dataset.plane, 150, 78, 150, c.dataset.paint);
     });
-    $ui.querySelectorAll('[data-act]').forEach((el) => {
-      el.addEventListener('click', () => { DF.Audio.resume(); DF.Audio.click(); acts[el.dataset.act](el.dataset); });
-      // karty (éra, letadlo) nejsou <button> – ovladatelné i klávesnicí
-      if (el.tagName !== 'BUTTON') {
-        el.tabIndex = 0; el.setAttribute('role', 'button');
-        el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
-      }
-    });
+    bindActs($ui);
     // výchozí fokus pro klávesnici / gamepad (pole pro kód má vlastní autofocus)
     // výsledek a pauza bez automatického fokusu: držený Enter/mezerník ke střelbě by jinak hned spustil odvetu
     if ($ui.querySelector('[data-act="back"], [data-act="levels"], [data-act="leaveOnline"], [data-act="mainMenu"], [data-act="quit"]')) guardBack(); // je kam se vrátit
@@ -194,7 +207,7 @@
 
   function mainMenu() {
     S.state = 'menu'; S.game = null; S.tally = [0, 0];
-    setBackground(S.era, MENU.theme);
+    setBackground(S.era);
     $hint.textContent = '';
     const rk = Pr.rank(), go = goButton();
     ui(`<h1>DOGFIGHTS<small>${t('menu.subtitle')}</small></h1>
@@ -325,7 +338,7 @@
   function briefing() {
     S.orders = 0;
     const lv = DF.LEVELS[S.level];
-    setBackgroundLater(S.era, lv.theme, { seed: DF.missionSeed(S), lv });
+    setBackgroundLater(S.era, missionCfg()); announce(true);
     const tip = levelTip();
     const coop = coopOn(), best = coop ? 0 : Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
     const extra = briefExtra(lv, coop);
@@ -347,7 +360,7 @@
   // briefing zvláštního rozkazu: úkoly vypsané podle toho, z čeho se mise složila
   function ordersBriefing() {
     const lv = DF.orders(S.orders, S.era), coop = coopOn(), today = S.orders === DF.today(), best = today && !coop ? Pr.dayBest(S.era, S.diff, S.orders) : 0;
-    setBackgroundLater(S.era, lv.theme, { seed: DF.missionSeed(S), lv });
+    setBackgroundLater(S.era, missionCfg()); announce(true);
     const extra = briefExtra(lv, coop);
     ui(`<div class="brief">
         <div class="brief-lv">${t(today ? 'ord.today' : 'ord.name')} · ${DF.eraName(S.era)}</div>
@@ -365,7 +378,7 @@
   const frontText = () => `<p class="brief-text">${t('fr.brief')}</p><ul class="brief-tasks">${t('fr.tasks').split('|').map((s) => `<li>${s}</li>`).join('')}</ul>`;
   function frontBriefing() {
     const coop = coopOn(), best = Pr.front(S.era, S.diff, coop), won = DF.DIFFS.some((d) => Pr.front(S.era, d).share > 50);
-    setBackgroundLater(S.era, MENU.theme);
+    setBackgroundLater(S.era, missionCfg()); announce(true);
     ui(`<div class="brief">
         <div class="brief-lv">${DF.eraName(S.era)} · ${t('diff.' + S.diff)}</div>
         <h2 class="brief-name">${t('fr.name')}</h2>
@@ -403,7 +416,7 @@
     const lv = m.survival || m.front ? null : m.orders ? DF.orders(m.orders, S.era, m.gen) : DF.levelFor(m.level, m.gen), extra = lv ? briefExtra(lv, true, m.diff) : [];
     return `<div class="brief">
         <div class="brief-lv">${lv && !m.orders ? t('brief.mission', { n: m.level + 1, total: DF.LEVELS.length, era: DF.eraName(S.era) }) : DF.eraName(S.era)} · ${t('diff.' + m.diff)}</div>
-        <h2 class="brief-name">${m.survival ? t('sv.name') : m.front ? t('fr.name') : m.orders ? DF.ordersName(m.orders) : DF.levelName(m.level)}</h2>
+        <h2 class="brief-name">${lv && !m.orders ? DF.levelName(m.level) : roomName(m)}</h2>
         ${m.survival ? `<p class="brief-text">${t('sv.desc')}</p>` : m.front ? frontText() : m.orders ? orderTasks(lv, true) : `<p class="brief-text">${DF.levelBrief(m.level, S.era, m.gen)}</p>`}
         ${extra.length ? `<p class="brief-tip brief-extra">${extra.join('<br>')}</p>` : ''}
       </div>`;
@@ -468,7 +481,7 @@
       pickEra();
     },
     era(d) {
-      S.era = +d.era; setBackgroundLater(S.era, MENU.theme);
+      S.era = +d.era; setBackgroundLater(S.era);
       hist.push(() => pickEra());
       pickPlane(0, null);
     },
@@ -484,7 +497,7 @@
       } else if (S.mode === 'online') {
         if (S.role === 'guest') {
           S.guestType = tp; DF.Net.relay({ k: 'ready', type: tp, paint: S.paints[0], gen: DF.GEN });
-          ui(`<p class="sub">${t('on.waitHost')} · ${PLANES[d.type].name}</p>${roomBrief(S.room)}${leaveBtn('on.leave')}`, { cls: S.coop ? 'dark' : '' });
+          guestWait();
         } else { hist.push(() => pickPlane(0, null)); if (S.coop) levelSelect(); else targetSelect(); }
       }
     },
@@ -507,7 +520,7 @@
       const b = $ui.querySelector(`[data-d="${S.diff}"]`); if (b) b.focus({ preventScroll: true });
     },
     level(d) { S.level = +d.level; S.surv = S.front = false; S.orders = 0; briefing(); },
-    front() { S.surv = false; S.front = true; S.orders = 0; frontBriefing(); },
+    front() { S.surv = false; S.front = true; S.orders = 0; S.scene = null; frontBriefing(); },
     // rozkaz dne, nebo (data-other) jiný náhodný
     orders(d) { S.surv = S.front = false; S.orders = d.other == null ? DF.today() : 1 + randSeed(); S.state = 'menu'; S.game = null; ordersBriefing(); },
     launch() { S.surv = false; begin(); },
@@ -519,14 +532,14 @@
       hist.length = 0; hist.push(mainMenu, () => pickEra(), () => pickPlane(0, null)); briefing();
     },
     training() { startGame({ mode: 'bots', training: true, era: S.era, diff: S.diff, players: [player(0)] }); },
-    survival() { S.surv = true; S.front = false; S.orders = 0; begin(); },
+    survival() { S.surv = true; S.front = false; S.orders = 0; S.scene = null; begin(); },
     setWings(d) {
       S.wings = +d.w; targetSelect();
       const b = $ui.querySelector(`[data-w="${d.w}"]`); if (b) b.focus({ preventScroll: true });
     },
     target(d) {
-      S.target = +d.n; S.tally = [0, 0];
-      if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, wings: S.wings, players: [player(0), player(1)], ...randScene(), seed: randSeed() });
+      S.target = +d.n; S.tally = [0, 0]; S.scene = null;
+      if (S.mode === 'local') startGame({ mode: 'versus', era: S.era, target: S.target, wings: S.wings, players: [player(0), player(1)], ...nextScene() });
       else createRoom();
     },
     onlineHost() { S.role = 'host'; S.mode = 'online'; hist.push(onlineMenu); pickEra(); },
@@ -552,8 +565,10 @@
     first() { S.orders = 0; S.front = false; S.level = 0; S.state = 'menu'; S.game = null; briefing(); },
     levels() {
       if (S.mode === 'online' && S.code) { hist.length = 0; hist.push(onlineHostLobby); } // letoun už se měnit nedá, spoluhráč má vybráno
-      S.state = 'menu'; S.game = null; levelSelect(); setBackground(S.era, MENU.theme);
+      S.state = 'menu'; S.game = null; levelSelect(); setBackground(S.era);
     },
+    // host si mezi misemi přečte, co hostitel vybral
+    nextBrief() { S.state = 'menu'; S.game = null; guestWait(); prepareNext(roomCfg()); },
   };
 
   // spustit zvolenou misi; online hostitel k ní nejdřív vytvoří místnost
@@ -565,8 +580,10 @@
   // strana druhého hráče: spoluhráč letí za tu mou, soupeř za opačnou
   const mateSide = () => (S.coop ? PLANES[S.types[0]].side : 1 - PLANES[S.types[0]].side);
   const missionCfg = (survival) => Object.assign({ mode: 'bots', era: S.era, diff: S.diff, players: coopOn() ? [player(0), player(1)] : [player(0)] },
-    survival ? { survival: true, ...randScene(), seed: randSeed() } : S.front ? { front: true, ...randScene(), seed: randSeed() } : S.orders ? { orders: S.orders, seed: S.orders, gen: DF.GEN } : { level: S.level, gen: DF.GEN });
+    survival ? { survival: true, ...nextScene() } : S.front ? { front: true, ...nextScene() } : S.orders ? { orders: S.orders, seed: S.orders, gen: DF.GEN } : { level: S.level, gen: DF.GEN });
   const player = (slot) => ({ type: S.types[slot], paint: S.paints[slot] });
+  // krajina příští hry; vybere se jednou a platí až do startu
+  const nextScene = () => S.scene || (S.scene = Object.assign(randScene(), { seed: randSeed() }));
   // náhodné počasí a krajina; stránka protihráče ve starší verzi zná jen původní
   function randScene() {
     if (S.mode === 'online' && S.guestGen < DF.GEN) return { theme: any(['day', 'dawn', 'fog', 'overcast', 'sunset', 'dusk']) };
@@ -648,12 +665,12 @@
       ace: [1, 2, 3, 4].includes(i.ace) ? i.ace : 0,
     };
   }
+  const cleanScene = (c) => ({ theme: typeof c.theme === 'string' && Object.prototype.hasOwnProperty.call(DF.THEMES, c.theme) ? c.theme : 'day', land: DF.LANDS.includes(c.land) ? c.land : 'fields', seed: num(c.seed, 0, 1e9) });
   function cleanCfg(c) {
     if (!c || typeof c !== 'object' || ![1, 2, 3].includes(c.era) || !Array.isArray(c.players) || c.players.length !== 2) return null;
     if (!c.players.every((p) => p && okType(p.type, c.era))) return null;
     const same = PLANES[c.players[0].type].side === PLANES[c.players[1].type].side;
-    const base = { era: c.era, players: c.players.map((p) => ({ type: p.type, paint: okPaint(p.paint) })),
-      theme: typeof c.theme === 'string' && Object.prototype.hasOwnProperty.call(DF.THEMES, c.theme) ? c.theme : 'day', land: DF.LANDS.includes(c.land) ? c.land : 'fields', seed: num(c.seed, 0, 1e9), match: num(c.match, 0, 1e9) };
+    const base = Object.assign({ era: c.era, players: c.players.map((p) => ({ type: p.type, paint: okPaint(p.paint) })), match: num(c.match, 0, 1e9) }, cleanScene(c));
     if (c.mode === 'bots') {
       if (!same || !DF.DIFFS.includes(c.diff)) return null;
       if (c.survival) return Object.assign(base, { mode: 'bots', survival: true, diff: c.diff });
@@ -680,7 +697,20 @@
     if (okOrders(d.orders)) return { diff: d.diff, orders: d.orders, gen: okGen(d.gen) };
     return okLevel(d.level) ? { diff: d.diff, level: d.level, gen: okGen(d.gen) } : null;
   }
-  const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) + (S.wings ? ' · ' + t('tgt.w' + S.wings) : '') : `${S.surv ? t('sv.name') : S.front ? t('fr.name') : S.orders ? DF.ordersName(S.orders) : `${S.level + 1}. ${DF.levelName(S.level)}`} · ${t('diff.' + S.diff)}`);
+  // nastavení hry podle toho, co hostitel ohlásil; bez domluvené krajiny není u náhodných her co připravit
+  const roomCfg = () => (S.room && (S.room.scene || S.room.orders || S.room.level != null) ? Object.assign({ mode: S.coop ? 'bots' : 'versus', era: S.era, remote: true }, S.room, S.room.scene) : null);
+  // Hostitel ohlásí další hru: krajinu si obě strany nakreslí předem a host si zatím přečte briefing.
+  // chosen = hostitel ji opravdu vybral; bez toho jde jen o krajinu pro případnou odvetu
+  function announce(chosen) {
+    if (S.mode !== 'online' || S.role !== 'host' || !S.guestType || !DF.Net.connected()) return;
+    DF.Net.relay(Object.assign(roomInfo(), { k: 'next', chosen: !!chosen }, !S.coop || S.surv || S.front ? { scene: nextScene() } : {}));
+  }
+  // host čeká na start a vidí, co se poletí
+  const guestWait = () => ui(`<p class="sub">${t('on.waitHost')} · ${PLANES[S.guestType].name}</p>${roomBrief(S.room)}${leaveBtn('on.leave')}`, { cls: S.coop ? 'dark' : '' });
+  // totéž pod výsledkem: jen název a tlačítko, ať si výsledek v klidu dočte
+  const nextUp = () => (S.next && S.next.chosen && S.coop && S.room ? `<p><b>${t('over.nextUp', { name: roomName(S.room), diff: t('diff.' + S.room.diff) })}</b></p><button class="primary" data-act="nextBrief">${t('over.nextBrief')}</button>` : `<p>${t('over.waitNext')}</p>`);
+  const roomName = (m) => (m.survival ? t('sv.name') : m.front ? t('fr.name') : m.orders ? DF.ordersName(m.orders) : `${m.level + 1}. ${DF.levelName(m.level)}`);
+  const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) + (S.wings ? ' · ' + t('tgt.w' + S.wings) : '') : `${roomName({ survival: S.surv, front: S.front, orders: S.orders, level: S.level })} · ${t('diff.' + S.diff)}`);
 
   function onRelay(d) {
     if (!d || typeof d !== 'object') return;
@@ -688,14 +718,23 @@
       if (![1, 2, 3].includes(d.era) || !okType(d.hostType, d.era)) return;
       S.era = d.era; S.mode = 'online'; S.coop = !!d.coop; S.room = cleanRoom(d);
       S.types[0] = d.hostType;
-      setBackground(S.era, MENU.theme);
+      setBackground(S.era);
       S.pickSlot = 1;
       hist.length = 0; hist.push(() => acts.leaveOnline());
       pickPlane(1, mateSide());
     } else if (d.k === 'ready' && S.role === 'host') {
       if (!okType(d.type, S.era) || PLANES[d.type].side !== mateSide()) return;
       S.guestType = d.type; S.guestPaint = okPaint(d.paint); S.guestGen = okGen(d.gen);
+      if (S.guestGen < DF.GEN) S.scene = null; // starší stránka nezná nové krajiny
       if (S.state === 'menu') onlineHostLobby();
+      if (!oldPage()) { announce(true); prepareNext(hostCfg()); }
+    } else if (d.k === 'next' && S.role === 'guest') { // hostitel ohlásil další hru
+      if (d.era !== S.era || !!d.coop !== S.coop || !S.guestType) return;
+      S.room = cleanRoom(d); if (S.room && d.scene) S.room.scene = cleanScene(d.scene);
+      S.next = { chosen: !!d.chosen };
+      if (S.state === 'menu') guestWait();
+      else if (S.state === 'over') { const el = $ui.querySelector('.nextup'); if (el) { el.innerHTML = nextUp(); bindActs(el); } }
+      if (S.state !== 'play') prepareNext(roomCfg()); // jinak až s výsledkem, viz showOver
     } else if (d.k === 'start' && S.role === 'guest') {
       const cfg = cleanCfg(d.cfg);
       const g = S.game;
@@ -719,11 +758,14 @@
     }
   }
 
+  function hostCfg() {
+    const players = [player(0), { type: S.guestType, paint: S.guestPaint }];
+    return S.coop ? Object.assign(missionCfg(S.surv), { players, online: true })
+      : { mode: 'versus', era: S.era, target: S.target, wings: S.wings, players, ...nextScene(), online: true };
+  }
   function hostStart() {
     if (!S.peer || !S.guestType || oldPage()) { onlineHostLobby(); return; }
-    const players = [player(0), { type: S.guestType, paint: S.guestPaint }];
-    const cfg = S.coop ? Object.assign(missionCfg(S.surv), { players, online: true })
-      : { mode: 'versus', era: S.era, target: S.target, wings: S.wings, players, ...randScene(), online: true, seed: randSeed() };
+    const cfg = hostCfg();
     cfg.match = S.match = (S.match || 0) + 1;
     DF.Net.relay({ k: 'start', cfg });
     startGame(cfg, 0);
@@ -735,7 +777,7 @@
       const el = document.documentElement;
       if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* nejde to, hraje se v okně */ });
     }
-    S.game = new DF.Game(cfg);
+    S.game = new DF.Game(cfg); S.scene = S.next = null;
     if (cfg.players.length === 1 && cfg.level != null) try { localStorage.setItem('df_last', cfg.era + '|' + cfg.players[0].type); } catch (e) { /* nic */ }
     S.local = cfg.players.length > 1 && !cfg.online;
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
@@ -1240,7 +1282,7 @@
       if (Pr.unsaved()) body += `<p class="near">${t('over.unsaved')}</p>`;
       if (fresh.length) body += `<p class="promo">${fresh.map((id) => t('over.ace', { name: t('foe.' + id) })).join('<br>')}</p>`;
       html = `${note ? `<p class="sub">${note}</p>` : ''}${head}${sub}${body}${rankUp(rank0)}
-        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitNext')}</p>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
+        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<div class="nextup">${nextUp()}</div>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     } else {
       const w = g.over.winner;
       const a = g.slots[0].kills, b = g.slots[1].kills;
@@ -1253,6 +1295,9 @@
         <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitRematch')}</p>` : `<button class="primary" data-act="retry">${t('over.rematch')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
     }
     ui(html, { cls: '', noFocus: true });
+    if (alone || !online) return;
+    if (S.role === 'host') { if (!S.coop || S.surv || S.front) { announce(); prepareNext(hostCfg()); } } // odveta má pokaždé jinou krajinu
+    else if (S.next) prepareNext(roomCfg()); // hostitel ji ohlásil, když se tu ještě dolétávalo
   }
 
   window.addEventListener('keydown', (e) => {
