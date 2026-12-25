@@ -21,18 +21,21 @@
     2: { w: 290, h: 54, speed: 22, guns: [['flak', 88, -34], ['mg', -92, -30]] },
     3: { w: 280, h: 58, speed: 26, guns: [['aaa', 92, -32], ['aaa', -60, -34]] },
   };
-  // Obří letoun podle éry: rozměry, rychlost, výdrž trupu a motoru, poloha motorů a děl vůči středu (nos vpravo).
+  // Obří letoun podle éry: rozměry, rychlost, síla pum proti letišti, výdrž trupu a motoru, poloha motorů a děl vůči středu (nos vpravo).
   // Motor je „dělo“, které nestřílí: jde zasáhnout zvlášť a online ho přenáší stejný záznam.
   const GIANTS = {
-    1: { w: 430, h: 66, speed: 44, hp: 48, engine: 11, engines: [[104, -22], [52, -22], [0, -22], [-52, -22]], guns: [['mg', 186, -12], ['mg', -104, -26], ['mg', -206, -12]] },
-    2: { w: 440, h: 70, speed: 54, hp: 58, engine: 13, engines: [[84, 16], [44, 44], [64, -34], [24, -58]], guns: [['mg', 190, -6], ['flak', -58, -28], ['mg', -76, 34], ['mg', -206, -8]] },
-    3: { w: 450, h: 70, speed: 78, hp: 70, engine: 15, engines: [[84, 18], [40, 46], [64, -34], [20, -58]], guns: [['aaa', 150, 28], ['sam', -70, -28], ['aaa', -196, -8]] },
+    1: { w: 430, h: 66, speed: 44, blast: 1.5, hp: 48, engine: 11, engines: [[104, -22], [52, -22], [0, -22], [-52, -22]], guns: [['mg', 186, -12], ['mg', -104, -26], ['mg', -206, -12]] },
+    2: { w: 440, h: 70, speed: 54, blast: 1.5, hp: 58, engine: 13, engines: [[84, 16], [44, 44], [64, -34], [24, -58]], guns: [['mg', 190, -6], ['flak', -58, -28], ['mg', -76, 34], ['mg', -206, -8]] },
+    3: { w: 450, h: 70, speed: 78, blast: 1.8, hp: 70, engine: 15, engines: [[84, 18], [40, 46], [64, -34], [20, -58]], guns: [['aaa', 150, 28], ['sam', -70, -28], ['aaa', -196, -8]] },
   };
   const PHOTO_ALT = 260, PHOTO_TIME = { 1: 1, 2: 0.8, 3: 0.6 }; // snímek: do jaké výšky nad místem a kolik sekund nad místem
   DF.PHOTO_ALT = PHOTO_ALT;
   DF.GIANTS = GIANTS;
   // body za zničení
   const GOAL_BONUS = 1000; // bonus za splněný vedlejší cíl (viz goals)
+  const CLOUD_IN = 0.76, CLOUD_NEAR = 170; // mrak kryje v tomhle podílu čtverce poloměru; blíž než CLOUD_NEAR je vidět i v něm
+  const CREDIT_T = 20; // s: tak dlouho po zásahu se náraz do země připíše tomu, kdo trefil
+  const AIR_TARGETS = ['airship', 'giant']; // cíle mise, které se počítají mezi sestřely
   const COMBO_TIME = 6, COMBO = 100; // sestřely do 6 s po sobě: bonus 100, 200, … bodů
   const PTS = { light: 100, std: 150, ace: 400, bomber: 250, turret: 50, base: 400, balloon: 150, airship: 600, train: 350, ship: 500, photo: 200, engine: 150, giant: 1000 };
   DF.ACE_CD = ACE_CD;
@@ -46,11 +49,22 @@
   const GUN_KIND = { 1: 'mg', 2: 'flak', 3: 'aaa' };
   // bedny na padáku; oprava padá častěji
   const PICKUP_KINDS = { 1: ['repair', 'repair', 'ammo', 'power', 'armor'], 2: ['repair', 'repair', 'ammo', 'power', 'armor'], 3: ['repair', 'repair', 'ammo', 'missile', 'power', 'armor'] };
+  const AB_AGAIN = 0.15; // kolik paliva musí po vyčerpání přibýt, než přídavné spalování znovu naskočí
   const POWER_T = 12, ARMOR_T = 10; // s: zápalná munice (dvojnásobné zásahy) a pancíř (jen 30 % poškození)
   DF.BOOSTS = { power: POWER_T, armor: ARMOR_T };
 
   // Srážka: křehký dvouplošník ztratí nejvýš stejný díl výdrže jako odolnější letoun
   const ramDamage = (p, max) => Math.min(max, PLANES[p.type].hp * 0.42);
+
+  // vagóny vlaku, lokomotiva první: každý stojí na svém kousku terénu (stejně je kreslí render.js)
+  const TRAIN_CARS = 4;
+  DF.trainCars = (t) => {
+    const cw = t.w / TRAIN_CARS, dir = t.dir > 0 ? 1 : -1;
+    return Array.from({ length: TRAIN_CARS }, (q, i) => {
+      const x = wrapX(t.x + dir * (t.w / 2 - cw / 2 - i * cw));
+      return { x, y: terrain(x), a: Math.atan2(terrain(x + 10) - terrain(x - 10), 20), w: cw };
+    });
+  };
 
   // průběžná (swept) kolize: pohybuje-li se bod vůči středu kruhu o (mx, my) za krok a skončil v relativní
   // poloze (ex, ey), protnul během kroku kruh o poloměru r? Rychlá střela tak nepřeskočí cíl mezi dvěma kroky.
@@ -449,13 +463,17 @@
     inCloud(p) {
       for (const c of this.clouds) {
         const ex = dx(c.x, p.x) / c.rx, ey = (p.y - c.y) / c.ry;
-        if (ex * ex + ey * ey < 0.8) return true;
+        if (ex * ex + ey * ey < CLOUD_IN) return true;
       }
       return false;
     }
+    // Schovaný před soupeřem: letí v mraku a žádný protivník není tak blízko, aby ho viděl i tam.
+    hidden(p) {
+      return this.inCloud(p) && !this.planes.some((q) => q.st === 'fly' && q.side !== p.side && Math.hypot(dx(p.x, q.x), q.y - p.y) < CLOUD_NEAR);
+    }
     cloudBlocks(ax, ay, bx, by) {
       const vx = dx(ax, bx), vy = by - ay;
-      if (vx * vx + vy * vy < 170 * 170) return false; // zblízka je vidět i v mraku
+      if (vx * vx + vy * vy < CLOUD_NEAR * CLOUD_NEAR) return false; // zblízka je vidět i v mraku
       for (const c of this.clouds) {
         const sx = dx(ax, c.x);
         if (Math.abs(sx) > c.rx + Math.abs(vx)) continue;
@@ -463,7 +481,7 @@
         const px = -sx / c.rx, py = (ay - c.y) / c.ry, ux = vx / c.rx, uy = vy / c.ry;
         const t = clamp(-(px * ux + py * uy) / (ux * ux + uy * uy || 1), 0, 1);
         const ex = px + ux * t, ey = py + uy * t;
-        if (ex * ex + ey * ey < 0.72) return true;
+        if (ex * ex + ey * ey < CLOUD_IN) return true;
       }
       return false;
     }
@@ -523,7 +541,7 @@
         Object.assign(t, { id: this.nextId++, x, y: -1150 - r() * 150, by: 0, side, dead: false, ph: r() * 6, maxhp: t.hp });
         t.by = t.y;
         this.targets.push(t);
-        if (era === 3) this.addTurret(x, side, skill, 'mg', { follow: t.id, ox: -40, oy: 16, air: true });
+        if (era === 3) this.addTurret(x, side, skill, 'mg', { follow: t.id, ox: -40, oy: 24, air: true });
         else {
           this.addTurret(x, side, skill, 'mg', { follow: t.id, ox: 70, oy: 46, air: true });
           this.addTurret(x, side, skill, 'mg', { follow: t.id, ox: -60, oy: -44, air: true });
@@ -595,11 +613,11 @@
       t.bcd -= dt;
       if (!h || h.dead) return;
       const d = Math.abs(dx(t.x, h.x));
-      if (d > 1500) t.load = 8;
+      if (d > 1500) t.load = 2 * n; // neporušený zničí letiště prvním náletem, každý vyřazený motor znamená o dvě pumy méně
       const fall = (Math.sqrt(900 + 760 * Math.max(0, h.y - h.h - t.y - 20)) - 30) / 380;
       if (t.load > 0 && t.bcd <= 0 && Math.abs(dx(wrapX(t.x + t.vx * 0.9 * fall), h.x)) < 130) {
         t.load--; t.bcd = 0.55;
-        this.bombs.push({ x: t.x, y: t.y + 30, vx: t.vx * 0.9, vy: 30, side: t.side, owner: 0 });
+        this.bombs.push({ x: t.x, y: t.y + 30, vx: t.vx * 0.9, vy: 30, side: t.side, owner: 0, blast: sp.blast });
         this.event('bomb', t.x, t.y);
       }
     }
@@ -661,7 +679,22 @@
       const ddx = dx(t.x, x), ddy = y - t.y;
       if (t.kind === 'balloon') { const [a, b] = this.era === 3 ? [52 + pad, 24 + pad] : [30 + pad, 42 + pad]; return (ddx * ddx) / (a * a) + ((ddy + 10) * (ddy + 10)) / (b * b) < 1 || (this.era === 3 && ddx < -36 && ddx > -60 - pad && Math.abs(ddy + 8) < -36 - ddx + pad); } // aerostat má i ocasní ploutve
       if (t.kind === 'airship' || t.kind === 'giant') { const a = t.w / 2 + pad, b = t.h / 2 + pad; return (ddx * ddx) / (a * a) + (ddy * ddy) / (b * b) < 1; }
+      if (t.kind === 'train') {
+        if (Math.abs(ddx) > t.w / 2 + pad) return false;
+        return DF.trainCars(t).some((c) => { // bod v souřadnicích nakloněného vagónu
+          const ex = dx(c.x, x), ey = y - c.y, cos = Math.cos(c.a), sin = Math.sin(c.a), v = ey * cos - ex * sin;
+          return Math.abs(ex * cos + ey * sin) < c.w / 2 + pad && v > -t.h - pad && v < 10;
+        });
+      }
       return Math.abs(ddx) < t.w / 2 + pad && y > t.y - t.h - pad && y < t.y + 10;
+    }
+    // Dělo na vzducholodi nestřílí skrz její trup: shora hrozí jen horní střelec, zdola jen dolní.
+    hullBlocks(u, p) {
+      const t = u.follow && this.targets.find((q) => q.id === u.follow);
+      if (!t || t.kind !== 'airship') return false;
+      const x0 = dx(t.x, u.x) / (t.w / 2), y0 = (u.y - t.y) / (t.h / 2), vx = dx(u.x, p.x) / (t.w / 2), vy = (p.y - u.y) / (t.h / 2);
+      const k = clamp(-(x0 * vx + y0 * vy) / (vx * vx + vy * vy || 1), 0, 1), ex = x0 + vx * k, ey = y0 + vy * k;
+      return ex * ex + ey * ey < 0.9;
     }
 
     damageTarget(t, amt, owner) {
@@ -673,7 +706,7 @@
         t.hp = 0; t.dead = true; t.vy = 0;
         this.event('boom', t.x, t.y - (t.dir ? 20 : 0), t.kind === 'airship' || t.kind === 'giant' ? 3.2 : t.dir ? 2.6 : 1.8);
         this.event('baseDown', t.x, t.y, 1, { kind: t.kind });
-        this.creditKill(owner, PTS[t.kind], t.x, t.y);
+        this.creditKill(owner, PTS[t.kind], t.x, t.y, AIR_TARGETS.includes(t.kind));
       }
     }
 
@@ -686,7 +719,7 @@
         hp: sp.hp, maxhp: sp.hp, st: 'fly', inv: o.inv || 0, hitT: 0, cd: 0, bcd: 0,
         ammo: MAX_AMMO, bombs: sp.bombs, flipCd: 0, spin: 0, skill: o.skill || 0, role: o.role || '',
         turnMul: o.skill != null && o.slot == null ? 0.62 + 0.45 * o.skill : 1,
-        ai: null, tw: 0, lastHitBy: 0,
+        ai: null, tw: 0, lastHitBy: 0, lastHitT: 0,
         missiles: sp.missiles || 0, mcd: 0, mreg: 0, flares: sp.flares || 0, fcd: 0, freg: 0, breg: 0,
         lock: 0, lockT: 0, warn: false, warnD: 1e9, fuel: 1, ab: false, power: 0, armor: 0,
       };
@@ -826,7 +859,8 @@
       p.fs += (p.f - p.fs) * Math.min(1, dt * 14);
 
       // přídavné spalování
-      p.ab = !!(sp.ab && inp.ab && p.fuel > 0.02);
+      if (p.fuel <= 0.02) p.dry = true; else if (p.fuel > AB_AGAIN) p.dry = false; // po vyčerpání nejdřív počkat, jinak by jen poblikávalo
+      p.ab = !!(sp.ab && inp.ab && !p.dry);
       if (p.ab) p.fuel = Math.max(0, p.fuel - dt * 0.22);
       else p.fuel = Math.min(1, p.fuel + dt * 0.09);
 
@@ -858,7 +892,6 @@
       p.y += p.vy * dt;
       if (p.y > terrain(p.x) - 6) { // náraz do země
         p.y = terrain(p.x);
-        p.hp = 0;
         this.killPlane(p, 0, true);
         this.event('boom', p.x, p.y, bomber ? 2.4 : 1.5);
         p.st = 'gone';
@@ -879,8 +912,8 @@
 
       if (!bomber) {
         const muzzle = sp.muzzle || 650;
-        if (inp.fire && p.cd <= 0 && p.ammo >= 1) {
-          p.cd = sp.fire;
+        if (inp.fire && p.cd <= 1e-6 && p.ammo >= 1) {
+          p.cd = Math.max(p.cd, -dt) + sp.fire; // zbytek kroku se neztrácí: kadence nezávisí na obnovovací frekvenci
           p.ammo -= sp.jet ? 0.8 : 1;
           const ang = p.a + (this.rand() - 0.5) * 0.04;
           this.shoot(p, p.x + Math.cos(p.a) * sp.len * 0.45, p.y + Math.sin(p.a) * sp.len * 0.45, ang, muzzle, p.vx, p.vy, 0.75, (p.dmgMul || 1) * (p.power > 0 ? 2 : 1));
@@ -1281,7 +1314,7 @@
             const d = Math.hypot(dx(b.x, p.x), p.y - b.y);
             if (d < 95) this.damage(p, 16 * (1 - d / 160), b.owner);
           }
-          this.groundBlast(b.x, b.y, 80, 24, 10, b.side, b.owner);
+          this.groundBlast(b.x, b.y, 80, 24 * (b.blast || 1), 10, b.side, b.owner);
         }
       }
       this.bombs = this.bombs.filter((b) => !b.dead);
@@ -1299,7 +1332,7 @@
           const d = Math.hypot(dx(t.x, p.x), p.y - t.y);
           if (sam && terrain(p.x) - p.y < 120) continue; // nízko letící cíl SAM nevidí
           if (this.sightBlocked(t.x, t.y - 12, p.x, p.y)) continue; // za kouřovou clonou nebo v mraku
-          if (d < bd) { bd = d; best = p; }
+          if (d < bd && !this.hullBlocks(t, p)) { bd = d; best = p; }
         }
         if (!best) continue;
         if (sam) {
@@ -1359,7 +1392,7 @@
     collect(p, k) {
       const sp = PLANES[p.type];
       k.dead = true;
-      if (k.kind === 'repair') p.hp = Math.min(p.maxhp, p.hp + p.maxhp * 0.4);
+      if (k.kind === 'repair') { p.hp = Math.min(p.maxhp, p.hp + p.maxhp * 0.4); if (p.hp >= p.maxhp) p.lastHitBy = 0; } // opravený letoun už za starý zásah nespadne
       else if (k.kind === 'ammo') { p.ammo = MAX_AMMO; p.bombs = sp.bombs; p.flares = sp.flares || 0; }
       else if (k.kind === 'missile') p.missiles = Math.min((sp.missiles || 0) + 2, p.missiles + 2);
       else if (k.kind === 'power') p.power = POWER_T;
@@ -1404,6 +1437,7 @@
     }
 
     damage(p, amt, owner, src) {
+      if (this.truce) return; // hra skončila, letouny už tvoří jen pozadí výsledku
       if (p.only && p.only !== src) return; // cvičný cíl jen pro jednu zbraň
       if (p.st !== 'fly' || p.inv > 0 || (this.training && p.slot >= 0)) return; // ve výcviku hráče nic nezraní, jen náraz do země
       if (this.mode === 'bots' && p.slot >= 0) amt *= this.diff.dmg;
@@ -1412,17 +1446,18 @@
       p.hitT = 0.25;
       if (p.slot >= 0) this.event('ouch', p.x, p.y, 1, { slot: p.slot, pow: roundTo(Math.min(1, 0.25 + amt / 16), 2) }); // skutečně utržené poškození
       if (p.slot >= 0 && this.slots[p.slot] && this.slots[p.slot].mult) this.slots[p.slot].mult = 1; // zásah = konec série
-      if (owner) p.lastHitBy = owner;
+      if (owner) { p.lastHitBy = owner; p.lastHitT = this.t; }
       if (p.ai) p.ai.provoked = 3;
       if (p.hp <= 0) { p.shot = true; this.killPlane(p, owner, false); }
     }
 
-    creditKill(ownerId, pts, x, y) {
+    // air: letící cíl se počítá mezi sestřely, pozemní přinese jen body
+    creditKill(ownerId, pts, x, y, air) {
       if (this.over) return;
       const o = this.planeById(ownerId);
       if (o && (o.wing || o.escort)) { this.wingScore(pts, x, y); return; }
       const slot = this.pilotSlot(ownerId);
-      if (slot >= 0) this.slots[slot].kills++;
+      if (slot >= 0 && air) this.slots[slot].kills++;
       if (pts) this.addScore(ownerId, pts, true, x, y);
     }
 
@@ -1450,10 +1485,11 @@
 
     killPlane(p, owner, crash) {
       if (p.st !== 'fly') return;
+      // náraz se připíše poslednímu, kdo trefil: nedávno, nebo když letoun kvůli poškození táhlo k zemi
+      if (!owner && p.lastHitBy && (this.t - p.lastHitT < CREDIT_T || p.hp < p.maxhp * 0.4)) owner = p.lastHitBy;
       p.hp = 0;
       p.st = 'wreck';
       p.spin = (this.rand() < 0.5 ? -1 : 1) * (2 + this.rand() * 3);
-      if (!owner && p.lastHitBy) owner = p.lastHitBy;
       const o = owner ? this.planeById(owner) : null;
       const slot = owner ? this.pilotSlot(owner) : -1;
       if (slot >= 0 && this.slots[slot].side !== p.side && !this.over) {
@@ -1462,7 +1498,11 @@
         this.addScore(owner, sp.cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, true, p.x, p.y);
         if (this.mode === 'bots' && !this.training) this.combo(slot, p);
       }
-      if (p.ace && !this.over) { this.acesDown.push(p.ace); this.event('aceDown', p.x, p.y, 1, { ace: p.ace }); }
+      if (p.ace && !this.over) { // do deníku patří jen eso, které dostala naše strana
+        const ours = (slot >= 0 && this.slots[slot].side !== p.side) || !!(o && o.side !== p.side);
+        if (ours) this.acesDown.push(p.ace);
+        this.event('aceDown', p.x, p.y, 1, { ace: p.ace, ours });
+      }
       if (o && (o.wing || o.escort) && o.side !== p.side) this.wingScore(PLANES[p.type].cls === 'bomber' ? PTS.bomber : PTS[p.role] || PTS.std, p.x, p.y);
       const lead = this.leads.get(owner);
       if (lead != null && this.slots[lead].side !== p.side && !this.over) { this.slots[lead].kills++; this.event('score', p.x, p.y, 1, { slot: lead, pts: 0, mult: 1, wing: 1 }); }
@@ -1483,6 +1523,7 @@
           if (this.mode === 'bots' && !this.training) for (const q of this.slots) q.lives--; // zásoba letounů je společná
           sl.waiting = true;
           sl.respawnT = 2.6;
+          sl.out = this.noSpare(sl); // hned, ať hra neslibuje letoun, který nepřiletí
         }
         sl.respawnT -= dt;
         if (sl.respawnT <= 0 && sl.waiting) {
@@ -1491,7 +1532,7 @@
             continue;
           }
           // kooperace: poslední letoun má spoluhráč – čekat na jeho výsledek nebo na letoun navíc
-          sl.out = this.coop && sl.lives <= this.slots.filter((q) => q !== sl && !q.waiting).length;
+          sl.out = this.noSpare(sl);
           if (sl.out) continue;
           sl.waiting = false;
           const mate = this.leader(); // ve dvou se nový letoun připojí kousek za spoluhráčem
@@ -1507,6 +1548,11 @@
         }
       }
     }
+
+    // ve dvou: na hráče už nezbyl letoun, poslední má spoluhráč
+    noSpare(sl) { return !!this.coop && sl.lives > 0 && sl.lives <= this.slots.filter((q) => q !== sl && !q.waiting).length; }
+    // letoun, který hráč sleduje: svůj, nebo spoluhráčův, když už žádný nemá
+    eyes(slot) { const s = this.slots[slot]; return (s && s.out && this.humanPlane(1 - slot)) || this.humanPlane(slot); }
 
     basesLeft() { return this.bases.filter((b) => !b.dead && !b.home).length; }
 
@@ -1547,6 +1593,7 @@
           if (k === 'man') return p.man ? [p.man.k, roundTo(p.man.t, 2)] : 0;
           if (k === 'aceCd') return p.aceCd ? p.aceCd.map((c) => roundTo(c, 1)) : 0;
           if (k === 'evade') return roundTo(p.evade || 0, 2);
+          if (k === 'lockT') return Math.floor(p.lockT * 100 + 1e-6) / 100; // zaokrouhlení nahoru by hostu ukázalo zámek dřív
           if (k === 'stalled' || k === 'ab' || k === 'warn') return p[k] ? 1 : 0;
           if (k === 'ace') return p.ace || 0;
           return d != null ? roundTo(p[k], d) : p[k];

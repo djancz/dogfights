@@ -41,7 +41,8 @@ test('briefings, tips and orders are complete in both languages', () => {
     DF.LEVELS.forEach((lv, i) => {
       check(DF.levelName(i), `name ${i + 1}`);
       for (const era of [1, 2, 3]) check(DF.levelBrief(i, era), `brief ${i + 1}, era ${era}`);
-      for (const mode of ['Rot', 'Pilot', 'Mouse', 'Touch']) check(DF.levelTip(i, mode), `tip ${i + 1} ${mode}`);
+      for (const mode of ['Rot', 'Pilot', 'Mouse', 'Touch']) for (const era of [1, 2, 3]) check(DF.levelTip(i, mode, era), `tip ${i + 1} ${mode}, era ${era}`);
+      for (const mode of ['Rot', 'Pilot', 'Mouse']) check(DF.levelTip(i, mode, 1, true), `tip ${i + 1} ${mode} for two`);
     });
     for (let seed = 1; seed < 400; seed++) for (const era of [1, 2, 3]) {
       const o = DF.orders(seed, era);

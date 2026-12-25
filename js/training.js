@@ -37,7 +37,7 @@
       start(g, me, st) { st.full = false; },
       prog(g, me, inp, dt, st) {
         if (me.thr > 0.97) st.full = true;
-        return st.full ? (me.thr < 0.4 ? 1 : 0.5) : Math.min(0.45, me.thr * 0.45);
+        return st.full ? (me.thr < 0.5 ? 1 : 0.5) : Math.min(0.45, me.thr * 0.45);
       },
     },
     fire: {

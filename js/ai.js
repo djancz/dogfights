@@ -136,6 +136,7 @@
           d = d * 0.5 + dl * 0.5;
           if (q.ai && q.ai.engaged && q.ai.target === leader.id) d *= 0.5;
         }
+        if (g.sightBlocked(p.x, p.y, q.x, q.y)) d = d * 1.6 + 200; // přednost má soupeř, kterého vidí
         if (d < bd) { bd = d; tgt = q; }
       }
       if (p.slot < 0 && ai.target !== (tgt ? tgt.id : 0)) ai.engaged = false; // nový cíl: počkat na přidělení útoku
@@ -147,9 +148,9 @@
     if (tgt) {
       if (g.sightBlocked(p.x, p.y, tgt.x, tgt.y)) {
         blind = true;
-        if (!ai.seen || g.t - ai.seen.t > 3.5) ai.seen = { x: tgt.x + (Math.random() - 0.5) * 500, y: tgt.y + (Math.random() - 0.5) * 260, t: g.t };
+        if (!ai.seen || ai.seen.id !== tgt.id || g.t - ai.seen.t > 3.5) ai.seen = { id: tgt.id, x: tgt.x + (Math.random() - 0.5) * 500, y: tgt.y + (Math.random() - 0.5) * 260, t: g.t };
         tgt = { x: ai.seen.x, y: ai.seen.y, vx: 0, vy: 0, v: 0 };
-      } else ai.seen = { x: tgt.x, y: tgt.y, t: g.t };
+      } else ai.seen = { id: tgt.id, x: tgt.x, y: tgt.y, t: g.t };
     }
 
     // ---------- ústup: těžce poškozený bot se jednou odpoutá ----------
