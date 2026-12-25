@@ -112,9 +112,11 @@
   }
 
   // text přímo na obloze: tmavý proužek pod ním, ať je čitelný i na písku, sněhu a světlých mracích
-  function skyText(ctx, s, x, y, size, col) {
+  // max: do jaké šířky se musí vejít, jinak se zmenší
+  function skyText(ctx, s, x, y, size, col, max) {
     ctx.font = `${fontPx(size)}px ${FONT}`;
-    const w = ctx.measureText(s).width + 18, h = size + 5;
+    let w = ctx.measureText(s).width + 18; const h = size + 5;
+    if (w > max) { size = Math.max(9, Math.floor(size * max / w)); ctx.font = `${fontPx(size)}px ${FONT}`; w = ctx.measureText(s).width + 18; }
     ctx.fillStyle = 'rgba(18,13,8,0.5)'; ctx.fillRect(x - w / 2, y - size * 0.8 - 2, w, h);
     text(ctx, s, x, y, size, col, 'center');
   }
@@ -319,7 +321,10 @@
   const COL = {
     ally: { arrow: 'rgba(110,190,120,0.85)', text: '#9fd6a4', dot: '#8fd69a' },
     foe: { arrow: 'rgba(238,78,56,0.95)', text: '#ffb5a0', dot: '#f0593f' },
+    raid: { arrow: 'rgba(255,160,50,0.98)', text: '#ffd08a', dot: '#ff9d2e' }, // bombardér, kterého je třeba zastavit
   };
+  // nepřátelský bombardér v misi, kde na něm záleží: ohrožuje letiště, město nebo frontu
+  const raider = (g, p) => PLANES[p.type].cls === 'bomber' && p.side !== (g.slots[0] || {}).side && !!g.levelDef && !!(g.levelDef.home || g.levelDef.city || g.cfg.front);
 
   // Pohled jednoho hráče (nebo obou, když mají společný obraz): panely, esa, šipky k cílům mimo obraz.
   // v: { ctx, g, w, h, wts, split, local, coop, duel, mySide }, y0–y1 = svislý rozsah pohledu
@@ -355,8 +360,8 @@
       if (!shared && me && p.id === me.id) { if (local) planeMark(v, p, c, y0, y1); else selfMark(v, p); continue; }
       if (p.side !== mine && (!v.duel || split) && g.hidden(p)) continue; // v mraku o něm nevíme
       planeMark(v, p, c, y0, y1);
-      const mate = local && p.slot >= 0 ? p.slot + 1 + ' · ' : v.coop && p.slot >= 0 ? L('hud.mate') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
-      addArrow(p.x, p.y, p.slot >= 0 || p.escort ? 1 : 2, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) * metres(g)) + ' m' : '', c.text);
+      const mate = local && p.slot >= 0 ? p.slot + 1 + ' · ' : v.coop && p.slot >= 0 ? L('hud.mate') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : c === COL.raid ? L('hud.raider') + ' ' : '';
+      addArrow(p.x, p.y, p.slot >= 0 || p.escort || c === COL.raid ? 1 : 2, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) * metres(g)) + ' m' : '', c.text);
     }
     for (const b of g.bases || []) {
       if (b.dead) continue;
@@ -463,10 +468,10 @@
     ctx.beginPath(); ctx.moveTo(q.x - 8, Y - 9); ctx.lineTo(q.x + 8, Y - 9); ctx.lineTo(q.x, Y + 2); ctx.closePath(); ctx.stroke(); ctx.fill();
   }
 
-  // Vlastní letoun: nenápadná bílá stříška po startu a po celou dobu tam, kde letoun splývá s pozadím.
+  // Vlastní letoun: bílá stříška. Po startu zeslábne, ale nezmizí; výrazná zůstává, kde letoun splývá s pozadím nebo je na obrazovce malý.
   function selfMark(v, p) {
-    const a = Math.max(R.murky() ? 0.6 : 0, clamp((3.5 - v.g.t) / 0.8, 0, 0.8), p.inv > 0 ? 0.8 : 0);
-    if (!a) return;
+    const size = PLANES[p.type].len * R.cam.zoom / v.hk, lost = R.murky() || size < 46 || (v.g.clouds || []).some((c) => Math.hypot(dx(c.x, p.x) / (c.rx * 1.35), (p.y - c.y) / (c.ry * 1.5)) < 1);
+    const a = Math.max(lost ? 0.62 : 0.3, clamp((3.5 - v.g.t) / 0.8, 0, 0.8), p.inv > 0 ? 0.8 : 0);
     const { ctx } = v, q = v.wts(p.x, p.y), y = q.y - PLANES[p.type].len * 0.5 * R.cam.zoom / v.hk - 10;
     ctx.globalAlpha = a; ctx.lineCap = ctx.lineJoin = 'round';
     for (const [col, w] of [['rgba(18,13,8,0.7)', 5], ['#fffaf0', 2.4]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(q.x - 7, y - 5); ctx.lineTo(q.x, y + 1); ctx.lineTo(q.x + 7, y - 5); ctx.stroke(); }
@@ -484,14 +489,16 @@
       ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff6dc'; ctx.fillText(String(p.slot + 1), q.x, y + 2); return;
     }
     ctx.globalAlpha = 0.85; ctx.fillStyle = c.dot; ctx.strokeStyle = 'rgba(18,13,8,0.7)'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
-    ctx.beginPath(); ctx.moveTo(q.x - 5.5, y - 6); ctx.lineTo(q.x + 5.5, y - 6); ctx.lineTo(q.x, y + 1.5); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.globalAlpha = 1;
-    if (c !== COL.foe || p.hp >= p.maxhp || p.ace) return; // eso má vlastní velký ukazatel
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(q.x - 14, y - 11, 28, 4);
-    ctx.fillStyle = c.dot; ctx.fillRect(q.x - 13, y - 10, 26 * clamp(p.hp / p.maxhp, 0, 1), 2);
+    const raid = c === COL.raid, s = raid ? 1.45 : 1;
+    ctx.beginPath(); for (const top of raid ? [y - 9, y] : [y]) { ctx.moveTo(q.x - 5.5 * s, top - 6 * s); ctx.lineTo(q.x + 5.5 * s, top - 6 * s); ctx.lineTo(q.x, top + 1.5); ctx.closePath(); } ctx.stroke(); ctx.fill(); ctx.globalAlpha = 1; // bombardér má dvojitou a větší značku
+    if (c === COL.ally || p.hp >= p.maxhp || p.ace) return; // eso má vlastní velký ukazatel
+    const by = y - (raid ? 24 : 11);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(q.x - 14, by, 28, 4);
+    ctx.fillStyle = c.dot; ctx.fillRect(q.x - 13, by + 1, 26 * clamp(p.hp / p.maxhp, 0, 1), 2);
   }
 
   // dva hráči proti sobě u jedné obrazovky: hráč 1 zeleně, hráč 2 červeně; jinak vlastní strana zeleně, nepřítel červeně
-  const teamColor = (v, p) => (p.side === v.mySide ? COL.ally : COL.foe);
+  const teamColor = (v, p) => (p.side === v.mySide ? COL.ally : raider(v.g, p) ? COL.raid : COL.foe);
 
   // střed nahoře: skóre, název mise, zbývající cíle
   function drawCenter(v) {
@@ -508,13 +515,13 @@
     const nb = g.bases.filter((b) => !b.home).length, bl = g.basesLeft();
     // skóre ×násobič; ve dvou společné skóre a zásoba letounů (násobiče mají hráči pod svými panely)
     if (g.training) { trainPanel(ctx, g.training, w); return; }
-    const pw = 300;
-    plate(ctx, w / 2 - pw / 2, 6, pw, 58);
+    const pw = 264;
+    plate(ctx, w / 2 - pw / 2, 6, pw, 48);
     const sc = String(g.slots.reduce((n, q) => n + (q.score || 0), 0)).padStart(7, '0');
-    text(ctx, sc, w / 2 - 24, 40, 26, '#f6dc96', 'center');
-    if (v.coop) { planeIcon(ctx, sl.type, w / 2 + 76, 30, 24, sl.paint); text(ctx, String(Math.max(0, sl.lives)), w / 2 + 112, 38, 20, '#f6dc96', 'center'); }
-    else text(ctx, '×' + (sl.mult || 1), w / 2 + 92, 40, 20, (sl.mult || 1) > 1 ? '#ffb85a' : '#b8a27a', 'center');
-    text(ctx, g.survival ? L('sv.hud', { n: g.survival.wave }) : g.cfg.front ? L('fr.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 57, 12, '#c9b48a', 'center');
+    text(ctx, sc, w / 2 - 22, 33, 21, '#f6dc96', 'center');
+    if (v.coop) { planeIcon(ctx, sl.type, w / 2 + 66, 25, 22, sl.paint); text(ctx, String(Math.max(0, sl.lives)), w / 2 + 100, 32, 18, '#f6dc96', 'center'); }
+    else text(ctx, '×' + (sl.mult || 1), w / 2 + 84, 33, 18, (sl.mult || 1) > 1 ? '#ffb85a' : '#b8a27a', 'center');
+    text(ctx, g.survival ? L('sv.hud', { n: g.survival.wave }) : g.cfg.front ? L('fr.name') : g.cfg.orders ? DF.ordersName(g.cfg.orders) : `${g.cfg.level + 1}. ${DF.levelName(g.cfg.level)}`, w / 2, 49, 12, '#c9b48a', 'center');
     // životy (ikony letadla)
     const lifeY = PLANES[sl.type].missiles ? 172 : 136, lives = v.coop ? 0 : Math.max(0, sl.lives);
     for (let i = 0; i < Math.min(8, lives); i++) planeIcon(ctx, sl.type, 36 + i * 30, lifeY, 24, sl.paint);
@@ -530,13 +537,15 @@
       const alive = all.filter((t) => !t.dead).length;
       parts.push(`${DF.targetName(kind, g.era)}${all.length > 1 ? ` ${alive}/${all.length}` : alive ? '' : ' ✔'}`);
     }
-    const ty = v.split ? 80 : 128; // při rozdělení je radar na předělu, úkoly se posunou na jeho místo
-    if (g.cfg.front) frontBar(ctx, g, w, v.split ? ty + 9 : ty);
-    else if (parts.length) skyText(ctx, parts.join('  ·  '), w / 2, ty, 13, '#f1e8cf');
-    const goals = goalTexts(g);
-    if (goals.length) skyText(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, ty + 18, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080');
-    else if (goHome(g)) skyText(ctx, L(g.levelDef.rescue ? 'hud.goHomeMen' : 'hud.goHome'), w / 2, ty + 19, 14, '#b8e08a');
-    else if (!left && !g.cfg.front && (bl || g.targetsLeft())) skyText(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080');
+    // Co hoří, je první a největší; při rozdělení je radar na předělu a úkoly se posunou na jeho místo.
+    const goals = goalTexts(g), hot = goals.some((q) => q.hot), rows = [];
+    if (g.cfg.front) frontBar(ctx, g, w, v.split ? 89 : 122);
+    else if (parts.length) rows.push([parts.join('  ·  '), 14, '#f1e8cf']);
+    if (goals.length) rows[hot ? 'unshift' : 'push']([goals.map((q) => q.s).join('  ·  '), hot ? 16 : 14, hot ? '#ff9a6a' : '#f0c080']);
+    else if (goHome(g)) rows.push([L(g.levelDef.rescue ? 'hud.goHomeMen' : 'hud.goHome'), 15, '#b8e08a']);
+    else if (!left && !g.cfg.front && (bl || g.targetsLeft())) rows.push([L('hud.goal'), 14, '#f0c080']);
+    let ty = v.split ? 80 : g.cfg.front ? 140 : 122;
+    for (const [s, size, col] of rows) { skyText(ctx, s, w / 2, ty, size, col, w - 24); ty += size + 7; }
     // wingman: výdrž pod řadou zbývajících letounů
     const wing = wingOf(g);
     if (wing) {
@@ -586,7 +595,7 @@
     }
     for (const p of g.planes) {
       if (p.st === 'gone') continue;
-      if (p.st === 'fly' && (v.duel ? v.split : teamColor(v, p) === COL.foe) && g.hidden(p)) continue; // rozdělený souboj má radar společný: v mraku na něm není nikdo
+      if (p.st === 'fly' && (v.duel ? v.split : teamColor(v, p) !== COL.ally) && g.hidden(p)) continue; // rozdělený souboj má radar společný: v mraku na něm není nikdo
       const [px, py] = rpos(p.x, p.y);
       const big = PLANES[p.type].cls === 'bomber';
       ctx.fillStyle = p.st === 'wreck' ? '#888' : teamColor(v, p).dot;
@@ -642,7 +651,7 @@
     topHeight: (view) => (view == null ? topPad : SPLIT_TOP[view]) * hudScale(),
     fullTop: () => TOP * hudScale(),
     scale: () => hudScale(),
-    // opts: { local: dva hráči u jedné obrazovky, viewSlots: čí letouny se sledují, aim: { at, foe } = kam mířit na který letoun }
+    // opts: { local: dva hráči u jedné obrazovky, viewSlots: čí letouny se sledují, aim: { at, foe } = kam mířit na který letoun, over: už je vidět výsledek }
     draw(ctx, g, opts) {
       const sz = R.size(), hk = hudScale(), w = sz.w / hk, h = sz.h / hk;
       const slots = opts.viewSlots, split = R.views() > 1;
@@ -652,13 +661,14 @@
       };
       minText = DF.Touch.on ? Math.min(13, 9.6 / hk) : 0;
       topPad = split ? SPLIT_TOP[0] : g.training ? Math.max(trainTop(g, w) + trainH, g.training.reached('fire') ? trainRadar(w) + 44 : 0) : TOP;
+      if (opts.over) return; // pod výsledkem by šipky a odpočty jen rušily
       ctx.save();
       ctx.scale(hk, hk);
       if (split) for (const s of slots) { R.useView(s); drawView(v, [s], s * h / 2, (s + 1) * h / 2); }
       else drawView(v, slots, 0, h);
       if (split) drawDivider(ctx, w, h / 2);
       drawCenter(v);
-      if (!g.training || g.training.reached('fire')) drawRadar(v, slots, split ? h / 2 - 20 : g.training ? trainRadar(w) : 70);
+      if (!g.training || g.training.reached('fire')) drawRadar(v, slots, split ? h / 2 - 20 : g.training ? trainRadar(w) : 60);
       if (g.mode === 'bots') drawAce(v, slots);
       drawTitle(v);
       drawBanners(ctx, w);

@@ -69,6 +69,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každá má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Směr ukazují žluté šipky s názvem cíle.
+  Nepřátelský bombardér, který míří na naše letiště, město nebo frontu, má oranžovou značku.
   Kulomety vzducholodi nestřílejí skrz její trup: shora vás ohrozí jen horní, zdola jen dolní.
 - **Průzkum (11. mise):** proleťte nízko vyznačenými rámečky nad čtyřmi nepřátelskými tábory, dokud necvakne závěrka, a snímky dovezte domů. Bojovat nemusíte.
 - **Obr (12. mise):** na naše letiště letí obří čtyřmotorový letoun s vlastními střeleckými věžemi. Trup má pancéřovaný, dokud mu nevyřadíte všechny motory;

@@ -500,7 +500,7 @@
           const X = xx + m * LP * cam.zoom - wpx / 2;
           if (X > VW || X + wpx < 0) continue;
           const Y = layerY(0.7 + c.k * 0.5, c.y * 0.9) - hpx / 2;
-          ctx.globalAlpha = (theme.night ? 0.28 : 0.85) * (behind ? 0.7 : 0.95);
+          ctx.globalAlpha = (theme.night ? 0.28 : 0.68) * (behind ? 0.7 : 0.95); // slabší než mraky, ve kterých se dá schovat
           ctx.drawImage(spr, X, Y, wpx, hpx);
         }
         break;

@@ -967,7 +967,7 @@
     // kamera
     updateCamera(g, dt);
     if (R.views() > 1) for (const i of S.viewSlots) { R.useView(i); R.draw(g, [i]); } else R.draw(g, S.viewSlots);
-    DF.Hud.draw(R.ctx(), g, { local: S.local, viewSlots: S.viewSlots, aim: S.coach && S.coach.aim });
+    DF.Hud.draw(R.ctx(), g, { local: S.local, viewSlots: S.viewSlots, aim: S.coach && S.coach.aim, over: ended });
 
     // motor
     const me = ended ? null : g.eyes(S.viewSlots[0]);

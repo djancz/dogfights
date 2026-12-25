@@ -69,6 +69,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
 - **Missions with briefings:** every mission has an objective and a tip. Besides planes you destroy observation balloons
   (radar aerostats in the modern era), an airship (AWACS), a supply train, ground bases and warships at sea. Yellow arrows with the name of the target show the way.
+  An enemy bomber on its way to our airfield, the city or the front has an orange mark.
   The guns of an airship cannot fire through its hull: from above only the top one can reach you, from below only the lower one.
 - **Reconnaissance (mission 11):** fly low through the marked frames over four enemy camps until the camera shutter clicks, then bring the photos home. Fighting is optional.
 - **The Giant (mission 12):** a huge four-engined aircraft with its own gun turrets heads for our airfield. Its hull is armoured until you knock out all the engines;
