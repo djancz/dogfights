@@ -814,7 +814,7 @@
 
     // motor
     const me = ended ? null : g.eyes(S.viewSlots[0]);
-    if (me && me.st === 'fly' && !paused) DF.Audio.engine(true, me.v, me.thr, g.era, me.ab); else DF.Audio.engine(false, 0, 0, g.era);
+    if (me && me.st === 'fly' && !paused) DF.Audio.engine(true, me.v, me.thr, g.era, me.ab, DF.clamp((DF.STALL_NEAR - me.v / PLANES[me.type].stall) / (DF.STALL_NEAR - 1), 0, 1)); else DF.Audio.engine(false, 0, 0, g.era);
     // motor nejbližšího nepřítele a hudba podle toho, jestli se bojuje
     const foe = me && me.st === 'fly' && !paused && !S.local ? nearestFoe(g, me, 1300) : null;
     DF.Audio.foeEngine(foe && foe.d < 900 ? { d: foe.d, p: foe.dx / 500, v: foe.p.v, closing: -((foe.p.vx - me.vx) * foe.dx + (foe.p.vy - me.vy) * foe.dy) / Math.max(1, foe.d) } : null, g.era);

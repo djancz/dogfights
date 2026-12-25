@@ -3,6 +3,7 @@
   const DF = window.DF;
   let ctx = null, master = null, sfx = null, noiseBuf = null, eng = null;
   let muted = false, cockpitT = 0, jet = null, foe = null, whizzT = 0;
+  const cough = { until: 0, next: 0 }; // vynechávání motoru těsně nad pádovou rychlostí
   const MASTER = 0.75;
   // hlasitost efektů a hudby po čtvrtinách (0–4)
   const VOL = 4, vol = { sound: VOL, music: VOL };
@@ -285,8 +286,11 @@
       foe.hiss.gain.setTargetAtTime(era === 3 ? 1 : 0.08, t, 0.1);
       if (foe.p) foe.p.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, st.p)), t, 0.06);
     },
-    engine(on, speed, thr, era, ab) {
+    // strain 0–1: jak blízko je pádová rychlost; motor při tom vynechává
+    engine(on, speed, thr, era, ab, strain) {
       if (!ctx) return;
+      if (strain > 0 && ctx.currentTime > cough.next) { cough.until = ctx.currentTime + 0.05; cough.next = ctx.currentTime + 0.12 + Math.random() * 0.34 * (1.5 - strain); }
+      const dip = strain > 0 && ctx.currentTime < cough.until;
       if (!eng) {
         const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
         o1.type = 'sawtooth'; o2.type = 'square';
@@ -311,7 +315,7 @@
         }
         const k = on && !muted ? 1 : 0;
         jet.f.frequency.setTargetAtTime(300 + thr * 500 + (ab ? 500 : 0), t, 0.2);
-        jet.g.gain.setTargetAtTime(k * (0.06 + thr * 0.05 + (ab ? 0.09 : 0)), t, 0.2);
+        jet.g.gain.setTargetAtTime(k * (0.06 + thr * 0.05 + (ab ? 0.09 : 0)) * (dip ? 0.35 : 1), t, strain > 0 ? 0.03 : 0.2);
         jet.o.frequency.setTargetAtTime(700 + speed * 0.9 + thr * 300, t, 0.2);
         jet.og.gain.setTargetAtTime(k * 0.006, t, 0.2);
         eng.g.gain.setTargetAtTime(0, t, 0.1);
@@ -322,7 +326,7 @@
       eng.o1.frequency.setTargetAtTime(base, t, 0.08);
       eng.o2.frequency.setTargetAtTime(base * 1.505, t, 0.08);
       eng.f.frequency.setTargetAtTime(260 + thr * 380, t, 0.1);
-      eng.g.gain.setTargetAtTime(on && !muted ? 0.05 + thr * 0.035 : 0, t, 0.15);
+      eng.g.gain.setTargetAtTime(on && !muted ? (0.05 + thr * 0.035) * (dip ? 0.25 : 1) : 0, t, strain > 0 ? 0.02 : 0.15);
     },
   };
 })();

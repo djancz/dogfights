@@ -244,6 +244,7 @@
   // obtížnost: skill a výdrž nepřátel, kolik jich smí útočit naráz na jednoho, počet letounů a síla zásahů do hráče,
   // flak = prodleva mezi výstřely děl, crate = pod jakou výdrží spadne po odražené vlně bedna s opravou
   DF.DIFFS = ['easy', 'normal', 'hard'];
+  DF.STALL_NEAR = 1.2; // pod tímto násobkem pádové rychlosti hra varuje, že letoun ztrácí vztlak
   DF.DIFF = {
     easy: { skill: 0.68, hp: 0.7, attackers: 1, lives: 6, dmg: 0.7, flak: 1.8, crate: 0.9 },
     normal: { skill: 0.9, hp: 0.78, attackers: 2, lives: 4, dmg: 1, flak: 1.3, crate: 0.75 },

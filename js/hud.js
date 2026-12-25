@@ -133,7 +133,11 @@
       bar(ctx, px + 48, y + 51, w - 48, 10, plane.ammo / 120, plane.ammo < 20 ? '#c9422f' : '#e0c36a');
       const kmh = Math.round(plane.v * (sp.kmh || 0.9));
       const alt = Math.max(0, Math.round(-plane.y * metres(g)));
-      text(ctx, `${kmh} km/h   ${alt} m`, px, y + 80, 12, plane.stalled ? '#ff7a5a' : '#f1e8cf');
+      const slow = !plane.stalled && plane.st === 'fly' && plane.v < sp.stall * DF.STALL_NEAR; // blízko pádové rychlosti
+      text(ctx, `${kmh} km/h`, px, y + 80, 12, plane.stalled ? '#ff7a5a' : slow ? '#ffb52e' : '#f1e8cf');
+      const sw = ctx.measureText(`${kmh} km/h`).width;
+      if (slow) { ctx.fillStyle = '#ffb52e'; ctx.beginPath(); ctx.moveTo(px + sw + 5, y + 72); ctx.lineTo(px + sw + 14, y + 72); ctx.lineTo(px + sw + 9.5, y + 79); ctx.fill(); }
+      text(ctx, `${alt} m`, px + sw + 20, y + 80, 12, '#f1e8cf');
       if (sp.bombs > 0) { // bomby jako ikonky
         for (let i = 0; i < sp.bombs; i++) {
           const bx = px + w - 6 - i * 10, by = y + 76;
@@ -309,7 +313,7 @@
     for (const p of g.planes) {
       if (p.st !== 'fly') continue;
       const c = teamColor(v, p);
-      if (!shared && me && p.id === me.id) { if (local) planeMark(v, p, c, y0, y1); continue; }
+      if (!shared && me && p.id === me.id) { if (local) planeMark(v, p, c, y0, y1); else selfMark(v, p); continue; }
       if (p.side !== mine && (!v.duel || split) && g.hidden(p)) continue; // v mraku o něm nevíme
       planeMark(v, p, c, y0, y1);
       const mate = v.coop && p.slot >= 0 ? L(!local ? 'hud.mate' : p.slot ? 'hud.p2' : 'hud.p1') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
@@ -370,11 +374,26 @@
     }
   }
 
+  // Vlastní letoun: nenápadná bílá stříška po startu a po celou dobu tam, kde letoun splývá s pozadím.
+  function selfMark(v, p) {
+    const a = Math.max(R.murky() ? 0.6 : 0, clamp((3.5 - v.g.t) / 0.8, 0, 0.8), p.inv > 0 ? 0.8 : 0);
+    if (!a) return;
+    const { ctx } = v, q = v.wts(p.x, p.y), y = q.y - PLANES[p.type].len * 0.5 * R.cam.zoom / v.hk - 10;
+    ctx.globalAlpha = a; ctx.lineCap = ctx.lineJoin = 'round';
+    for (const [col, w] of [['rgba(18,13,8,0.7)', 5], ['#fffaf0', 2.4]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(q.x - 7, y - 5); ctx.lineTo(q.x, y + 1); ctx.lineTo(q.x + 7, y - 5); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  }
+
   // Značka nad letounem v obraze: trojúhelník v barvě strany, u dvou hráčů číslo hráče; poškozený nepřítel má i ukazatel výdrže.
   function planeMark(v, p, c, y0, y1) {
     const { ctx, w } = v, q = v.wts(p.x, p.y), k = R.cam.zoom / v.hk, y = q.y - PLANES[p.type].len * (PLANES[p.type].cls === 'bomber' ? 0.34 : 0.5) * k - 9;
     if (q.x < 0 || q.x > w || y < y0 + 4 || y > y1) return;
-    if (p.slot >= 0 && v.local) { text(ctx, String(p.slot + 1), q.x, y + 3, 13, c.dot, 'center'); return; }
+    if (p.slot >= 0 && v.local) { // hráči u jedné obrazovky: 1 v kolečku, 2 ve čtverci
+      ctx.fillStyle = 'rgba(18,13,8,0.82)'; ctx.strokeStyle = c.dot; ctx.lineWidth = 2; ctx.beginPath();
+      if (p.slot) ctx.rect(q.x - 8.5, y - 11, 17, 17); else ctx.arc(q.x, y - 2.5, 9.5, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff6dc'; ctx.fillText(String(p.slot + 1), q.x, y + 2); return;
+    }
     ctx.globalAlpha = 0.75; ctx.fillStyle = c.dot; ctx.beginPath(); ctx.moveTo(q.x - 5.5, y - 6); ctx.lineTo(q.x + 5.5, y - 6); ctx.lineTo(q.x, y + 1.5); ctx.fill(); ctx.globalAlpha = 1;
     if (c !== COL.foe || p.hp >= p.maxhp || p.ace) return; // eso má vlastní velký ukazatel
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(q.x - 14, y - 11, 28, 4);
@@ -500,8 +519,8 @@
       const n = g.enginesLeft(big), all = DF.GIANTS[g.era].engines.length;
       plate(ctx, x, y, W, 44, 0.86);
       ctx.font = `17px ${DISPLAY}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffc9a8'; ctx.fillText(DF.targetName('giant', g.era), x + 18, y + 20);
-      text(ctx, L('hud.engines'), x + W - 24 - all * 15, y + 19, 11, '#c9bd98', 'right');
-      for (let i = 0; i < all; i++) { ctx.fillStyle = i < n ? '#ffb85a' : 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(x + W - 24 - (all - 1 - i) * 15, y + 15, 5, 0, Math.PI * 2); ctx.fill(); }
+      text(ctx, L(n ? 'hud.engines' : 'hud.hullOpen'), x + W - (n ? 24 + all * 15 : 18), y + 19, 12, n ? '#ffd36a' : '#ff9a7a', 'right');
+      for (let i = 0; n && i < all; i++) { ctx.fillStyle = i < n ? '#ffb85a' : 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(x + W - 24 - (all - 1 - i) * 15, y + 15, 5, 0, Math.PI * 2); ctx.fill(); }
       bar(ctx, x + 18, y + 27, W - 36, 9, big.hp / big.maxhp, n ? '#8a8f95' : '#d8553c');
       y -= 50;
     }

@@ -18,6 +18,8 @@
   let objects = [], clouds = [], grain = null, balloons = [];
   let sky = null; // bitmapy oblohy pro dané téma: { deco, cover, cirrus, rays }
   let parts = [], trailAcc = 0; // trailAcc: zlomek další částice kouře za raketou
+  const MUZZLE_T = 0.05, muzzle = new Map(); // id letounu -> { t: zbývající čas, len: délka } plamene u hlavně
+  const engines = new Map(); // id motoru obra -> { hp, t: kdy naposledy utrpěl zásah }
   let popups = []; // body u zničených cílů
   const trails = new Map(); // stopy z křídel: id letadla -> { pts, a }
   const hurt = [0, 0]; // červený okraj obrazu po zásahu vlastního letounu, podle hráče
@@ -278,7 +280,7 @@
       if (sky.rays) { // dvě vrstvy paprsků se pomalu otáčejí proti sobě
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(sxp, syp);
         const size = Math.max(VW, VH) * (theme.sunLow ? 1.15 : 0.95);
-        for (const k of [1, -1]) { ctx.save(); ctx.rotate(time * 0.012 * k + (k > 0 ? 0 : 1.1)); ctx.globalAlpha = (theme.sunLow ? 0.3 : 0.2) * (0.85 + 0.15 * Math.sin(time * 0.5 + k)); ctx.drawImage(sky.rays, -size / 2, -size / 2, size, size); ctx.restore(); }
+        for (const k of [1, -1]) { ctx.save(); ctx.rotate(time * 0.012 * k + (k > 0 ? 0 : 1.1)); ctx.globalAlpha = (theme.sunLow ? 0.26 : 0.17) * (0.85 + 0.15 * Math.sin(time * 0.5 + k)); ctx.drawImage(sky.rays, -size / 2, -size / 2, size, size); ctx.restore(); }
         ctx.restore();
       }
       ctx.fillStyle = theme.sunLow ? '#ffd9a0' : '#fff7d6';
@@ -1295,6 +1297,9 @@
   // vibrace ovladače: online hráč má vždy první gamepad; klidný režim je vypíná spolu s otřesy obrazu
   const rumble = (viewSlots, slot, k, ms) => { if (!calm) DF.Input.rumble(viewSlots.length > 1 ? slot : 0, k, ms); };
 
+  // má letoun kulomety pevně v přídi? (střelci bombardéru míří do všech stran)
+  const fixedGuns = (g, id) => { const p = g.planeById && g.planeById(id); return !!p && PLANES[p.type].cls !== 'bomber'; };
+
   // silent = jen obraz (souboj botů na pozadí menu)
   const MUTE = new Proxy({}, { get: () => () => { /* ticho */ } });
   R.consumeEvents = function (g, viewSlots, silent) {
@@ -1311,7 +1316,9 @@
         case 'flip': if (mine(e)) A.flip(); break;
         case 'pickup': fx.ring(e.x, e.y, 50); if (mine(e)) { A.pickup(); popups.push({ x: e.x, y: e.y - 10, text: DF.t('pick.' + e.kind), t: 0, wing: true, slot: e.slot }); } break;
         case 'baseDown': if (terrain(e.x) - e.y < 60) addColumn(e.x, 1.35, 120); explosion(e.x, e.y - 20, 1.6); A.baseDown(Math.max(0.3, v)); break;
-        case 'shot': fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); if (v > 0.55 && e.id && Math.random() < 0.6) casing(e, g); if (v > 0.02) A.shot(v); break;
+        case 'shot':
+          if (e.id && fixedGuns(g, e.id)) muzzle.set(e.id, { t: MUZZLE_T, len: 20 + Math.random() * 12 }); else { fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); }
+          if (v > 0.55 && e.id && Math.random() < 0.6) casing(e, g); if (v > 0.02) A.shot(v); break;
         case 'flak': fx.smoke(e.x, e.y, 0, -20, 5, 0.6, 0.6); if (v > 0.02) A.flak(v); break;
         case 'burst': // černý obláček protiletadlového granátu
           fx.flash(e.x, e.y, 16); addLight(e.x, e.y, 90, 0.16);
@@ -1635,6 +1642,7 @@
         fx.smoke(lx, terrain(lx) - 44, -t.dir * 20, -40, 7, 1.6, -0.6);
       }
     }
+    for (const [id, m] of muzzle) if ((m.t -= dt) <= 0) muzzle.delete(id);
     // stopa: vlákno světlého kouře za raketou, stejně husté při každé obnovovací frekvenci
     trailAcc += dt * 70;
     const n = Math.floor(trailAcc); trailAcc -= n;
@@ -1717,7 +1725,8 @@
     ctx.globalAlpha = 1;
   }
 
-  function drawEmissive(g) {
+  function drawEmissive(g, viewPlanes) {
+    const own = (viewPlanes && g.slots[viewPlanes[0]] || {}).side;
     if (lights.length || beams.length) { ctx.globalCompositeOperation = 'lighter'; drawBeams(); drawLights(); ctx.globalCompositeOperation = 'source-over'; }
     // střely (stopovky)
     ctx.lineCap = 'round';
@@ -1730,11 +1739,26 @@
       const grd = ctx.createLinearGradient(x1, y1, X, Y);
       if (b.flak) { grd.addColorStop(0, 'rgba(255,120,40,0)'); grd.addColorStop(1, 'rgba(255,170,70,1)'); ctx.lineWidth = Math.max(2.4, 3.2 * cam.zoom); }
       else if (b.hot) { grd.addColorStop(0, 'rgba(255,80,20,0)'); grd.addColorStop(1, 'rgba(255,190,90,1)'); ctx.lineWidth = Math.max(2.2, 3 * cam.zoom); }
-      else { grd.addColorStop(0, 'rgba(255,230,120,0)'); grd.addColorStop(1, 'rgba(255,255,190,1)'); ctx.lineWidth = Math.max(1.6, 2.2 * cam.zoom); }
+      else if (own == null || b.side === own) { grd.addColorStop(0, 'rgba(255,230,120,0)'); grd.addColorStop(1, 'rgba(255,255,190,1)'); ctx.lineWidth = Math.max(1.6, 2.2 * cam.zoom); }
+      else { grd.addColorStop(0, 'rgba(255,60,40,0)'); grd.addColorStop(0.65, 'rgba(255,84,56,0.95)'); grd.addColorStop(1, 'rgba(255,226,205,1)'); ctx.lineWidth = Math.max(1.8, 2.5 * cam.zoom); } // nepřátelské stopovky jsou červené
       ctx.strokeStyle = grd; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(X, Y); ctx.stroke();
     }
     ctx.lineCap = 'butt';
     ctx.globalCompositeOperation = 'lighter';
+    for (const p of g.planes) { // plamen u ústí hlavně, míří po směru palby a letí s letounem
+      const m = muzzle.get(p.id);
+      if (!m || p.st !== 'fly') continue;
+      const nose = PLANES[p.type].len * 0.46, X = wsx(p.x) + Math.cos(p.a) * nose * cam.zoom, Y = sy(p.y) + Math.sin(p.a) * nose * cam.zoom;
+      if (X < -60 || X > VW + 60 || Y < -60 || Y > VH + 60) continue;
+      const q = m.t / MUZZLE_T, L = m.len * (0.6 + 0.4 * q);
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(p.a); ctx.scale(cam.zoom, cam.zoom); ctx.globalAlpha = 0.35 + 0.65 * q;
+      const fl = ctx.createLinearGradient(-2, 0, L, 0);
+      fl.addColorStop(0, 'rgba(255,250,225,1)'); fl.addColorStop(0.35, 'rgba(255,205,110,0.9)'); fl.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = fl; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.quadraticCurveTo(L * 0.3, -5.5, L, 0); ctx.quadraticCurveTo(L * 0.3, 5.5, -2, 0); ctx.fill();
+      ctx.beginPath(); for (const s of [-1, 1]) { ctx.moveTo(0, 0); ctx.lineTo(L * 0.34, s * 8); ctx.lineTo(L * 0.2, s * 1.5); } ctx.fill(); // jazyky do stran
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
     for (const p of parts) {
       if (p.k !== 'fire' && p.k !== 'flash' && p.k !== 'spark' && p.k !== 'ring' && p.k !== 'star') continue;
       const dd = dx(cam.x, p.x);
@@ -1829,7 +1853,8 @@
     if (p.hitT > 0) { pg.fillStyle = `rgba(255,236,200,${Math.min(0.55, p.hitT * 2.4)})`; pg.fillRect(0, 0, S, S); } // zásah: letoun krátce zesvětlá
     pg.globalCompositeOperation = 'source-over';
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 3 * scale; ctx.shadowOffsetY = 2 * scale;
+    if (p.rim) { ctx.shadowColor = p.rim; ctx.shadowBlur = 4 * scale * dpr; } // za špatné viditelnosti světlý obrys místo stínu
+    else { ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 3 * scale; ctx.shadowOffsetY = 2 * scale; }
     ctx.drawImage(pbuf, 0, 0, S, S, X - S / 2 / dpr, Y - S / 2 / dpr, S / dpr, S / dpr);
     ctx.restore();
   }
@@ -1957,8 +1982,14 @@
     for (const u of g.turrets) { // střelecké věže a zakroužkované motory, které je potřeba vyřadit
       if (u.follow !== t.id) continue;
       if (u.kind === 'engine') {
-        ctx.strokeStyle = `rgba(245,210,90,${0.45 + 0.25 * Math.sin(time * 5)})`; ctx.lineWidth = Math.max(1.4, 2 * z); ctx.setLineDash([9 * z, 7 * z]); ctx.lineDashOffset = -time * 14 * z;
-        ctx.beginPath(); ctx.arc(X + dx(t.x, u.x) * z, Y + (u.y - 8 - t.y) * z, 25 * z, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        // zlatý oblouk na tmavém podkladu ubývá s výdrží motoru; zasažený motor krátce zesvětlá
+        const ex = X + dx(t.x, u.x) * z, ey = Y + (u.y - 8 - t.y) * z, e = engines.get(u.id) || { hp: u.hp, t: -9 };
+        if (u.hp < e.hp - 0.01) e.t = time;
+        e.hp = u.hp; engines.set(u.id, e);
+        const hot = time - e.t < 0.16;
+        ctx.strokeStyle = 'rgba(18,13,8,0.6)'; ctx.lineWidth = Math.max(3.4, 6.5 * z); ctx.beginPath(); ctx.arc(ex, ey, 25 * z, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = hot ? '#fffbe6' : '#ffc93f'; ctx.lineWidth = Math.max(1.8, (hot ? 5 : 3.4) * z);
+        ctx.beginPath(); ctx.arc(ex, ey, 25 * z, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(u.hp / (u.maxhp || u.hp), 0.04, 1)); ctx.stroke();
         continue;
       }
       const gx = X + dx(t.x, u.x) * z, gy = Y + (u.y - 8 - t.y) * z;
@@ -2271,6 +2302,7 @@
       let fs = p.fs;
       if (p.man && p.man.k === 4) fs = Math.cos(p.man.t * 14) * (p.f || 1); // výkrut: rychlé točení kolem osy
       drawLitPlane({ type: p.type, paint: p.paint, x: 0, y: 0, a: p.a, fs, id: p.id, thr: p.st === 'fly' ? p.thr : 0, ab: p.st === 'fly' && p.ab, missiles: p.missiles, hitT: p.hitT,
+        rim: !murky() || p.st !== 'fly' ? null : (viewPlanes || []).some((s) => g.slots[s] && g.slots[s].pid === p.id) ? 'rgba(244,248,255,0.95)' : 'rgba(222,232,244,0.4)',
         frac: p.maxhp ? p.hp / p.maxhp : 1, glow: lights.length ? lightAt(p.x, p.y) : null, beam: beams.some((b) => b.on === p.id) }, sx(cam.x + dd), sy(p.y), cam.zoom);
       if (p.armor > 0 && p.st === 'fly' && (p.armor > 2 || Math.floor(time * 6) % 2)) { // pancíř: bublina kolem letounu, před koncem bliká
         const len = PLANES[p.type].len * cam.zoom;
@@ -2294,7 +2326,7 @@
       ctx.globalCompositeOperation = 'source-over';
     }
 
-    drawEmissive(g);
+    drawEmissive(g, viewPlanes);
     drawLocks(g, viewPlanes);
     drawPopups(viewPlanes);
     if (theme.rain) drawRain();
@@ -2321,7 +2353,7 @@
       // náhodný posun vzoru přes jeho transformaci – vyplní se jen obraz, ne okraj navíc
       const pat = grainPat || (grainPat = ctx.createPattern(grain, 'repeat'));
       if (pat.setTransform && groundMat) { grainMat.e = Math.floor(Math.random() * 160); grainMat.f = Math.floor(Math.random() * 160); pat.setTransform(grainMat); }
-      ctx.globalAlpha = era === 1 ? 0.4 : era === 2 ? 0.28 : 0.12; ctx.fillStyle = pat; ctx.fillRect(0, 0, VW, VH);
+      ctx.globalAlpha = era === 1 ? 0.24 : era === 2 ? 0.18 : 0.1; ctx.fillStyle = pat; ctx.fillRect(0, 0, VW, VH);
       ctx.globalAlpha = 1;
     }
     // vinětace
@@ -2339,16 +2371,16 @@
       hgr.addColorStop(0, 'rgba(190,20,10,0)'); hgr.addColorStop(1, `rgba(190,20,10,${(hu * (calm ? 0.16 : 0.42)).toFixed(3)})`);
       ctx.fillStyle = hgr; ctx.fillRect(0, 0, VW, VH);
     }
-    if (era === 1) { // jemné škrábance filmu
-      ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
-      if (Math.random() < 0.25) { const x = Math.random() * VW; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + (Math.random() - 0.5) * 6, VH); ctx.stroke(); }
-    }
+
     ctx.restore();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
+  // noc, bouře, mlha a zataženo: letoun na pozadí splývá
+  const murky = () => !!(theme.night || theme.dark || themeName === 'fog');
+  R.murky = murky;
   R.worldToScreen = (wx, wy) => ({ x: wsx(wx), y: sy(wy) + VT });
   R.time = () => time;
-  R.clearFx = () => { parts = []; popups = []; chutes = []; trails.clear(); hurt.fill(0); shake = 0; };
+  R.clearFx = () => { parts = []; popups = []; chutes = []; trails.clear(); muzzle.clear(); engines.clear(); hurt.fill(0); shake = 0; };
   R.emitSpawn = (x, y) => fx.ring(x, y, 60);
 })();
