@@ -57,7 +57,7 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing
   a výsledek napoví, která těsně unikla.
 - **Nepřátelská esa:** každá éra má čtyři pojmenovaná esa s vlastním zbarvením a stylem boje – jedno útočí čelně, druhé uhýbá manévry, třetí je odolné,
-  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7, 10 a 12 a v každé páté vlně Přežití.
+  ale neobratné, a čtvrté se zraněné schová do mraků. Potkáte je v misích 7, 10, 12 a 16 a v každé páté vlně Přežití.
 - **Deník pilota:** (hlavní menu) součty a rekordy vašich letů a galerie sestřelených nepřátelských es.
 - **Hodnosti a zbarvení:** bod je za každou splněnou misi, každou medaili, každé nepřátelské eso v deníku, za dosažení 5., 10. a 15. vlny v Přežití a za každý den se splněným rozkazem dne. Body zvyšují hodnost
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
@@ -67,13 +67,19 @@ Zbraně jsou vpravo, esa dole uprostřed. Nejlíp se hraje na šířku.
 - **Průzkum (11. mise):** proleťte nízko vyznačenými rámečky nad čtyřmi nepřátelskými tábory, dokud necvakne závěrka, a snímky dovezte domů. Bojovat nemusíte.
 - **Obr (12. mise):** na naše letiště letí obří čtyřmotorový letoun s vlastními střeleckými věžemi. Trup má pancéřovaný, dokud mu nevyřadíte všechny motory;
   s každým ztraceným motorem letí pomaleji a níž a zbyde mu o dvě pumy méně. Nepoškozený zničí letiště hned prvním náletem.
+- **Kolona (13. mise):** k našemu letišti jedou náklaďáky a tanky. Jakmile dojedou na dostřel, začnou ho ostřelovat, a když ho zničí, mise je prohraná.
+  Na náklaďák stačí kulomety, na tank je potřeba puma.
+- **Město pod palbou (14. mise):** v noci na naše město letí vlny bombardérů. Každý ho přeletí dvakrát a pak odletí; mise je prohraná, když je v troskách všech pět čtvrtí.
+- **Za linií (15. mise):** za frontou čekají tři letci a ke každému jede nepřátelská hlídka. Proleťte nízko vyznačeným rámečkem, vyzvedněte je a dovezte domů.
+  Hlídky můžete i zastavit. Když nepřítel zajme všechny, mise je prohraná.
+- **Létající cirkus (16. mise):** proti vám stojí všechna čtyři esa éry.
 - **Vlny a obtížnost:** nepřátelé přilétají ve vlnách a na hráče útočí naráz nejvýš dva (na lehkou jen jeden), ostatní krouží opodál.
   Lehká, normální a těžká obtížnost mění sílu nepřátel, zásahů, palbu děl i počet letounů; rekordy se vedou pro každou zvlášť.
   Po odražené vlně spadne poškozenému hráči bedna s opravou (na těžkou jen při velkém poškození) a hned po návratu v novém letounu útočí jen jeden nepřítel.
 - **Bonusové cíle:** průzkumník po chvíli prchá, bombardéry shazují pumy na naše letiště, vzducholoď letí k frontě. Kdo tomu
   zabrání, dostane za každý cíl 1000 bodů, stejně jako za to, že v 6. misi ochrání náš bombardér. Neúspěch stojí jen bonus, mise pokračuje.
 - **Wingman:** od 4. mise letí s vámi spojenec, který jde hlavně po tom, kdo útočí na vás. Za jeho sestřely máte polovinu bodů.
-  V misích 8, 9, 10 a 12 ho po sestřelení nahradí s další vlnou nový.
+  V misích 8, 9, 10, 12, 14 a 16 ho po sestřelení nahradí s další vlnou nový.
 - **Mraky:** v hustých mracích vás nevidí stíhači, děla ani zaměřovače raket a nejste na radaru, pokud není nepřítel těsně u vás; ztratí vás i raketa, která už letí. Pro nepřítele platí totéž.
 - **Bombardéry** brání střelec, který nevidí pod letoun – útočte zespodu.
 - **Rychlé sestřely:** další sestřel do 6 sekund přidá bonusové body.
@@ -104,4 +110,4 @@ Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *D
 a kód jsou vlastní.
 
 ## Struktura
-`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `ground.js` + `ground_art.js` vozidla, město a sestřelení letci · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.

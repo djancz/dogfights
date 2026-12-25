@@ -57,7 +57,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits
   and the result tells you which one you only just missed.
 - **Enemy aces:** every era has four named aces with their own paint and fighting style – one attacks head-on, another dodges with manoeuvres, one is tough
-  but clumsy and one hides in the clouds when damaged. They appear in missions 7, 10 and 12 and in every fifth wave of Survival.
+  but clumsy and one hides in the clouds when damaged. They appear in missions 7, 10, 12 and 16 and in every fifth wave of Survival.
 - **Pilot's logbook:** (main menu) your totals and records and the gallery of enemy aces you have shot down.
 - **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook, for reaching waves 5, 10 and 15 in Survival and for each day you carry out the orders of the day. Points raise your rank
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
@@ -70,10 +70,16 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Waves and difficulty:** enemies arrive in waves and at most two attack the player at once (only one on easy); the others circle nearby.
   Easy, normal and hard change the strength of enemies, hits and gunfire and the number of planes; best scores are kept separately for each.
   After beating a wave a damaged player gets a repair crate (on hard only when badly hit), and right after you return in a new plane only one enemy attacks.
+- **The Column (mission 13):** trucks and tanks drive towards our airfield. Once in range they start firing at it, and if they destroy it, the mission is lost.
+  Guns are enough for a truck, a tank takes a bomb.
+- **City under Fire (mission 14):** waves of bombers come over our city at night. Each bomber passes twice and leaves; the mission is lost when all five districts are in ruins.
+- **Behind Enemy Lines (mission 15):** three airmen wait behind the front and an enemy patrol is on its way to each of them. Fly low through the marked frame to pick them up and bring them home.
+  You can also stop the patrols. If the enemy captures everybody, the mission is lost.
+- **The Flying Circus (mission 16):** all four aces of the era against you.
 - **Bonus objectives:** the scout runs away after a while, bombers drop bombs on our airfield, the airship heads for the front. Preventing
   each of these is worth 1000 points, and so is bringing our own bomber through mission 6. Failing only costs the bonus; the mission goes on.
 - **Wingman:** from mission 4 an ally flies with you and mostly goes after whoever is attacking you. You get half the points for its kills.
-  In missions 8, 9, 10 and 12 a new one arrives with the next wave if the first is shot down.
+  In missions 8, 9, 10, 12, 14 and 16 a new one arrives with the next wave if the first is shot down.
 - **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar, unless an enemy is right next to you; a missile already in flight loses you too. The same goes for the enemy.
 - **Bombers** defend themselves with a gunner who cannot see below the plane – attack from underneath.
 - **Quick kills:** another kill within 6 seconds earns bonus points.
@@ -104,4 +110,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.

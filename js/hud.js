@@ -190,6 +190,8 @@
 
   // průzkum: všechno je vyfocené, zbývá návrat
   const goHome = (g) => !!(g.levelDef && g.levelDef.recon && g.targets.length && !g.targetsLeft() && !g.over);
+  // za kolik sekund dojede k letci hlídka
+  const patrolIn = (g, t) => { const eta = g.patrolEta(t); return eta == null ? '' : ` ${Math.ceil(eta)} s`; };
 
   // stav vedlejších cílů: { s: text, hot: hoří }
   function goalTexts(g) {
@@ -200,8 +202,15 @@
       if (q.k === 'scout') { const run = q.flee; out.push({ s: run ? L('goal.scout.run') : L('goal.scout.eta', { s: s || 0 }), hot: run }); }
       else if (q.k === 'base' && g.home) { const p = Math.round(100 * g.home.hp / g.home.maxhp); out.push({ s: s == null ? L('goal.base.ok', { p }) : L('goal.base.eta', { s, p }), hot: (s != null && s < 12) || p < 50 }); }
       else if (q.k === 'escort') { const b = escortOf(g); if (b) { const p = Math.round(100 * b.hp / b.maxhp); out.push({ s: L('goal.escort.ok', { p }), hot: p < 45 }); } }
+      else if (q.k === 'column' && s != null) out.push({ s: L('goal.column.eta', { s }), hot: s < 25 });
       else if (q.k === 'front' && s != null) out.push({ s: L('goal.front.eta', { s, target }), hot: s < 25 });
     }
+    const lv = g.levelDef || {}, pct = (b) => Math.round(100 * b.hp / b.maxhp);
+    if (lv.city && !g.over) { // stav města zůstává vidět i po ztrátě bonusu: jeho pád je prohra
+      const all = g.blocks(), a = all.filter((b) => !b.dead).length, q = (g.goals || []).find((o) => o.k === 'city'), eta = q && q.eta != null ? Math.ceil(q.eta) : g.raidEta();
+      out.push({ s: L(eta == null ? 'goal.city.ok' : 'goal.city.eta', { s: eta, a, b: all.length }), hot: a < DF.CITY_KEEP || (eta != null && eta < 12) });
+    }
+    if (lv.column && g.home && g.home.hp < g.home.maxhp && !g.over) out.push({ s: L('goal.column.fire', { p: pct(g.home) }), hot: true });
     return out;
   }
 
@@ -331,12 +340,15 @@
       if (b.dead) continue;
       const raid = b.home && (g.goals || []).find((q) => q.k === 'base' && q.eta != null && q.eta < 40);
       if (!b.home) { goalArrow(b.x, b.y - b.h, L(g.training ? 'hud.depot' : 'hud.foeBase')); groundMark(v, b.x, b.y - b.h - 38, y0, y1); }
+      else if (b.kind === 'block') { if (g.home === b) addArrow(b.x, b.y - b.h, 0, 'base', 'rgba(110,190,120,0.9)', L('hud.city'), '#9fd6a4'); } // jedna šipka za celé město
       else if (raid && raid.eta < 15) addArrow(b.x, b.y - b.h, 0, 'base', `rgba(255,120,80,${0.7 + 0.3 * Math.sin(R.time() * 7)})`, L('hud.home'), '#ff9a7a'); // nálet je tu
       else if (raid || goHome(g)) addArrow(b.x, b.y - b.h, 0, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
     }
     for (const q of g.targets || []) {
-      if (q.dead) continue;
-      goalArrow(q.x, q.kind === 'photo' ? q.y - 130 : q.dir ? q.y - 30 : q.y, DF.targetName(q.kind, g.era));
+      if (q.dead || !g.needed(q)) continue;
+      const men = q.kind === 'airman', col = 'rgba(245,210,90,0.95)';
+      if (men) addArrow(q.x, q.y - 100, 0, 'target', g.patrolEta(q) < 20 ? 'rgba(255,120,80,0.95)' : col, L('hud.airman').toUpperCase() + patrolIn(g, q), '#f5d25a');
+      else goalArrow(q.x, q.kind === 'photo' ? q.y - 130 : q.dir ? q.y - 30 : q.y, DF.targetName(q.kind, g.era));
       if (q.dir) groundMark(v, q.x, q.y - q.h - 34, y0, y1);
     }
     for (const k of g.pickups || []) addArrow(k.x, k.y, 3, 'base', 'rgba(120,220,140,0.85)');
@@ -486,8 +498,8 @@
     if (left && !(g.levelDef && (g.levelDef.recon || g.levelDef.strike))) parts.push(L('hud.planes', { n: left })); // při průzkumu a náletu nejsou stíhači úkolem
     if (nb) parts.push(L('hud.bases', { a: bl, b: nb }));
     const T = g.targets || [];
-    for (const kind of ['balloon', 'airship', 'train', 'ship', 'photo', 'giant']) {
-      const all = T.filter((t) => t.kind === kind);
+    for (const kind of ['balloon', 'airship', 'train', 'ship', 'photo', 'giant', 'tank', 'truck', 'airman']) {
+      const all = T.filter((t) => t.kind === kind && g.needed(t));
       if (!all.length) continue;
       const alive = all.filter((t) => !t.dead).length;
       parts.push(`${DF.targetName(kind, g.era)}${all.length > 1 ? ` ${alive}/${all.length}` : alive ? '' : ' ✔'}`);
@@ -497,7 +509,7 @@
     else if (parts.length) text(ctx, parts.join('  ·  '), w / 2, ty, 13, '#f1e8cf', 'center');
     const goals = goalTexts(g);
     if (goals.length) text(ctx, goals.map((q) => q.s).join('  ·  '), w / 2, ty + 18, 12, goals.some((q) => q.hot) ? '#ff9a6a' : '#f0c080', 'center');
-    else if (goHome(g)) text(ctx, L('hud.goHome'), w / 2, ty + 18, 14, '#b8e08a', 'center');
+    else if (goHome(g)) text(ctx, L(g.levelDef.rescue ? 'hud.goHomeMen' : 'hud.goHome'), w / 2, ty + 18, 14, '#b8e08a', 'center');
     else if (!left && !g.training && (bl || g.targetsLeft())) text(ctx, L('hud.goal'), w / 2, ty + 18, 13, '#f0c080', 'center');
     // wingman: výdrž pod řadou zbývajících letounů
     const wing = wingOf(g);

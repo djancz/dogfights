@@ -95,12 +95,15 @@
       const dy = wantY - p.y;
       let dirA = cosA >= 0 ? 0 : Math.PI;
       // nálet: letět k základně protivníka, shodit sérii pum, přeletět a vrátit se na další průlet
-      let base = g.home && !g.home.dead && g.home.side !== p.side ? g.home : null;
+      let base = g.raidBase(p);
       if (p.escort) for (const b of g.bases) if (!b.dead && b.side !== p.side && (!base || Math.abs(dx(p.x, b.x)) < Math.abs(dx(p.x, base.x)))) base = b;
       if (base) {
         const d = dx(p.x, base.x);
-        if (ai.leg == null) { ai.leg = Math.sign(d) || 1; p.load = 5; }
-        if (d * ai.leg < -1300) { ai.leg = -ai.leg; p.load = 5; }
+        const city = base.kind === 'block' && DF.CITY_RAID;
+        if (ai.leg == null) { ai.leg = Math.sign(d) || 1; ai.runs = 1; p.load = city ? city.load : 5; }
+        if (d * ai.leg < -1300) {
+          if (city && ai.runs >= city.passes) p.task = 'leave'; else { ai.leg = -ai.leg; ai.runs++; p.load = city ? city.load : 5; }
+        }
         dirA = ai.leg > 0 ? 0 : Math.PI;
         const h = Math.max(0, base.y - base.h - p.y - 14);
         const fall = (Math.sqrt(900 + 760 * h) - 30) / 380; // doba pádu pumy z výšky h

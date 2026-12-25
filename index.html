@@ -29,6 +29,7 @@
     #ui > .panel { zoom:var(--ui, 1); max-width:min(940px, 94vw / var(--ui, 1)); max-height:calc(92vh / var(--ui, 1)); }
     #ui > .controls { max-width:min(1100px, 96vw / var(--ui, 1)); max-height:calc(96vh / var(--ui, 1)); }
     #ui > .logbook { max-height:calc(96vh / var(--ui, 1)); }
+    #ui > .levels { max-width:min(1120px, 96vw / var(--ui, 1)); }
   } }
   .panel.dark { color:var(--paper); border:2px solid #7a5a2a;
     background:
@@ -90,11 +91,12 @@
   .stat span:first-child { width:62px; text-align:right; }
   .stat i { flex:1; height:7px; background:rgba(0,0,0,.2); position:relative; }
   .stat i em { position:absolute; inset:0 auto 0 0; background:var(--red); }
-  .lv { display:grid; grid-template-columns: repeat(6, 1fr); gap:10px; margin-top:16px; }
-  .lv button { font-size:15px; padding:10px 6px; line-height:1.25; }
+  .lv { display:grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap:10px; margin-top:16px; }
+  .lv button { font-size:14px; padding:10px 3px; line-height:1.25; }
   .lv button b { font-size:24px; display:block; font-family:var(--display); font-weight:700; font-synthesis:none; }
   .lv button small { display:block; font-size:11px; opacity:.85; margin-top:2px; }
   .lv button small .mds { display:inline-flex; vertical-align:-1px; }
+  .levels { max-width:min(1120px, 96vw); }
   .lv-extra { display:flex; gap:10px; margin-top:10px; }
   .lv-extra button { flex:1; font-size:14px; padding:8px 10px; line-height:1.3; }
   .lv-extra button b { display:block; font-size:18px; font-family:var(--display); font-weight:700; font-synthesis:none; }
@@ -178,6 +180,7 @@
   .hint:empty { display:none; }
   #ui:not(:empty) ~ .hint { display:none; }
   @media (max-width: 900px) { .hint { font-size:12px; line-height:1.25; } }
+  @media (max-width: 700px) { .lv { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
   .era-card { width:276px; padding:18px 12px; }
   .era-card h3 { font-family:var(--display); font-weight:700; font-synthesis:none; margin:6px 0; font-size:24px; }
   .era-card canvas { width:226px; height:114px; margin-bottom:10px; } .era-card p { margin:8px 0 0; opacity:.75; }
@@ -198,8 +201,8 @@
     .notes { font-size:12px; gap:3px 18px; margin:6px 0 0; } .notes b { font-size:13px; } .touch-keys { margin:4px 0; gap:3px 14px; font-size:13px; }
     .era-card { width:min(236px, 29vw); padding:8px; } .era-card h3 { font-size:19px; margin:2px 0; } .era-card canvas { width:150px; height:76px; margin-bottom:4px; } .era-card p { margin:3px 0 0; }
     .seg button, .seg.lang button, .seg.snd button { font-size:13px; padding:4px 12px; }
-    .lv { gap:6px; margin-top:8px; } .lv button { padding:2px 5px; font-size:13px; line-height:1.15; } .lv button b { font-size:17px; }
-    .lv-extra { margin-top:7px; } .lv-extra button { padding:5px 10px; }
+    .lv { gap:6px; margin-top:8px; } .lv button { padding:2px 2px; font-size:12px; line-height:1.15; } .lv button b { font-size:17px; }
+    .lv-extra { margin-top:7px; } .lv-extra button { padding:5px 10px; } .lv-extra button small { display:none; } .levels { padding:8px 16px; } .levels .btns { margin-top:7px; }
     .brief-name { font-size:26px; margin:2px 0; } .brief-text { font-size:15px; line-height:1.3; } .brief hr { margin:6px 50px; } .brief h3 { display:none; }
     .brief-tip { font-size:13.5px; line-height:1.3; } .brief-extra, .brief-medals { margin-top:5px; }
     .big { font-size:28px; } .medals, .promo { margin-top:6px; }
@@ -214,12 +217,14 @@
 <script src="js/i18n.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/game.js"></script>
+<script src="js/ground.js"></script>
 <script src="js/training.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/touch.js"></script>
 <script src="js/input.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/planes_art.js"></script>
+<script src="js/ground_art.js"></script>
 <script src="js/paint.js"></script>
 <script src="js/render.js"></script>
 <script src="js/hud.js"></script>

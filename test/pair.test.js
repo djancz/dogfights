@@ -81,6 +81,20 @@ test('a player with an older version of the page can still play', async () => {
   assert.ok(host.S.game.slots[1].shots > 0 && host.S.remoteIn.turn === 1);
 });
 
+test('missions and orders that an older page does not know cannot be started with it', async () => {
+  const { host, guest, step } = await room({ coop: true, level: 0 }), S = host.S;
+  const pick = (gen) => { S.state = 'menu'; S.game = null; host.on.relay({ d: { k: 'ready', type: 'camel', paint: 'std', gen } }); const b = host.ui.querySelector('[data-act="onlineStart"]'); return !b.disabled; };
+  for (const [level, orders, surv, old] of [[3, 0, false, true], [11, 0, false, true], [12, 0, false, false], [0, 77, false, false], [15, 0, true, true]]) {
+    Object.assign(S, { level, orders, surv });
+    assert.equal(pick(undefined), old, `level ${level}, orders ${orders}: with an older page`);
+    assert.equal(pick(host.DF.GEN), true);
+  }
+  Object.assign(S, { level: 12, orders: 0, surv: false });
+  assert.equal(pick(host.DF.GEN), true); host.click('[data-act="onlineStart"]'); step(20);
+  assert.equal(guest.S.game.targets.filter((t) => guest.S.game.isVehicle(t)).length, 7);
+  assert.deepEqual([...host.problems, ...guest.problems], []);
+});
+
 test('a press of the bomb button drops the same number of bombs for the host and the guest', async () => {
   for (const hz of [60, 120, 144]) for (const [ms, bombs] of [[1000 / hz, 1], [400, 1], [500, 2]]) {
     const { host, guest, step } = await room({ coop: false, hz }), g = host.S.game;

@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const SIM = ['data', 'i18n', 'progress', 'game', 'training', 'ai']; // skripty, které nepotřebují prohlížeč
+const SIM = ['data', 'i18n', 'progress', 'game', 'ground', 'training', 'ai']; // skripty, které nepotřebují prohlížeč
 const DT = 1 / 60;
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 

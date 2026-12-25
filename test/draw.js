@@ -6,7 +6,7 @@ const { DT, autopilot } = require('./helpers');
 const { PLANE } = require('./fly');
 
 module.exports = (era) => test(`every mission is drawn without errors, era ${era}`, () => {
-  for (let level = 0; level < 12; level++) {
+  for (let level = 0; level < 16; level++) {
     const small = level % 3 === 0, game = openGame({ search: `?auto=${level % 4 === 3 ? 'coop' : 'bots'}&era=${era}&level=${level}&plane=${PLANE[era]}`, paint: true, width: small ? 844 : 1280, height: small ? 390 : 720 });
     const { DF, S } = game;
     DF.Input.read = () => autopilot(DF, S.game);

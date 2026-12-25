@@ -46,8 +46,9 @@ const sync = (era) => {
     const [a, b] = PLANE[era];
     checkSame(playOnline({ mode: 'versus', era, target: 3, wings: 2, seed: 11, players: [{ type: a }, { type: b }] }, 90));
     checkSame(playOnline({ mode: 'bots', era, survival: true, diff: 'normal', seed: 12, players: [{ type: a }, { type: a }] }, 60));
-    checkSame(playOnline({ mode: 'bots', era, orders: 20261224, diff: 'normal', seed: 20261224, players: [{ type: a }, { type: a }] }, 60));
-    for (const level of [5, 7, 8, 10, 11]) checkSame(playOnline({ mode: 'bots', era, level, diff: 'normal', seed: 13, players: [{ type: a }, { type: a }] }, 45));
+    checkSame(playOnline({ mode: 'bots', era, orders: 20261224, gen: 2, diff: 'normal', seed: 20261224, players: [{ type: a }, { type: a }] }, 60));
+    checkSame(playOnline({ mode: 'bots', era, orders: 12, gen: 2, diff: 'normal', seed: 12, players: [{ type: a }, { type: a }] }, 30));
+    for (const level of [5, 7, 8, 10, 11, 12, 13, 14]) checkSame(playOnline({ mode: 'bots', era, level, diff: 'normal', seed: 13, players: [{ type: a }, { type: a }] }, 45));
   });
 };
 

@@ -174,6 +174,8 @@
   // balloons / airship / train: cíle misí, které je nutné zničit
   // photos + recon: místa k vyfotografování z malé výšky; mise končí návratem nad naše letiště, stíhače netřeba sestřelit
   // giant: obří letoun, trup je pancéřovaný, dokud mu běží aspoň jeden motor
+  // column: kolona vozidel jede k našemu letišti, city: bombardéry útočí na naše město, rescue: letci k vyzvednutí za linií;
+  // zničené letiště, zničené město nebo zajatí letci = prohraná mise (viz ground.js)
   // escort: náš bombardér letí zničit nepřátelské základny, hráč ho doprovází
   // strike: mise končí zničením cílů, stíhače netřeba sestřelit; baseHp: výdrž základen; gap: po kolika sekundách nejpozději přiletí další vlna
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
@@ -193,11 +195,18 @@
     { theme: 'sunset', waves: [[['std', 2, 0.5]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: 2, spare: 6, par: [320, 280, 230] },
     { theme: 'overcast', waves: [[['light', 1, 0.5], ['std', 1, 0.5]], [['std', 2, 0.55]], [['light', 2, 0.6]]], aa: 2, photos: 4, recon: true, wing: 1, spare: 1, par: [85, 80, 70] },
     { theme: 'dawn', waves: [[['std', 2, 0.5]], [['light', 2, 0.55]], [['ace', 1, 0.7]]], aa: 0, giant: true, home: true, ace: 3, wing: 2, spare: 5, par: [260, 270, 160] },
+    { theme: 'day', waves: [[['light', 1, 0.5]], [['std', 1, 0.52]], [['light', 2, 0.55]]], aa: 0, column: 7, strike: true, gap: 40, wing: 1, spare: 2, par: [125, 110, 85] },
+    { theme: 'night', waves: [[['bomber', 1, 0.45], ['light', 1, 0.45]], [['bomber', 2, 0.5]], [['bomber', 1, 0.55], ['std', 1, 0.55]], [['bomber', 2, 0.55], ['light', 1, 0.55]]], aa: 0, city: 5, gap: 45, wing: 2, spare: 3, par: [175, 185, 125] },
+    { theme: 'dusk', waves: [[['light', 1, 0.5], ['std', 1, 0.5]], [['std', 1, 0.55]], [['light', 2, 0.58]]], aa: 2, rescue: 3, recon: true, wing: 1, spare: 2, par: [105, 95, 78] },
+    { theme: 'sunset', waves: [[['ace', 1, 0.58]], [['ace', 1, 0.64], ['light', 1, 0.5]], [['ace', 1, 0.7]], [['ace', 1, 0.76], ['std', 1, 0.55]]], aa: 0, ace: 0, wing: 2, spare: 4, par: [165, 200, 170] },
   ];
 
   // Zvláštní rozkazy: mise složená podle semínka (u obou hráčů online i každý den pro všechny stejná).
   // parts = úkoly pro briefing [druh, počet], tier = náročnost 1–3
-  DF.orders = (seed, era) => {
+  // gen = verze obsahu: starší stránka u protihráče zná jen původní úkoly, proto se pro ni skládá mise bez nových
+  DF.GEN = 2;
+  const NEW_ORDERS = ['column', 'rescue'], ALONE = ['photos', 'escort', 'column', 'rescue']; // ALONE: úkoly, ke kterým se nepřidává druhý ani nálet
+  DF.orders = (seed, era, gen = DF.GEN) => {
     const r = DF.rng(seed * 31 + era * 7 + 5), pick = (a) => a[Math.floor(r() * a.length)], int = (a, b) => a + Math.floor(r() * (b - a + 1));
     const tier = int(1, 3), lv = { theme: pick(Object.keys(DF.THEMES)), aa: int(0, tier), sam: tier > 1 ? 1 : 0, wing: r() < 0.65 ? (tier > 2 ? 2 : 1) : 0 }, parts = [];
     const add = {
@@ -208,10 +217,12 @@
       bases: () => { lv.bases = int(1, tier); return lv.bases; },
       photos: () => { lv.recon = true; lv.photos = int(3, 5); return lv.photos; },
       escort: () => { lv.escort = true; lv.bases = 2; return 1; },
+      column: () => { lv.strike = true; lv.gap = 40; lv.column = int(4, 5 + tier); return lv.column; },
+      rescue: () => { lv.recon = true; lv.rescue = 3; return lv.rescue; },
     };
-    const main = pick(Object.keys(add));
+    const main = pick(Object.keys(add).filter((k) => gen > 1 || !NEW_ORDERS.includes(k)));
     parts.push([main, add[main]()]);
-    if (main !== 'photos' && main !== 'escort' && r() < 0.35 + tier * 0.12) { // druhý úkol; na moři nemůže stát základna ani jezdit vlak
+    if (!ALONE.includes(main) && r() < 0.35 + tier * 0.12) { // druhý úkol; na moři nemůže stát základna ani jezdit vlak
       const ground = ['bases', 'train'], rest = ['balloons', 'airship', 'train', 'ships', 'bases'].filter((k) => k !== main && !(main === 'ships' && ground.includes(k)) && !(k === 'ships' && ground.includes(main)));
       const k = pick(rest); parts.push([k, add[k]()]);
     }
@@ -219,7 +230,7 @@
     lv.waves = [];
     for (let i = 0, n = tier > 1 ? 3 : 2; i < n; i++) lv.waves.push([[r() < 0.5 ? 'light' : 'std', r() < 0.3 + tier * 0.15 ? 2 : 1, Math.min(0.7, 0.34 + tier * 0.06 + i * 0.05 + r() * 0.06)]]);
     if (r() < 0.2 + tier * 0.15) { lv.ace = int(0, 3); lv.waves[lv.waves.length - 1].push(['ace', 1, 0.55 + tier * 0.05]); }
-    if (main !== 'photos' && main !== 'escort' && r() < 0.35) { lv.home = true; lv.waves[int(0, 1)].push(['bomber', 1, 0.5]); }
+    if (!ALONE.includes(main) && r() < 0.35) { lv.home = true; lv.waves[int(0, 1)].push(['bomber', 1, 0.5]); }
     const foes = lv.waves.flat().reduce((n, q) => n + q[1], 0);
     lv.spare = Math.max(0, Math.round((foes - 3) * 0.5 + parts.length * 0.6 + (lv.bases || 0) * 0.4 + (lv.ships || 0) * 0.3 - 0.4));
     return Object.assign(lv, { parts, tier, foes });
@@ -289,7 +300,9 @@
     return table[i] + (table[i + 1] - table[i]) * (u - i);
   };
   // avoid: [[střed, poloměr], …] = místa, kudy řeka nesmí (základny, trať); sea: { x, w } = moře
+  DF.clearSpots = []; // [střed, půl šířky] míst, kde nemají stát ozdobné stavby a stromy
   DF.setTerrain = (seed, avoid, sea) => {
+    DF.clearSpots = [];
     const r = DF.rng(seed * 131 + 17), k = TAU / W;
     DF.terrainSeed = seed;
     // ráz krajiny: roviny, pahorkatina, kopce
@@ -325,13 +338,15 @@
   // místa k vyfotografování jsou rovnoměrně kolem světa
   DF.photoX = (lv, k, hx) => DF.wrapX(hx + W * (k + 1) / (lv.photos + 1));
   // krajina mise podle semínka; hx = místo startu, lv = definice mise kvůli místům, kudy nesmí řeka
-  DF.missionTerrain = (seed, hx, lv) => {
+  DF.missionTerrain = (seed, hx, lv, era) => {
     const avoid = [[hx, 200]];
     if (lv.home || lv.recon) avoid.push([hx - 300, 420]);
     for (let k = 0; k < (lv.photos || 0); k++) avoid.push([DF.photoX(lv, k, hx), 260]);
     if (lv.train) avoid.push([hx - W * 0.3 + 950, 1250]);
     for (let k = 0, nb = lv.bases || 0; k < nb; k++) avoid.push([hx + W / 2 + (k - (nb - 1) / 2) * 2300, 520]);
+    avoid.push(...DF.groundAvoid(lv, hx, era || 1));
     DF.setTerrain(seed, avoid, lv.sea ? { x: hx + W / 2, w: 5200 } : null);
+    DF.clearSpots = DF.groundClear(lv, hx);
   };
   DF.setTerrain(0);
 })();
