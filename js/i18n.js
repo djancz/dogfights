@@ -262,7 +262,7 @@
       'over.youWin': 'You won!',
       'over.youLose': 'You lost',
       'over.duel': 'Score {a} : {b}', 'over.tally': 'Matches {a} : {b}',
-      'near.time': '{medal} was only {n} s away', 'near.acc': '{medal} missed by {n} % of accuracy', 'near.safe': '{medal} missed by a single plane',
+      'near.time': '{medal} was only {n} s away', 'near.acc': (v) => `${v.medal} was only ${v.n} percentage point${v.n === 1 ? '' : 's'} away`, 'near.safe': 'A single lost plane cost you {medal}',
       'over.mate': (v) => `${v.who}: ${v.n} points, ${v.k} kill${v.k === 1 ? '' : 's'}`,
       'over.waitNext': 'Waiting for the host to choose the next mission…',
       'over.waitRematch': 'Waiting to see if the host offers a rematch…',
@@ -282,6 +282,7 @@
       'hint.mouseOff': 'Want to fly with the mouse? Switch it on in the pause menu (Esc) or under Controls.',
       'hint.jet': ' · R missile · C flares · Z afterburner',
       'hint.pause': ' · Esc pause',
+      'hint.rotate': 'Turn the phone sideways, everything will be larger.',
       'hint.touch': 'Left thumb: direction and throttle · ✹ fire · ● bomb',
 
       // HUD
@@ -600,7 +601,7 @@
       'over.youWin': 'Vyhráli jste!',
       'over.youLose': 'Prohráli jste',
       'over.duel': 'Skóre {a} : {b}', 'over.tally': 'Vyhrané souboje {a} : {b}',
-      'near.time': 'K medaili {medal} chybělo jen {n} s', 'near.acc': (v) => `K medaili ${v.medal} chyběl${v.n === 1 ? 'o 1 procento' : v.n < 5 ? `a ${v.n} procenta` : `o ${v.n} procent`} přesnosti`, 'near.safe': 'Medaile {medal} unikla jen o jediný letoun',
+      'near.time': 'K medaili {medal} chybělo jen {n} s', 'near.acc': (v) => `K medaili ${v.medal} chyběl${csPl(v.n, '', 'y', 'o')} jen ${v.n} ${csPl(v.n, 'procentní bod', 'procentní body', 'procentních bodů')} přesnosti`, 'near.safe': 'Medaile {medal} unikla jen o jediný letoun',
       'over.mate': (v) => `${v.who}: ${v.n} ${csPl(v.n, 'bod', 'body', 'bodů')}, ${v.k} ${csPl(v.k, 'sestřel', 'sestřely', 'sestřelů')}`,
       'over.waitNext': 'Čekám, až hostitel vybere další misi…',
       'over.waitRematch': 'Čekám, zda hostitel nabídne odvetu…',
@@ -619,6 +620,7 @@
       'hint.mouseOff': 'Chcete létat myší? Zapnete ji v pauze (Esc) nebo v nabídce Ovládání.',
       'hint.jet': ' · R raketa · C světlice · Z přídavné spalování',
       'hint.pause': ' · Esc pauza',
+      'hint.rotate': 'Otočte telefon na šířku, všechno bude větší.',
       'hint.touch': 'Levý palec: směr a plyn · ✹ střelba · ● bomba',
 
       'hud.p1': 'HRÁČ 1', 'hud.p2': 'HRÁČ 2',

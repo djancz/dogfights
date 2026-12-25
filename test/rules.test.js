@@ -124,6 +124,28 @@ test('the Giant drops fewer bombs with every lost engine, even during the raid',
     for (let i = 0; i < 40 / DT; i++) { g.humanPlane(0).inv = 9; g.step(DT, [{}]); g.events.length = 0; }
     assert.equal(g.home.hp, g.home.maxhp, `era ${era}`);
   }
+  // dvě pumy na motor; o druhý motor přijde až po první shozené pumě
+  const bombs = (engines, later) => {
+    const DF = loadGame(), g = mission(DF, 1, 11), t = g.targets.find((q) => q.kind === 'giant');
+    let n = 0;
+    const cut = (k) => g.turrets.filter((u) => u.follow === t.id && u.kind === 'engine' && u.hp > 0).slice(k).forEach((u) => { u.hp = 0; });
+    t.x = DF.wrapX(g.home.x + 1100); g.waves = []; g.home.hp = 1e6; cut(engines);
+    for (let i = 0; i < 60 / DT; i++) { g.humanPlane(0).inv = 9; g.step(DT, [{}]); for (const e of g.events) if (e.k === 'bomb' && ++n === 1 && later != null) cut(later); g.events.length = 0; }
+    return n;
+  };
+  assert.deepEqual([1, 2, 3, 4].map((k) => bombs(k)), [2, 4, 6, 8]);
+  assert.equal(bombs(4, 1), 2);
+});
+
+test('the reward for a Giant brought down by a wingman comes once', () => {
+  const DF = loadGame(), g = mission(DF, 1, 11), t = g.targets.find((q) => q.kind === 'giant'), wing = g.planes.find((p) => p.wing);
+  g.waves = [];
+  for (const u of g.turrets) if (u.follow === t.id && u.kind === 'engine') { u.hp = 0; g.gunDown(u, wing.id, 1); }
+  g.planes = g.planes.filter((p) => p.slot === 0);
+  const rewards = [];
+  for (let i = 0; i < 60 / DT && !t.dead; i++) { g.humanPlane(0).inv = 9; g.humanPlane(0).y = -1500; g.step(DT, [{}]); for (const e of g.events) if (e.k === 'score' && e.pts === 500) rewards.push(e); g.events.length = 0; }
+  assert.equal(t.dead, true);
+  assert.equal(rewards.length, 1);
 });
 
 test('a kill by a wingman counts even when the wingman is gone', () => {
@@ -146,6 +168,12 @@ test('nothing gets hurt behind the result and the host does not pile up messages
   for (let i = 0; i < 60 / DT; i++) { for (const s of [0, 1]) { const p = g.humanPlane(s); p.y = -1500; p.a = 0; } g.step(DT, [{}, {}]); }
   assert.equal(state(), before);
   assert.ok(g.netEvents.length < 100, `${g.netEvents.length} events waiting`);
+  for (let i = 0; i < 9000; i++) g.event('hit', 0, 0);
+  assert.ok(g.netEvents.length <= 3000, 'the queue grows without a limit');
+  assert.ok(DF.Game.validSnapshot(JSON.parse(JSON.stringify(g.snapshot()))), 'the snapshot with a full queue is refused');
+  const p = g.planes.find((q) => q.st === 'fly'); // ani náraz do země už nic nezmění
+  crash(DF, g, p); g.step(DT, [{}, {}]);
+  assert.equal(p.st, 'fly');
 });
 
 test('an exhausted afterburner waits for some fuel', () => {

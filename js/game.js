@@ -616,7 +616,7 @@
       t.by = n ? Math.min(low, t.by + 30 * dt) : t.by + 17 * dt;
       t.y = t.by + Math.sin(this.t * 0.4) * 12;
       if (t.y > terrain(t.x) - 70) {
-        if (t.downWing && !this.planeById(t.downBy)) this.wingScore(PTS.giant, t.x, t.y); // wingman už neletí, jeho podíl hráči zůstává
+
         this.damageTarget(t, 1e9, t.downBy || 0); return;
       }
       const h = this.home;
@@ -905,6 +905,7 @@
       p.x = wrapX(p.x + p.vx * dt);
       p.y += p.vy * dt;
       if (p.y > terrain(p.x) - 6) { // náraz do země
+        if (this.truce && p.st === 'fly') { p.y = terrain(p.x) - 10; p.a = Math.cos(p.a) >= 0 ? -0.5 : -Math.PI + 0.5; p.v = Math.max(p.v, sp.stall * 1.3); return; } // pod výsledkem už nikdo nehavaruje
         p.y = terrain(p.x);
         this.killPlane(p, 0, true);
         this.event('boom', p.x, p.y, bomber ? 2.4 : 1.5);
@@ -1195,7 +1196,7 @@
     // zničené dělo nebo motor obra
     gunDown(t, owner, size) {
       const engine = t.kind === 'engine', giant = engine && this.targets.find((q) => q.id === t.follow);
-      if (giant && owner) { giant.downBy = owner; giant.downWing = this.allies.has(owner); } // komu se připíše pád obra bez motorů
+      if (giant && owner) giant.downBy = owner; // komu se připíše pád obra bez motorů
       this.event('boom', t.x, t.y, engine ? 1.7 : size);
       this.creditKill(owner, engine ? PTS.engine : PTS.turret, t.x, t.y);
     }
@@ -1221,6 +1222,7 @@
     }
 
     bomberGun(p, dt) {
+      if (this.truce) return;
       const sp = PLANES[p.type];
       const muzzle = sp.muzzle ? sp.muzzle * 0.9 : 620;
       let best = null, bd = sp.jet ? 800 : 560;
@@ -1263,7 +1265,7 @@
           if (sweptHit(ex, ey, mx, my, r)) {
             if (p.evade > 0 && !b.tried) { b.tried = true; if (this.rand() < 0.6) { b.evaded = p.id; continue; } } // výkrut
             b.life = 0;
-            this.damage(p, b.dmg, b.owner);
+            this.damage(p, b.dmg, b.owner, 'gun');
             this.hitEvent(b, p.id);
             break;
           }

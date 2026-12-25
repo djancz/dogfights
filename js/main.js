@@ -169,12 +169,12 @@
   // ------------------------------------------------------------ obrazovky
   // úplný nováček: nic neodlétal ani neprošel výcvikem
   const isFresh = () => !Pr.trained() && !ERAS.some((e) => Pr.done(e));
-  // kde hráč naposledy létal proti botům: { era, type }
+  // kde hráč naposledy létal kampaň: { era, type }
   const lastFlight = () => {
     let q = ''; try { q = localStorage.getItem('df_last') || ''; } catch (e) { /* nic */ }
-    const [era, type] = q.split('|');
-    if (ERAS.includes(+era) && okType(type, +era)) return { era: +era, type };
-    const e = ERAS.find((n) => Pr.done(n) && Pr.done(n) < DF.LEVELS.length) || 1;
+    const [era, type] = q.split('|'), left = (n) => Pr.done(n) < DF.LEVELS.length;
+    if (ERAS.includes(+era) && left(+era) && [0, 1].some((s) => DF.PLAYER_CHOICES[era][s].includes(type))) return { era: +era, type };
+    const e = ERAS.find((n) => Pr.done(n) && left(n)) || ERAS.find(left) || 1; // dokončená éra: nabídnout rozehranou, pak první nedohranou
     return { era: e, type: DF.PLAYER_CHOICES[e][0][0] };
   };
   // hlavní tlačítko nabídky: rovnou výcvik, nebo další mise
@@ -420,7 +420,7 @@
     logbook() { logbook(); },
     setCtrl(d) {
       DF.Input.setCtrl(d.m);
-      if (d.then === 'pause') pauseMenu(); else controls();
+      if (d.then === 'pause') { pauseMenu(); setHint(S.game.cfg); } else controls();
       const b = $ui.querySelector(`[data-m="${d.m}"]`); if (b) b.focus({ preventScroll: true });
     },
     setSnd(d) {
@@ -690,7 +690,7 @@
       if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* nejde to, hraje se v okně */ });
     }
     S.game = new DF.Game(cfg);
-    if (cfg.players.length === 1 && !cfg.orders) try { localStorage.setItem('df_last', cfg.era + '|' + cfg.players[0].type); } catch (e) { /* nic */ }
+    if (cfg.players.length === 1 && cfg.level != null) try { localStorage.setItem('df_last', cfg.era + '|' + cfg.players[0].type); } catch (e) { /* nic */ }
     S.local = cfg.players.length > 1 && !cfg.online;
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
     S.mode = cfg.online ? 'online' : S.mode;
@@ -719,15 +719,17 @@
     const jet = PLANES[cfg.players[0].type].jet, m = CTRL[DF.Input.ctrl];
     return S.local
       ? t('hint.p1' + m) + (jet ? t('hint.p1Jet') : '') + '\n' + t(m === 'Pilot' ? 'hint.p2Pilot' : 'hint.p2Rot') + (jet ? t('hint.p2Jet') : '')
-      : DF.Touch.on ? t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause');
+      : DF.Touch.on ? (upright() ? t('hint.rotate') + '\n' : '') + t('hint.touch') : t('hint.' + DF.Input.ctrl) + (jet ? t('hint.jet') : '') + t('hint.pause');
   }
   // Při letu se ukáže jen v prvních letech s daným ovládáním, pak už jen zabírá místo; pauza ji má vždycky.
   const HINT_FLIGHTS = 3;
+  const upright = () => innerWidth < 640 && innerHeight > innerWidth; // telefon na výšku: ukazatele jsou drobné
+  let seen = {}; // kolikrát se nápověda ukázala; drží se i tady, kdyby nešlo ukládat
   function setHint(cfg) {
     const key = (S.local ? 'two' : DF.Touch.on ? 'touch' : DF.Input.ctrl) + (S.local ? DF.Input.ctrl : '') + (PLANES[cfg.players[0].type].jet ? 'Jet' : '');
-    let seen = {}; try { seen = JSON.parse(localStorage.getItem('df_hints') || '{}') || {}; } catch (e) { /* poškozené: ukázat znovu */ }
+    try { seen = Object.assign({}, seen, JSON.parse(localStorage.getItem('df_hints') || '{}')); } catch (e) { /* poškozené: počítat od začátku */ }
     const n = +seen[key] || 0;
-    if (n >= HINT_FLIGHTS) { showHint(''); return; }
+    if (n >= HINT_FLIGHTS) { showHint(DF.Touch.on && upright() ? t('hint.rotate') : ''); return; }
     seen[key] = n + 1; try { localStorage.setItem('df_hints', JSON.stringify(seen)); } catch (e) { /* nic */ }
     showHint(hintText(cfg));
   }
@@ -1033,7 +1035,7 @@
     const miss = list.map((q, i) => ({ q, i, k: q.ok || had >> i & 1 ? 9 : q.k === 'time' ? (q.v - q.need) / q.need / 0.3 : q.k === 'acc' ? (q.need - q.v) / 0.1 : q.v / 1.5 }));
     const best = miss.filter((m) => m.k <= 1).sort((a, b) => a.k - b.k)[0];
     if (!best) return '';
-    const { q } = best, n = q.k === 'time' ? (Math.ceil((q.v - q.need) * 10) / 10).toLocaleString(DF.lang) : Math.max(1, Math.ceil((q.need - q.v) * 100));
+    const { q } = best, n = q.k === 'time' ? (Math.max(1, Math.ceil((q.v - q.need) * 10 - 1e-6)) / 10).toLocaleString(DF.lang) : Math.max(1, Math.round(q.need * 100) - Math.floor(q.v * 100 + 1e-6)); // stejná čísla jako na kartě medaile
     return `<p class="near">${t('near.' + q.k, { medal: t('medal.' + q.k), n })}</p>`;
   }
   // povýšení a zbarvení, které s ním přišlo

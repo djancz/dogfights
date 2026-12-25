@@ -1317,7 +1317,7 @@
         case 'pickup': fx.ring(e.x, e.y, 50); if (mine(e)) { A.pickup(); popups.push({ x: e.x, y: e.y - 10, text: DF.t('pick.' + e.kind), t: 0, wing: true, slot: e.slot }); } break;
         case 'baseDown': if (terrain(e.x) - e.y < 60) addColumn(e.x, 1.35, 120); explosion(e.x, e.y - 20, 1.6); A.baseDown(Math.max(0.3, v)); break;
         case 'shot':
-          if (e.id && fixedGuns(g, e.id)) muzzle.set(e.id, { t: MUZZLE_T, len: 20 + Math.random() * 12 }); else { fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); }
+          if (e.id && fixedGuns(g, e.id)) muzzle.set(e.id, { t: MUZZLE_T, len: 20 + Math.random() * 12, fresh: true }); else { fx.flash(e.x, e.y, 9); if (Math.random() < 0.5) fx.spark(e.x, e.y, 0, 0, 0.1); }
           if (v > 0.55 && e.id && Math.random() < 0.6) casing(e, g); if (v > 0.02) A.shot(v, era, !!viewSlots && viewSlots.some((s) => g.slots[s] && g.slots[s].pid === e.id)); break;
         case 'flak': fx.smoke(e.x, e.y, 0, -20, 5, 0.6, 0.6); if (v > 0.02) A.flak(v); break;
         case 'burst': // černý obláček protiletadlového granátu
@@ -1642,7 +1642,7 @@
         fx.smoke(lx, terrain(lx) - 44, -t.dir * 20, -40, 7, 1.6, -0.6);
       }
     }
-    for (const [id, m] of muzzle) if ((m.t -= dt) <= 0) muzzle.delete(id);
+    for (const [id, m] of muzzle) if (m.fresh) m.fresh = false; else if ((m.t -= dt) <= 0) muzzle.delete(id); // aspoň jeden snímek musí být vidět i při pomalém kreslení
     // stopa: vlákno světlého kouře za raketou, stejně husté při každé obnovovací frekvenci
     trailAcc += dt * 70;
     const n = Math.floor(trailAcc); trailAcc -= n;
@@ -1726,7 +1726,8 @@
   }
 
   function drawEmissive(g, viewPlanes) {
-    const own = (viewPlanes && g.slots[viewPlanes[0]] || {}).side;
+    // v místním souboji mají barvy hráčů stejný význam v obou polovinách obrazu, jako značky v HUD
+    const own = (viewPlanes && g.slots[g.mode === 'versus' && !g.cfg.online ? 0 : viewPlanes[0]] || {}).side;
     if (lights.length || beams.length) { ctx.globalCompositeOperation = 'lighter'; drawBeams(); drawLights(); ctx.globalCompositeOperation = 'source-over'; }
     // střely (stopovky)
     ctx.lineCap = 'round';

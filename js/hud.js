@@ -305,7 +305,8 @@
     const box = { l: 38, r: w - 38, t: split ? y0 + SPLIT_TOP[lower ? 1 : 0] + 14 : topPad + 22, b: split && !lower ? y1 - 46 : y1 - 40 };
     const arrows = [];
     // group: šipky stejného druhu u stejného okraje se sloučí do jedné s počtem
-    const addArrow = (wx, wy, kind, col, label, labelCol, group) => {
+    // prio: když se u okraje všechny nevejdou, zůstanou ty s nejnižším číslem (0 = ohrožené letiště) a z nich nejbližší
+    const addArrow = (wx, wy, prio, kind, col, label, labelCol, group) => {
       const sp = wts(wx, wy);
       if (sp.x > box.l && sp.x < box.r && sp.y > box.t - 14 && sp.y < box.b) return;
       const cx = (box.l + box.r) / 2, cy = (box.t + box.b) / 2, vx = sp.x - cx, vy = sp.y - cy;
@@ -313,9 +314,9 @@
       const side = kx < ky ? (vx < 0 ? 'l' : 'r') : (vy < 0 ? 't' : 'b'), d = Math.hypot(vx, vy), same = group && arrows.find((q) => q.label === label && q.side === side);
       const at = { x: cx + vx * k, y: cy + vy * k, a: Math.atan2(vy, vx), d };
       if (same) { same.n++; if (d < same.d) Object.assign(same, at); return; } // ukazuje na nejbližší z nich
-      arrows.push(Object.assign(at, { side, kind, col, label, labelCol, n: 1 }));
+      arrows.push(Object.assign(at, { side, prio, kind, col, label, labelCol, n: 1 }));
     };
-    const goalArrow = (x, y, label) => addArrow(x, y, 'target', 'rgba(245,210,90,0.95)', label.toUpperCase(), '#f5d25a', true);
+    const goalArrow = (x, y, label) => addArrow(x, y, 1, 'target', 'rgba(245,210,90,0.95)', label.toUpperCase(), '#f5d25a', true);
     const shared = slots.length > 1, me = g.eyes(slots[0]), mine = (g.slots[slots[0]] || {}).side;
     for (const p of g.planes) {
       if (p.st !== 'fly') continue;
@@ -324,27 +325,27 @@
       if (p.side !== mine && (!v.duel || split) && g.hidden(p)) continue; // v mraku o něm nevíme
       planeMark(v, p, c, y0, y1);
       const mate = local && p.slot >= 0 ? p.slot + 1 + ' · ' : v.coop && p.slot >= 0 ? L('hud.mate') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : '';
-      addArrow(p.x, p.y, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) * metres(g)) + ' m' : '', c.text);
+      addArrow(p.x, p.y, p.slot >= 0 || p.escort ? 1 : 2, 'plane', c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) * metres(g)) + ' m' : '', c.text);
     }
     for (const b of g.bases || []) {
       if (b.dead) continue;
       const raid = b.home && (g.goals || []).find((q) => q.k === 'base' && q.eta != null && q.eta < 40);
       if (!b.home) { goalArrow(b.x, b.y - b.h, L(g.training ? 'hud.depot' : 'hud.foeBase')); groundMark(v, b.x, b.y - b.h - 38, y0, y1); }
-      else if (raid && raid.eta < 15) addArrow(b.x, b.y - b.h, 'base', `rgba(255,120,80,${0.7 + 0.3 * Math.sin(R.time() * 7)})`, L('hud.home'), '#ff9a7a'); // nálet je tu
-      else if (raid || goHome(g)) addArrow(b.x, b.y - b.h, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
+      else if (raid && raid.eta < 15) addArrow(b.x, b.y - b.h, 0, 'base', `rgba(255,120,80,${0.7 + 0.3 * Math.sin(R.time() * 7)})`, L('hud.home'), '#ff9a7a'); // nálet je tu
+      else if (raid || goHome(g)) addArrow(b.x, b.y - b.h, 0, 'base', 'rgba(110,190,120,0.9)', L('hud.home'), '#9fd6a4');
     }
     for (const q of g.targets || []) {
       if (q.dead) continue;
       goalArrow(q.x, q.kind === 'photo' ? q.y - 130 : q.dir ? q.y - 30 : q.y, DF.targetName(q.kind, g.era));
       if (q.dir) groundMark(v, q.x, q.y - q.h - 34, y0, y1);
     }
-    for (const k of g.pickups || []) addArrow(k.x, k.y, 'base', 'rgba(120,220,140,0.85)');
+    for (const k of g.pickups || []) addArrow(k.x, k.y, 3, 'base', 'rgba(120,220,140,0.85)');
     // u levého a pravého okraje až pod panelem letounu (a pod řadou životů)
     let topL = box.t, topR = box.t;
     if (split) { if (lower) topR = y0 + panelH + 34; else topL = y0 + panelH + 34; }
     else if (g.mode === 'bots' && !local) topL += (jet ? 52 : 18) + (wingOf(g) ? 20 : 0);
     else if (jet) { topL += 24; if (local) topR += 24; }
-    ctx.font = `11px ${FONT}`;
+    ctx.font = `${fontPx(11)}px ${FONT}`;
     for (const q of arrows) {
       if (q.n > 1) q.label += ' ×' + q.n;
       q.half = q.label ? Math.max(28, ctx.measureText(q.label).width / 2) + 6 : 14; // popisek celý na obrazovce
@@ -355,12 +356,15 @@
       const under = side === 't' && g.mode === 'bots' && !local ? (jet ? 306 : wingOf(g) ? 206 : 0) : 0; // řada zbývajících letounů a wingman vlevo
       const lo = side === 'l' ? topL : side === 'r' ? topR : split && !lower && side === 't' ? 262 : Math.max(box.l, under);
       const hi = vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : split && lower && side === 't' ? w - 262 : box.r;
-      const list = arrows.filter((q) => q.side === side).sort((p, q) => p[ax] - q[ax]);
+      let list = arrows.filter((q) => q.side === side).sort((p, q) => p[ax] - q[ax]);
+      const need = () => list.reduce((sum, q, i) => sum + (i ? gap(list[i - 1], q) : 0), 0);
+      while (list.length > 1 && need() > hi - lo) { const last = list.reduce((p, q) => (q.prio > p.prio || (q.prio === p.prio && q.d > p.d) ? q : p)); last.off = true; list = list.filter((q) => q !== last); }
       if (list.length) list[0][ax] = Math.max(lo, list[0][ax]);
       for (let i = 1; i < list.length; i++) list[i][ax] = Math.max(list[i][ax], list[i - 1][ax] + gap(list[i - 1], list[i]));
       for (let i = list.length - 1, max = hi; i >= 0; i--) { list[i][ax] = Math.max(lo, Math.min(list[i][ax], max)); if (i) max = list[i][ax] - gap(list[i - 1], list[i]); }
     }
     for (const q of arrows) {
+      if (q.off) continue;
       ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.fillStyle = q.col;
       if (q.kind === 'base') { ctx.fillRect(-6, -6, 12, 12); ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(6, -6); ctx.lineTo(6, 6); ctx.fill(); }
       else { const s = q.kind === 'target' ? 1.12 : 1; ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-4 * s, 0); ctx.lineTo(-8 * s, 9 * s); ctx.fill(); }
