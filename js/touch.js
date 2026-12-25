@@ -9,7 +9,7 @@
   const R = 58; // dosah páčky v px
   const BTNS = [['fire', '✹'], ['bomb', '●'], ['missile', '➤'], ['flare', '✺'], ['ab', '»'], ['pause', 'II']];
   const HOLD = ['fire', 'bomb', 'ab'];
-  const held = {}, edge = { missile: false, flare: false, ace: 0, pause: false };
+  const held = {}, tapped = {}, edge = { missile: false, flare: false, ace: 0, pause: false };
   let on = false, root = null, base = null, knob = null;
   let stick = null; // { id prstu, x, y: střed, dx, dy }
 
@@ -28,7 +28,7 @@
     root.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (DF.Audio) DF.Audio.resume();
       const k = b.dataset.t;
-      if (HOLD.includes(k)) held[k] = e.pointerId; else edge[k] = k === 'ace' ? +b.dataset.n : true;
+      if (HOLD.includes(k)) { held[k] = e.pointerId; tapped[k] = true; } else edge[k] = k === 'ace' ? +b.dataset.n : true;
     }));
     root.addEventListener('contextmenu', (e) => e.preventDefault()); // dlouhé podržení
   }
@@ -40,7 +40,7 @@
     knob.style.transform = `translate(${stick.dx * k}px, ${stick.dy * k}px)`;
   }
   const narrow = () => window.innerWidth < 640;
-  const release = () => { stick = null; for (const k of HOLD) held[k] = null; if (base) base.style.display = 'none'; };
+  const release = () => { stick = null; for (const k of HOLD) { held[k] = null; tapped[k] = false; } if (base) base.style.display = 'none'; };
 
   window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') on = true; }, true);
   window.addEventListener('keydown', () => { on = false; });
@@ -67,8 +67,8 @@
     read() {
       if (!on || !root) return null;
       const d = stick ? Math.hypot(stick.dx, stick.dy) : 0;
-      const out = { aim: d > 12 ? Math.atan2(stick.dy, stick.dx) : null, power: stick ? Math.max(0.3, Math.min(1, d / R)) : null, fire: held.fire != null, bomb: held.bomb != null, ab: held.ab != null, missile: edge.missile, flare: edge.flare, ace: edge.ace };
-      edge.missile = edge.flare = false; edge.ace = 0;
+      const out = { aim: d > 12 ? Math.atan2(stick.dy, stick.dx) : null, power: stick ? Math.max(0.3, Math.min(1, d / R)) : null, fire: held.fire != null || !!tapped.fire, bomb: held.bomb != null || !!tapped.bomb, ab: held.ab != null, missile: edge.missile, flare: edge.flare, ace: edge.ace };
+      edge.missile = edge.flare = false; edge.ace = 0; tapped.fire = tapped.bomb = false;
       return out;
     },
     pausePressed() { const v = edge.pause; edge.pause = false; return v; },

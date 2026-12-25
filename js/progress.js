@@ -1,8 +1,9 @@
 /* Dogfights – postup hráče: splněné mise, rekordy, medaile, hodnosti a odemčená zbarvení (localStorage) */
 (function () {
   const DF = window.DF;
-  const get = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-  const set = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* nic */ } };
+  const mem = {}; // co prohlížeč odmítl uložit, platí aspoň do zavření stránky
+  const get = (k) => { if (k in mem) return mem[k]; try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const set = (k, v) => { try { localStorage.setItem(k, String(v)); delete mem[k]; } catch (e) { mem[k] = String(v); } };
   const ERAS = [1, 2, 3];
   // rekordy se vedou zvlášť pro každou obtížnost (normální pod původním klíčem)
   const sfx = (diff) => (diff === 'normal' ? '' : '_' + diff);
@@ -39,6 +40,7 @@
 
   DF.Progress = {
     MEDALS, WAVES,
+    unsaved: () => Object.keys(mem).length > 0,
     aces, log,
     // zapíše dohraný let hráče na pozici slot; esa vrací jen ta, která v deníku ještě nebyla
     logFlight(g, slot) {

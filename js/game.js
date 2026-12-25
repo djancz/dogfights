@@ -621,13 +621,13 @@
       }
       const h = this.home;
       t.bcd -= dt;
-      if (!h || h.dead) return;
+      if (!h || h.dead || this.truce) return;
       const d = Math.abs(dx(t.x, h.x));
       if (d > 1500) t.dropped = 0;
       const fall = (Math.sqrt(900 + 760 * Math.max(0, h.y - h.h - t.y - 20)) - 30) / 380;
       // neporušený zničí letiště prvním náletem, každý vyřazený motor znamená o dvě pumy méně (i když o něj přijde až při náletu)
       if (t.dropped < 2 * n && t.bcd <= 0 && Math.abs(dx(wrapX(t.x + t.vx * 0.9 * fall), h.x)) < 130) {
-        t.dropped++; t.bcd = 0.55;
+        t.dropped++; t.bcd = Math.min(0.55, 230 / sp.speed / 8); // rychlý obr stihne shodit všech osm
         this.bombs.push({ x: t.x, y: t.y + 30, vx: t.vx * 0.9, vy: 30, side: t.side, owner: 0, blast: sp.blast });
         this.event('bomb', t.x, t.y);
       }

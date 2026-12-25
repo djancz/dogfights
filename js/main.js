@@ -696,7 +696,7 @@
     S.mode = cfg.online ? 'online' : S.mode;
     S.era = cfg.era;
     if (cfg.level != null) S.level = cfg.level;
-    S.state = 'play'; S.overShown = false; S.logged = null; S.pending = {}; S.party = 0; S.camInit = false; S.slowT = null; S.fightT = 0;
+    S.state = 'play'; S.overShown = false; S.overT = 0; S.logged = null; S.pending = {}; S.sentIn = {}; S.party = 0; S.camInit = false; S.slowT = null; S.fightT = 0;
     S.remoteIn = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
     S.stalled = false;
     R.setViews(1);
@@ -805,10 +805,13 @@
         const pend = S.pending || (S.pending = {});
         for (const k of ['flip', 'missile', 'flare']) if (inp[k]) pend[k] = true;
         if (inp.ace) pend.ace = inp.ace;
-        for (const k of ['fire', 'bomb']) if (inp[k]) pend[k] = true; // krátký stisk mezi dvěma zprávami se nesmí ztratit
+        for (const k of ['fire', 'bomb']) if (inp[k]) pend[k] = true;
         if (netSendT <= 0 && !ended) {
           netSendT = Math.max(0, netSendT + 1 / 30); // zachovat přesah – 30 zpráv/s nezávisle na Hz displeje
-          DF.Net.relay({ k: 'in', i: { rot: inp.rot, turn: inp.turn, pitch: inp.pitch, thr: inp.thr, fire: !!pend.fire, bomb: !!pend.bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare, ace: pend.ace || 0 } });
+          // stisk kratší než mezera mezi zprávami se pošle dodatečně; konec dlouhého stisku se ale neprotahuje, jinak by spadla puma navíc
+          const sent = S.sentIn || {}, fire = inp.fire || (!!pend.fire && !sent.fire), bomb = inp.bomb || (!!pend.bomb && !sent.bomb);
+          S.sentIn = { fire, bomb };
+          DF.Net.relay({ k: 'in', i: { rot: inp.rot, turn: inp.turn, pitch: inp.pitch, thr: inp.thr, fire, bomb, ab: inp.ab, flip: !!pend.flip, missile: !!pend.missile, flare: !!pend.flare, ace: pend.ace || 0 } });
           S.pending = {};
         }
         // bez snapshotu déle než 1,5 s: neextrapolovat donekonečna, ukázat výpadek
@@ -874,7 +877,8 @@
 
     // konec hry
     if (g.over) settle(g);
-    if (g.over && !S.overShown && (g.overT > 2.2 || g.cfg.remote)) { S.overShown = true; showOver(g); }
+    if (g.over && g.cfg.remote) S.overT += dt; // host čeká na výsledek stejně dlouho jako hostitel
+    if (g.over && !S.overShown && (g.cfg.remote ? S.overT : g.overT) > 2.2) { S.overShown = true; showOver(g); }
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
 
@@ -1065,6 +1069,7 @@
   function settle(g) {
     if (S.result && S.result.g === g) return S.result;
     const r = S.result = { g, rank0: Pr.rank().i, score: teamScore(g), fresh: [], prev: 0, had: 0, medals: [], won: 0 }, diff = g.cfg.diff, win = !!g.over.win;
+    if (g.cfg.online && S.role === 'host' && DF.Net.connected()) DF.Net.relay({ k: 'end', s: g.snapshot() }); // host se o výsledku dozví hned, i kdyby hostitel vzápětí odešel
     if (g.training) Pr.setTrained();
     if (g.mode === 'versus' && !g.over.draw) S.tally[g.over.winner]++; // stav odvet, dokud hráči neodejdou do nabídky
     if (g.training || g.mode !== 'bots') return r;
@@ -1137,6 +1142,7 @@
         }
       }
       if (g.coop) body += `<p class="sub">${g.slots.map((sl, i) => t('over.mate', { who: t('hud.p' + (i + 1)), n: sl.score || 0, k: sl.kills || 0 })).join('<br>')}</p>`;
+      if (Pr.unsaved()) body += `<p class="near">${t('over.unsaved')}</p>`;
       if (fresh.length) body += `<p class="promo">${fresh.map((id) => t('over.ace', { name: t('foe.' + id) })).join('<br>')}</p>`;
       html = `${note ? `<p class="sub">${note}</p>` : ''}${head}${sub}${body}${rankUp(rank0)}
         <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitNext')}</p>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;

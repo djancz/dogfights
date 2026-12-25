@@ -16,6 +16,7 @@
 (function () {
   const DF = window.DF;
   const down = new Set();
+  const tapped = new Set(); // stisky od posledního čtení: i ťuknutí kratší než jeden snímek musí vystřelit
   // jednorázové (edge) akce pro hráče 0/1 (lokálně) a pro režim jednoho hráče
   const edge = { flip: [false, false], fs: false, missile: [false, false], ms: false, flare: [false, false], fls: false, ace: [0, 0], as: 0, pause: false, any: false };
   const FLIP = [['KeyQ', 'ShiftLeft', 'KeyX'], ['ShiftRight', 'Period']];
@@ -41,7 +42,7 @@
     // klávesy hry spolu s Ctrl nebo Alt nesmí za letu uložit stránku, načíst ji znovu ani otevřít nabídku prohlížeče
     if ((e.ctrlKey || e.altKey) && !e.metaKey && GAME_KEYS.test(e.code) && !document.getElementById('ui').firstChild) e.preventDefault();
     if (!e.repeat) {
-      down.add(e.code);
+      down.add(e.code); tapped.add(e.code);
       if (SINGLE_FLIP.includes(e.code)) edge.fs = true;
       if (SINGLE_MISSILE.includes(e.code)) edge.ms = true;
       if (SINGLE_FLARE.includes(e.code)) edge.fls = true;
@@ -62,7 +63,7 @@
 
   // ------------------------------------------------------------ myš
   const NOTCH = 130; // ms přidávání nebo ubírání plynu na jeden krok kolečka
-  const mouse = { x: 0, y: 0, btn: [false, false, false], missile: false, thr: 0, until: 0, used: false, moved: false };
+  const mouse = { x: 0, y: 0, btn: [false, false, false], tap: [false, false, false], missile: false, thr: 0, until: 0, used: false, moved: false };
   const flying = (e) => ctrl === 'mouse' && e.target && e.target.id === 'c'; // v menu patří myš tlačítkům
   window.addEventListener('mousemove', (e) => { if (DF.Touch.on) return; mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; });
   window.addEventListener('mousedown', (e) => {
@@ -70,7 +71,7 @@
     mouse.used = true;
     if (ctrl !== 'mouse') return;
     e.preventDefault(); // stisk kolečka by jinak zapnul posouvání stránky
-    mouse.btn[e.button] = true;
+    mouse.btn[e.button] = mouse.tap[e.button] = true;
     if (e.button === 1) mouse.missile = true;
     if (DF.Audio) DF.Audio.resume();
   });
@@ -86,13 +87,14 @@
   function addMouse(o) {
     if (ctrl !== 'mouse' || DF.Touch.on) return o;
     if (performance.now() < mouse.until) o.thr = c1(o.thr + mouse.thr);
-    o.fire = o.fire || mouse.btn[0]; o.bomb = o.bomb || mouse.btn[2]; o.missile = o.missile || mouse.missile;
+    o.fire = o.fire || mouse.btn[0] || mouse.tap[0]; o.bomb = o.bomb || mouse.btn[2] || mouse.tap[2]; mouse.tap.fill(false); o.missile = o.missile || mouse.missile;
     mouse.missile = false;
     if (mouse.moved) o.ptr = { x: mouse.x, y: mouse.y }; // dokud se myš nepohnula, letí se rovně
     return o;
   }
 
   const any = (...codes) => codes.some((c) => down.has(c));
+  const hit = (...codes) => codes.some((c) => down.has(c) || tapped.has(c)); // střelba a pumy
   const take = (obj, key, i) => {
     if (i == null) { const v = obj[key]; obj[key] = typeof v === 'number' ? 0 : false; return v; }
     const v = obj[key][i]; obj[key][i] = typeof v === 'number' ? 0 : false; return v;
@@ -197,19 +199,19 @@
       const out = [];
       if (layout === 'local') {
         out.push(addMouse(merge(Object.assign({ rot }, keysFor('p1'), {
-          fire: any('KeyF', 'Space'), bomb: any('KeyE'), ab: any('KeyZ'),
+          fire: hit('KeyF', 'Space'), bomb: hit('KeyE'), ab: any('KeyZ'),
           flip: take(edge, 'flip', 0), missile: take(edge, 'missile', 0), flare: take(edge, 'flare', 0), ace: take(edge, 'ace', 0),
         }), padInput(ps[0], 0))));
         out.push(merge(Object.assign({ rot }, keysFor('p2'), {
-          fire: any('Enter', 'ControlRight', 'NumpadEnter'), bomb: any('Slash'), ab: any('Numpad0', 'AltRight'),
+          fire: hit('Enter', 'ControlRight', 'NumpadEnter'), bomb: hit('Slash'), ab: any('Numpad0', 'AltRight'),
           flip: take(edge, 'flip', 1), missile: take(edge, 'missile', 1), flare: take(edge, 'flare', 1), ace: take(edge, 'ace', 1),
         }), padInput(ps[1], 1)));
         edge.fs = edge.ms = edge.fls = false; edge.as = 0;
       } else {
         out.push(addMouse(merge(Object.assign({ rot }, keysFor('single'), {
-          fire: any('Space', 'KeyF', 'Enter'),
+          fire: hit('Space', 'KeyF', 'Enter'),
           // v rotačním režimu se Shift nepoužívá k převratu, slouží (jako Ctrl) k bombám
-          bomb: any('KeyE', 'KeyB', 'Slash', 'ControlLeft', 'ControlRight') || (rot && any('ShiftLeft', 'ShiftRight')),
+          bomb: hit('KeyE', 'KeyB', 'Slash', 'ControlLeft', 'ControlRight') || (rot && hit('ShiftLeft', 'ShiftRight')),
           ab: any('KeyZ', 'Numpad0'),
           flip: take(edge, 'fs'), missile: take(edge, 'ms'), flare: take(edge, 'fls'), ace: take(edge, 'as'),
         }), ps[0] ? padInput(ps[0], 0) : padInput(ps[1], 1))));
@@ -219,6 +221,7 @@
         edge.missile[0] = edge.missile[1] = edge.flare[0] = edge.flare[1] = false;
         edge.ace[0] = edge.ace[1] = 0;
       }
+      tapped.clear();
       return out;
     },
     // v menu: poll gamepadu – jen stisky z tohoto pollu, ne staré hrany ze hry
@@ -269,6 +272,7 @@
       edge.flare[0] = edge.flare[1] = edge.fls = false;
       edge.ace[0] = edge.ace[1] = edge.as = 0;
       edge.pause = false;
+      tapped.clear(); mouse.tap.fill(false);
       mouse.missile = mouse.used = false; mouse.btn.fill(false); mouse.until = 0;
       if (weapons) mouse.moved = false; // kurzor zůstal na tlačítku menu: letět rovně, dokud se myš nepohne
       for (const e of padEdge) for (const k in e) e[k] = false;

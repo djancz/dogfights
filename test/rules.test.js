@@ -125,16 +125,21 @@ test('the Giant drops fewer bombs with every lost engine, even during the raid',
     assert.equal(g.home.hp, g.home.maxhp, `era ${era}`);
   }
   // dvě pumy na motor; o druhý motor přijde až po první shozené pumě
-  const bombs = (engines, later) => {
-    const DF = loadGame(), g = mission(DF, 1, 11), t = g.targets.find((q) => q.kind === 'giant');
+  const bombs = (era, engines, later) => {
+    const DF = loadGame(), g = mission(DF, era, 11), t = g.targets.find((q) => q.kind === 'giant');
     let n = 0;
     const cut = (k) => g.turrets.filter((u) => u.follow === t.id && u.kind === 'engine' && u.hp > 0).slice(k).forEach((u) => { u.hp = 0; });
     t.x = DF.wrapX(g.home.x + 1100); g.waves = []; g.home.hp = 1e6; cut(engines);
     for (let i = 0; i < 60 / DT; i++) { g.humanPlane(0).inv = 9; g.step(DT, [{}]); for (const e of g.events) if (e.k === 'bomb' && ++n === 1 && later != null) cut(later); g.events.length = 0; }
     return n;
   };
-  assert.deepEqual([1, 2, 3, 4].map((k) => bombs(k)), [2, 4, 6, 8]);
-  assert.equal(bombs(4, 1), 2);
+  for (const era of [1, 2, 3]) {
+    assert.deepEqual([1, 2, 3, 4].map((k) => bombs(era, k)), [2, 4, 6, 8], `era ${era}`);
+    assert.equal(bombs(era, 4, 1), 2, `era ${era}`);
+  }
+  const DF = loadGame(), g = mission(DF, 3, 11), t = g.targets.find((q) => q.kind === 'giant'); // pod výsledkem už nebombarduje
+  t.x = DF.wrapX(g.home.x + 1100); g.waves = []; g.truce = true; g.over = { win: false };
+  for (let i = 0; i < 30 / DT; i++) { g.step(DT, [{}]); assert.ok(!g.events.some((e) => e.k === 'bomb'), 'a bomb behind the result'); g.events.length = 0; }
 });
 
 test('the reward for a Giant brought down by a wingman comes once', () => {

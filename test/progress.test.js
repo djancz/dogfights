@@ -30,6 +30,19 @@ test('an order of the day counts once and an older one keeps newer records', () 
   assert.equal(Progress.dayBest(1, 'normal', 20261225), 400);
 });
 
+test('progress survives until the page is closed when the browser refuses to save it', () => {
+  const store = new Proxy({}, { set() { throw new Error('full'); } });
+  const { Progress } = loadGame({ store });
+  assert.equal(Progress.unsaved(), false);
+  Progress.setDone(1, 1);
+  assert.equal(Progress.award(1, 0, 7), 7);
+  assert.equal(Progress.setDay(20261225), true);
+  assert.equal(Progress.done(1), 1);
+  assert.equal(Progress.medals(1, 0), 7);
+  assert.equal(Progress.setDay(20261225), false);
+  assert.equal(Progress.unsaved(), true);
+});
+
 test('damaged storage reads as an empty one', () => {
   const store = { df_prog_1: 'x', df_medals_1: '9z', df_surv_1: '|', df_log: '{', df_days: 'a|b', df_aces: ',,', df_paint: 'nope', df_day_1: '||', df_diff: '?' };
   const { Progress } = loadGame({ store });

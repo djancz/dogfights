@@ -231,7 +231,7 @@
   function trainPanel(ctx, tr, w) {
     const x = w / 2 - TRAIN_W / 2, y = trainTop(tr.g, w), step = tr.step;
     ctx.font = `16px ${FONT}`;
-    const lines = step ? wrap(ctx, L('tr.step.' + step + (tr.lost ? 'Aim' : ''), markKeys(trainKeys())), TRAIN_W - 60) : [];
+    const lines = step ? wrap(ctx, L('tr.step.' + step + (tr.lost && ringSeen ? 'Aim' : ''), markKeys(trainKeys())), TRAIN_W - 60) : [];
     trainH = 84 + Math.max(0, lines.length - 2) * 21;
     plate(ctx, x, y, TRAIN_W, trainH, 0.86);
     if (!step) { ctx.font = `24px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = '#b8e08a'; ctx.fillText(L('tr.good'), w / 2, y + 50); return; }
@@ -396,10 +396,12 @@
   }
 
   // výcvik: kroužek v místě, kam má mířit příď, spojený s cílem
+  let ringSeen = false; // naposledy kreslený kroužek byl v obraze: jen pak na něj smí odkazovat rada
   function aimRing(v) {
     const tr = v.g.training, at = tr && tr.aim;
-    if (!at) return;
+    if (!at) { if (!tr || !tr.lost) ringSeen = false; return; }
     const { ctx } = v, a = v.wts(at.x, at.y), b = v.wts(tr.st.p.x, tr.st.p.y);
+    ringSeen = a.x > 10 && a.x < v.w - 10 && a.y > topPad && a.y < v.h - 10;
     for (const [col, w] of [['rgba(18,13,8,0.6)', 5], ['#ffd36a', 2.2]]) {
       ctx.strokeStyle = col; ctx.lineWidth = w;
       ctx.beginPath(); ctx.arc(a.x, a.y, 13, 0, Math.PI * 2); ctx.stroke();
