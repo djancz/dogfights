@@ -23,13 +23,13 @@ In the *Controls* menu you can switch to the classic **pilot** scheme (W raises 
 | Turn ⟲ / ⟳ | ↑ / ↓ or W / S | W / S | ↑ / ↓ |
 | Throttle + / − | → / ← or D / A | D / A | → / ← |
 | Fire | Space / F | F | Enter |
-| Bomb | Shift / Ctrl / E | E | / |
+| Bomb | E / Shift | E | / |
 | Aces 1–4 | 1 2 3 4 | 1 2 3 4 | Num 1–4 / 7 8 9 0 |
 | Missile (modern) | R | R | ' |
 | Flares (modern) | C | C | ; |
 | Afterburner (hold) | Z | Z | Num 0 / AltGr |
 
-Esc = pause, M = sound, N = music. The volume of both and the screen shake can be set in the pause and *Controls* menus. The language (English / Czech) can be switched in the main menu or in the *Controls* menu.
+Esc = pause, M = sound, N = music. The game also pauses when you switch to another window or tab (except online). The volume of both and the screen shake can be set in the pause and *Controls* menus. The game starts in the language of the browser; English and Czech can be switched in the main menu or in the *Controls* menu.
 
 **Gamepad:** left stick up/down turns (up = anticlockwise; in pilot mode it pitches, LB flips) · RT/LT throttle · A fire · X bomb ·
 B missile · Y flares · RB afterburner · d-pad aces (↑ loop, → turnabout, ↓ smoke, ← roll) · Start pause.
@@ -47,22 +47,26 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 - **Two players together:** co-op against bots at one keyboard or online – missions, special orders and Survival. You share the spare planes and the enemy sends one more
   fighter. At one keyboard you share the view while you fly close together; when you split up, so does the screen. Medals and records are for solo flights.
 - **Duel:** two players against each other at one keyboard or online, first to 3, 5 or 10 kills. Each side can bring one or two wingmen;
-  their kills count for their player.
-- **Training:** a few short tasks teach the controls (turning, throttle, guns, bombs, aces, plus missiles and flares in the modern era). Start it from the level select.
-- **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the level select; the best wave and score are saved.
+  their kills count for their player. The number of duels won stays on the result while you keep playing rematches.
+- **Training:** a few short tasks teach the controls (turning, throttle, guns, shooting ahead of a moving target, aces, bombs, plus missiles and flares in the modern era).
+  When you keep missing, a ring shows where to aim. A new player finds it as the first button of the main menu, later it is in the mission select.
+- **Continue:** the first button of the main menu takes you straight to your next mission with the plane you flew last.
+- **Survival:** endless, ever stronger waves of enemies until you run out of planes. Start it from the mission select; the best wave and score are saved.
 - **Special orders:** missions put together at random from targets, enemy waves, weather and terrain. The orders of the day are the same for everyone and earn a point
   towards your rank once a day; *Other orders* gives you a new mission every time.
-- **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits.
+- **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits
+  and the result tells you which one you only just missed.
 - **Enemy aces:** every era has four named aces with their own paint and fighting style – one attacks head-on, another dodges with manoeuvres, one is tough
   but clumsy and one hides in the clouds when damaged. They appear in missions 7, 10 and 12 and in every fifth wave of Survival.
 - **Pilot's logbook:** (main menu) your totals and records and the gallery of enemy aces you have shot down.
 - **Ranks and paint:** you get a point for every completed mission, every medal, every enemy ace in the logbook, for reaching waves 5, 10 and 15 in Survival and for each day you carry out the orders of the day. Points raise your rank
   from Cadet to General, and every rank unlocks a new paint for your plane (pick it on the plane screen; online your opponent sees it too).
-- **Missions with briefings:** every level has an objective and a tip. Besides planes you destroy observation balloons
-  (radar aerostats in the modern era), an airship (AWACS), a supply train, ground bases and warships at sea. The yellow **TARGET** arrow shows the way.
+- **Missions with briefings:** every mission has an objective and a tip. Besides planes you destroy observation balloons
+  (radar aerostats in the modern era), an airship (AWACS), a supply train, ground bases and warships at sea. Yellow arrows with the name of the target show the way.
+  The guns of an airship cannot fire through its hull: from above only the top one can reach you, from below only the lower one.
 - **Reconnaissance (mission 11):** fly low through the marked frames over four enemy camps until the camera shutter clicks, then bring the photos home. Fighting is optional.
 - **The Giant (mission 12):** a huge four-engined aircraft with its own gun turrets heads for our airfield. Its hull is armoured until you knock out all the engines;
-  every lost engine makes it slower and lower.
+  every lost engine makes it slower and lower and leaves it two bombs fewer. Undamaged, it destroys the airfield in its first pass.
 - **Waves and difficulty:** enemies arrive in waves and at most two attack the player at once (only one on easy); the others circle nearby.
   Easy, normal and hard change the strength of enemies, hits and gunfire and the number of planes; best scores are kept separately for each.
   After beating a wave a damaged player gets a repair crate (on hard only when badly hit), and right after you return in a new plane only one enemy attacks.
@@ -70,7 +74,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   each of these is worth 1000 points, and so is bringing our own bomber through mission 6. Failing only costs the bonus; the mission goes on.
 - **Wingman:** from mission 4 an ally flies with you and mostly goes after whoever is attacking you. You get half the points for its kills.
   In missions 8, 9, 10 and 12 a new one arrives with the next wave if the first is shot down.
-- **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar; a missile already in flight loses you too. The same goes for the enemy.
+- **Clouds:** inside a dense cloud neither fighters, guns nor missile seekers can see you and you are off the radar, unless an enemy is right next to you; a missile already in flight loses you too. The same goes for the enemy.
 - **Bombers** defend themselves with a gunner who cannot see below the plane – attack from underneath.
 - **Quick kills:** another kill within 6 seconds earns bonus points.
 - **Planes:** six per era, three on each side, with their own speed, agility, armour and weapons. Enemy waves mix the types.
@@ -79,7 +83,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
   (enemies and guns cannot see through it; in the modern era also chaff against missiles), 4 roll (briefly dodge bullets). Each ace has a cooldown.
 - **Damage:** a damaged plane turns worse, smokes and sinks towards the ground; a badly damaged one burns.
 - **Score:** points for every destroyed target; a streak of kills without being hit raises the multiplier up to ×5. Every 5000 points earns an extra plane (for two players it is their shared score).
-  The best score of each level is saved.
+  The best score of each mission is saved.
 - **Missiles:** keep the enemy in your sights until the frame turns red (LOCK) – then the missile homes in.
   Without a lock it flies straight. The supply slowly refills.
 - **Flares:** when a missile is coming at you (⚠ MISSILE! + beeping), release flares and turn hard.
@@ -89,7 +93,7 @@ Weapons are on the right, aces at the bottom. Best held sideways.
 
 ## Graphics
 Everything is drawn procedurally, with no images: painted mountain ranges (noise, slope lighting, snow, forests, haze) are generated
-when a level starts (`js/paint.js`), planes are shaded with light from above, and winter levels have snow and snowfall.
+when a mission starts (`js/paint.js`), planes are shaded with light from above, and winter missions have snow and snowfall.
 Every mission has its own terrain with fields, forests, a road and rivers, some have a stretch of sea with waves and glitter. Storms bring rain, lightning and thunder. Clouds take their colour from the time of day, searchlights look
 for planes at night, explosions light up their surroundings, pilots bail out on parachutes, and fights leave craters and columns of smoke behind. Planes show their damage.
 Music and sounds are synthesised on the fly (`js/audio.js`); the music picks up when an enemy is near.
@@ -98,4 +102,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes, levels and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.

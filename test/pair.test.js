@@ -1,0 +1,92 @@
+/* Online hra dvou celých oken propojených falešnou sítí: společný výsledek, uložený postup, odveta a krátké stisky */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { openGame } = require('./browser');
+
+// dvě okna v jedné místnosti; step posune obě o snímek, zprávy dorazí v dalším snímku
+async function room({ coop, level = 0, hz = 60 }) {
+  const windows = ['host', 'guest'].map((role, i) => {
+    const w = openGame({ store: { df_prog_1: '3' }, seed: 5 + i }), on = {};
+    Object.assign(w, { role, on, inbox: [], input: {} });
+    w.DF.Net = { connect: async () => {}, connected: () => !w.gone, close: () => { w.gone = true; }, on: (k, fn) => { on[k] = fn; }, send: () => {}, relay: (m) => { if (!w.gone && !w.other.gone) w.other.inbox.push(JSON.stringify(m)); } };
+    w.DF.Input.read = () => [Object.assign({ rot: true, turn: 0, pitch: 0, thr: 0, fire: false, bomb: false, ab: false, ace: 0 }, w.input)];
+    w.click = (sel) => { const b = w.ui.querySelector(sel); assert.ok(b, `${role}: ${sel} is missing in ${w.ui.innerHTML.replace(/<[^>]*>/g, ' ').slice(0, 200)}`); b.click(); };
+    return w;
+  });
+  const [host, guest] = windows; host.other = guest; guest.other = host;
+  const step = (n = 1) => { for (let i = 0; i < n; i++) for (const w of windows) { for (const m of w.inbox.splice(0)) w.on.relay({ d: JSON.parse(m) }); if (!w.gone || w.role === 'guest') w.run(1, 1000 / hz); } };
+  const tick = () => new Promise((r) => setImmediate(r));
+  host.click('[data-mode="online"]'); host.click('[data-act="onlineHost"]'); host.click(`[data-act="setCoop"][data-c="${coop ? 1 : 0}"]`); host.click('[data-era="1"]'); host.click('[data-act="plane"]');
+  if (coop) { host.click(`[data-level="${level}"]`); host.click('[data-act="launch"]'); } else host.click('[data-n="3"]');
+  await tick(); host.on.created({ code: 'ABCD' });
+  guest.click('[data-mode="online"]'); guest.click('[data-act="onlineJoinForm"]'); guest.ui.nodes.find((n) => n.id === 'code').value = 'ABCD'; guest.click('[data-act="join"]');
+  await tick(); guest.on.joined(); host.on.peer({ joined: true }); step(2);
+  guest.click('[data-act="plane"]'); step(2); host.click('[data-act="onlineStart"]'); step(6);
+  assert.equal(guest.S.state, 'play');
+  return { host, guest, step };
+}
+const calm = (g) => { g.waves = []; for (const p of g.planes) { p.inv = 99; p.y = -1300; p.a = p.slot === 1 && g.mode === 'versus' ? Math.PI : 0; } };
+const win = (g) => { g.waves = []; for (const p of g.planes) if (p.slot < 0) { p.inv = 0; g.damage(p, 1e4, g.humanPlane(1).id); } };
+
+test('both players see the result of a mission at the same time and keep it', async () => {
+  const { host, guest, step } = await room({ coop: true, level: 3 });
+  step(60); guest.key('Escape'); step(2); // host má otevřenou pauzu, hostitel hraje
+  const g = host.S.game; for (const b of g.bases) if (!b.home) b.dead = true;
+  win(g); step(3);
+  assert.equal(guest.store.df_prog_1, '4', 'the guest did not save the mission at once');
+  let shown = {};
+  for (let i = 0; i < 600 && !(shown.host && shown.guest); i++) { step(); for (const w of [host, guest]) if (w.S.state === 'over' && !shown[w.role]) shown[w.role] = i + 1; }
+  assert.ok(shown.host > 60 && Math.abs(shown.host - shown.guest) <= 3, JSON.stringify(shown));
+  assert.deepEqual([...host.problems, ...guest.problems], []);
+});
+
+test('the guest keeps a won mission even when the host leaves at that moment', async () => {
+  const { host, guest, step } = await room({ coop: true, level: 0 });
+  step(30); win(host.S.game); host.run(1); host.gone = true;
+  step(1); guest.on.peer({ closed: true }); step(3);
+  assert.equal(guest.S.state, 'over');
+  assert.equal(guest.store.df_best_1_0, undefined); // ve dvou se rekord nepíše
+  assert.ok(JSON.parse(guest.store.df_log).flights === 1);
+});
+
+test('a late message from the last match does not fire in the rematch and the guest can play on', async () => {
+  const { host, guest, step } = await room({ coop: false });
+  calm(host.S.game); step(30); guest.input = { fire: true, bomb: true }; step(4);
+  const late = { k: 'in', m: guest.S.game.cfg.match, i: { rot: true, fire: true, bomb: true } };
+  host.S.game.slots[0].kills = 3; for (let i = 0; i < 400 && host.S.state !== 'over'; i++) step();
+  host.click('[data-act="retry"]'); guest.input = {}; host.inbox.length = 0;
+  calm(host.S.game); host.on.relay({ d: late }); step(6);
+  const p = host.S.game.humanPlane(1);
+  assert.equal(host.S.game.slots[1].shots, 0);
+  assert.equal(p.bombs, host.DF.PLANES[p.type].bombs);
+  assert.equal(guest.S.state, 'play');
+  guest.input = { fire: true, bomb: true }; step(8);
+  assert.ok(host.S.game.slots[1].shots > 0 && p.bombs < host.DF.PLANES[p.type].bombs, 'the guest has no control in the rematch');
+});
+
+test('steering reaches the host quickly even after rapid firing, within the limit of the server', async () => {
+  const { host, guest, step } = await room({ coop: false, hz: 120 });
+  calm(host.S.game); step(20);
+  let sent = 0; const relay = guest.DF.Net.relay; guest.DF.Net.relay = (m) => { if (m.k === 'in') sent++; relay(m); };
+  for (let i = 0; i < 120; i++) { guest.input = { fire: i % 2 === 0 }; step(); }
+  assert.ok(sent < 100, `${sent} messages in a second`);
+  guest.input = { turn: 1 }; step(7); // 58 ms
+  assert.equal(host.S.remoteIn.turn, 1);
+});
+
+test('a player with an older version of the page can still play', async () => {
+  const { host, guest, step } = await room({ coop: false }), old = guest.DF.Net.relay;
+  guest.DF.Net.relay = (m) => { const q = Object.assign({}, m); delete q.m; old(q); };
+  calm(host.S.game); step(10); guest.input = { fire: true, turn: 1 }; step(20);
+  assert.ok(host.S.game.slots[1].shots > 0 && host.S.remoteIn.turn === 1);
+});
+
+test('a press of the bomb button drops the same number of bombs for the host and the guest', async () => {
+  for (const hz of [60, 120, 144]) for (const [ms, bombs] of [[1000 / hz, 1], [400, 1], [500, 2]]) {
+    const { host, guest, step } = await room({ coop: false, hz }), g = host.S.game;
+    calm(g); step(20); calm(g);
+    const before = g.humanPlane(1).bombs;
+    guest.input = { bomb: true }; step(Math.round(ms / 1000 * hz)); guest.input = {}; step(Math.round(hz * 0.6));
+    assert.equal(before - g.humanPlane(1).bombs, bombs, `${hz} Hz, ${ms.toFixed(0)} ms`);
+  }
+});

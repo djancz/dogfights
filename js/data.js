@@ -182,14 +182,14 @@
   DF.LEVELS = [
     { theme: 'day', waves: [[['light', 1, 0.12]]], aa: 0, scout: true, par: [30, 30, 30] },
     { theme: 'winter', waves: [[['light', 2, 0.22]]], aa: 0, par: [60, 60, 50] },
-    { theme: 'fog', waves: [[['light', 2, 0.32]], [['std', 1, 0.32]]], aa: 0, balloons: 2, par: [105, 90, 115] },
+    { theme: 'fog', waves: [[['light', 2, 0.26]], [['std', 1, 0.28]]], aa: 0, balloons: 2, spare: 1, par: [105, 90, 115] },
     { theme: 'day', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: 1, par: [100, 80, 75] },
     { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, sea: true, wing: 1, spare: 1, par: [150, 130, 75] },
     { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 2, 0.55], ['light', 1, 0.5]]], aa: 2, sam: 1, bases: 2, escort: true, wing: 1, par: [100, 90, 85] },
-    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: 1, spare: 1, par: [85, 80, 90] },
+    { theme: 'sunset', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: 1, spare: 2, par: [85, 80, 90] },
     { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: 2, spare: 2, par: [160, 160, 145] },
-    { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: 2, spare: 3, par: [260, 230, 200] },
-    { theme: 'sunset', waves: [[['std', 2, 0.5]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: 2, spare: 5, par: [320, 280, 230] },
+    { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: 2, spare: 4, par: [260, 230, 200] },
+    { theme: 'sunset', waves: [[['std', 2, 0.5]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: 2, spare: 6, par: [320, 280, 230] },
     { theme: 'overcast', waves: [[['light', 1, 0.5], ['std', 1, 0.5]], [['std', 2, 0.55]], [['light', 2, 0.6]]], aa: 2, photos: 4, recon: true, wing: 1, spare: 1, par: [85, 80, 70] },
     { theme: 'dawn', waves: [[['std', 2, 0.5]], [['light', 2, 0.55]], [['ace', 1, 0.7]]], aa: 0, giant: true, home: true, ace: 3, wing: 2, spare: 5, par: [260, 270, 160] },
   ];
@@ -244,10 +244,11 @@
   // obtížnost: skill a výdrž nepřátel, kolik jich smí útočit naráz na jednoho, počet letounů a síla zásahů do hráče,
   // flak = prodleva mezi výstřely děl, crate = pod jakou výdrží spadne po odražené vlně bedna s opravou
   DF.DIFFS = ['easy', 'normal', 'hard'];
+  DF.STALL_NEAR = 1.2; // pod tímto násobkem pádové rychlosti hra varuje, že letoun ztrácí vztlak
   DF.DIFF = {
-    easy: { skill: 0.7, hp: 0.85, attackers: 1, lives: 6, dmg: 0.7, flak: 1.8, crate: 0.9 },
-    normal: { skill: 1, hp: 1, attackers: 2, lives: 4, dmg: 1, flak: 1.3, crate: 0.75 },
-    hard: { skill: 1.12, hp: 1.1, attackers: 2, lives: 4, dmg: 1.15, flak: 1, crate: 0.5 },
+    easy: { skill: 0.68, hp: 0.7, attackers: 1, lives: 6, dmg: 0.7, flak: 1.8, crate: 0.9 },
+    normal: { skill: 0.9, hp: 0.78, attackers: 2, lives: 4, dmg: 1, flak: 1.3, crate: 0.75 },
+    hard: { skill: 1, hp: 0.9, attackers: 2, lives: 4, dmg: 1.15, flak: 1, crate: 0.5 },
   };
   // ---------- pomocné funkce světa ----------
   const W = DF.W;

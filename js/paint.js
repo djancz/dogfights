@@ -279,9 +279,12 @@
     g.translate(N / 2, N / 2);
     for (let a = 0; a < TAU;) {
       const w = 0.05 + r() * 0.16, al = 0.12 + r() * 0.5;
-      const gr = g.createRadialGradient(0, 0, 14, 0, 0, N / 2 * (0.6 + r() * 0.4));
-      gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`);
-      g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, N / 2, a, a + w); g.fill();
+      const reach = N / 2 * (0.6 + r() * 0.4), soft = 7;
+      for (let i = 0; i < soft; i++) { // klíny v sobě: do stran paprsek slábne, nemá ostrou hranu
+        const gr = g.createRadialGradient(0, 0, 14, 0, 0, reach), in_ = w * 0.5 * i / soft;
+        gr.addColorStop(0, `rgba(${col},${al / soft})`); gr.addColorStop(1, `rgba(${col},0)`);
+        g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, N / 2, a + in_, a + w - in_); g.fill();
+      }
       a += w + 0.05 + r() * 0.2;
     }
     return cv;

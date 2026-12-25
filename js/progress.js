@@ -1,8 +1,16 @@
 /* Dogfights – postup hráče: splněné mise, rekordy, medaile, hodnosti a odemčená zbarvení (localStorage) */
 (function () {
   const DF = window.DF;
-  const get = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-  const set = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* nic */ } };
+  const saved = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return null; } }; // null = teď nejde přečíst
+  // Co prohlížeč odmítl uložit, platí aspoň do zavření stránky: { v: hodnota, was: co bylo tehdy uložené }.
+  // Uložila-li mezitím jiná karta, má přednost její záznam, jinak by ho ten zdejší později přepsal.
+  const mem = {};
+  const get = (k) => {
+    const s = saved(k), m = mem[k];
+    if (m) { if (m.was === null) m.was = s; if (s === null || m.was === s) return m.v; delete mem[k]; }
+    return s || '';
+  };
+  const set = (k, v) => { try { localStorage.setItem(k, String(v)); delete mem[k]; } catch (e) { mem[k] = { v: String(v), was: saved(k) }; } };
   const ERAS = [1, 2, 3];
   // rekordy se vedou zvlášť pro každou obtížnost (normální pod původním klíčem)
   const sfx = (diff) => (diff === 'normal' ? '' : '_' + diff);
@@ -39,6 +47,7 @@
 
   DF.Progress = {
     MEDALS, WAVES,
+    unsaved: () => Object.keys(mem).length > 0,
     aces, log,
     // zapíše dohraný let hráče na pozici slot; esa vrací jen ta, která v deníku ještě nebyla
     logFlight(g, slot) {

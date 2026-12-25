@@ -15,6 +15,22 @@
     return Math.hypot(rx, ry) < 480 && Math.abs(wrapAngle(Math.atan2(ry, rx) - q.a)) < 0.35 && Math.abs(wrapAngle(Math.atan2(-ry, -rx) - p.a)) > 1.6;
   }
 
+  // Srazí se letoun p při současném letu do T sekund s nějakým nepřítelem? Vrací stranu, kam uhnout (+1 = po směru hodinek), nebo 0.
+  function collisionSide(g, p, ai, T) {
+    let first = T, side = 0;
+    for (const q of g.planes) {
+      if (q.st !== 'fly' || q.side === p.side) continue;
+      const rx = dx(p.x, q.x), ry = q.y - p.y, vx = q.vx - p.vx, vy = q.vy - p.vy, vv = vx * vx + vy * vy;
+      const t = -(rx * vx + ry * vy) / Math.max(1, vv); // čas největšího přiblížení
+      if (t <= 0 || t >= first) continue;
+      const mx = rx + vx * t, my = ry + vy * t;
+      if (Math.hypot(mx, my) > (PLANES[p.type].r + PLANES[q.type].r) * 1.5) continue;
+      const off = Math.cos(p.a) * my - Math.sin(p.a) * mx; // na které straně soupeř prolétne
+      first = t; side = Math.abs(off) < 4 ? (ai.phase > 5 ? 1 : -1) : -Math.sign(off);
+    }
+    return side;
+  }
+
   // esa a zkušení piloti používají stejné manévry jako hráč; vrací číslo manévru nebo 0
   function pickAce(g, p, ai, dt) {
     ai.aceT = (ai.aceT == null ? 2 + Math.random() * 3 : ai.aceT) - dt;
@@ -120,6 +136,7 @@
           d = d * 0.5 + dl * 0.5;
           if (q.ai && q.ai.engaged && q.ai.target === leader.id) d *= 0.5;
         }
+        if (g.sightBlocked(p.x, p.y, q.x, q.y)) d = d * 1.6 + 200; // přednost má soupeř, kterého vidí
         if (d < bd) { bd = d; tgt = q; }
       }
       if (p.slot < 0 && ai.target !== (tgt ? tgt.id : 0)) ai.engaged = false; // nový cíl: počkat na přidělení útoku
@@ -131,9 +148,9 @@
     if (tgt) {
       if (g.sightBlocked(p.x, p.y, tgt.x, tgt.y)) {
         blind = true;
-        if (!ai.seen || g.t - ai.seen.t > 3.5) ai.seen = { x: tgt.x + (Math.random() - 0.5) * 500, y: tgt.y + (Math.random() - 0.5) * 260, t: g.t };
+        if (!ai.seen || ai.seen.id !== tgt.id || g.t - ai.seen.t > 3.5) ai.seen = { id: tgt.id, x: tgt.x + (Math.random() - 0.5) * 500, y: tgt.y + (Math.random() - 0.5) * 260, t: g.t };
         tgt = { x: ai.seen.x, y: ai.seen.y, vx: 0, vy: 0, v: 0 };
-      } else ai.seen = { x: tgt.x, y: tgt.y, t: g.t };
+      } else ai.seen = { id: tgt.id, x: tgt.x, y: tgt.y, t: g.t };
     }
 
     // ---------- ústup: těžce poškozený bot se jednou odpoutá ----------
@@ -166,10 +183,6 @@
       } else if (ai.style === 'energy' && dist > 520 && p.y > tgt.y - 220 && tgt.y > -1900) {
         desired = Math.atan2(ry - 420, rx); // nejdřív nabrat výšku, pak střemhlav
       }
-      // těsně před soupeřem: uhnout, ať nedojde ke srážce
-      const closing = -((tgt.vx - p.vx) * rx + (tgt.vy - p.vy) * ry) / Math.max(1, dist); // rychlost přibližování
-      if (dist < ((sp.jet ? 160 : 110) + Math.max(0, closing) * 0.6) * (ai.style === 'aggr' ? 0.8 : ai.style === 'calm' ? 1.25 : 1) && Math.abs(wrapAngle(bearing - p.a)) < 0.6) ai.avoid = 0.7;
-      if (ai.avoid > 0) { ai.avoid -= dt; desired = p.a + (ai.phase > 5 ? 1 : -1) * 1.2; } // uhýbat ještě chvíli
       // pod palbou: kličkovat
       if (p.hitT > 0 && skill > 0.35) ai.jink = 0.6 + Math.random() * 0.5;
       if (ai.jink > 0) {
@@ -201,6 +214,11 @@
     // raketa na krku: ostrý úhyb kolmo k ní (zkušení boti)
     if (p.warn && p.warnD < 700 && skill > 0.3) desired = p.a + (ai.phase > 5 ? 1.4 : -1.4);
     if (ai.hold > 0) { ai.hold -= dt; desired = p.a + 0.9; }
+
+    // hrozí srážka: uhnout na tu stranu, kde soupeř nebude
+    const side = collisionSide(g, p, ai, ai.style === 'aggr' ? 0.62 : ai.style === 'calm' ? 0.9 : 0.75);
+    if (side) { ai.avoid = 0.3; ai.avoidDir = side; }
+    if (ai.avoid > 0) { ai.avoid -= dt; desired = p.a + ai.avoidDir * 1.3; }
 
     // ---------- vyhýbání zemi a stropu ----------
     const look = 0.7 + p.v / 500;

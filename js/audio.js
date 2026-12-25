@@ -3,6 +3,10 @@
   const DF = window.DF;
   let ctx = null, master = null, sfx = null, noiseBuf = null, eng = null;
   let muted = false, cockpitT = 0, jet = null, foe = null, whizzT = 0;
+  // rána podle éry: délka, šum od–do, tón těla (Hz), hlasitost vlastního kulometu (změřená tak, aby nezanikla pod motorem a hudbou)
+  const GUNS = { 1: [0.08, 2200, 420, 120, 0.36], 2: [0.07, 2700, 520, 150, 0.34], 3: [0.055, 3500, 700, 95, 0.26] };
+  let shotT = 0;
+  const cough = { until: 0, next: 0 }; // vynechávání motoru těsně nad pádovou rychlostí
   const MASTER = 0.75;
   // hlasitost efektů a hudby po čtvrtinách (0–4)
   const VOL = 4, vol = { sound: VOL, music: VOL };
@@ -166,7 +170,7 @@
     if (sfx) sfx.gain.setTargetAtTime(gainOf('sound'), ctx.currentTime, 0.02);
     if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.02);
   }
-  const musicGain = () => (mus.on ? MUSIC_VOL * gainOf('music') : 0);
+  const musicGain = () => (mus.on ? MUSIC_VOL * gainOf('music') * (mus.duck ? 0.55 : 1) : 0);
 
   function tick() {
     if (!ctx || ctx.state !== 'running' || !mus.mood) return;
@@ -186,7 +190,7 @@
     resume() { init(); if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume(); },
     toggleMute() { // M: ztiší všechno
       muted = !muted;
-      if (!muted && !vol.sound) { vol.sound = VOL; applyVol(); } // znovu zapnutý zvuk musí být slyšet
+      if (!muted && !vol.sound && !(vol.music && mus.on)) { vol.sound = VOL; applyVol(); } // znovu zapnutý zvuk musí být slyšet; ztišené efekty při hrající hudbě jsou ale volba hráče
       if (master) master.gain.value = muted ? 0 : MASTER;
       for (const e of [eng, jet, foe]) if (e) for (const k of ['g', 'og']) if (e[k]) e[k].gain.value = 0;
       return muted;
@@ -222,7 +226,15 @@
     // stereo poloha pro následující zvuky; 0 = střed
     setPan(p) { pan = Math.max(-0.85, Math.min(0.85, p || 0)); },
     // vol 0..1 podle vzdálenosti
-    shot(vol) { noise(0.07, 2600, 500, 0.16 * vol); },
+    // own: vlastní kulomet má i tělo rány; cizí palba se zahušťuje jen do určité míry, aby ji nepřehlušila
+    shot(vol, era, own) {
+      if (!ctx) return;
+      const [dur, f0, f1, body, loud] = GUNS[era] || GUNS[1];
+      if (own) { noise(dur, f0, f1, loud); tone(body, dur * 0.9, loud * 0.5, 'triangle', body * 0.55); return; }
+      if (ctx.currentTime < shotT) return;
+      shotT = ctx.currentTime + 0.045;
+      noise(dur, f0 * 0.9, f1, 0.14 * vol);
+    },
     hit(vol) { noise(0.05, 4200, 1500, 0.1 * vol, 'bandpass'); tone(900, 0.04, 0.03 * vol, 'square', 400); },
     hitMark() { tone(1500, 0.045, 0.05, 'triangle', 2100, 0); }, // potvrzení vlastního zásahu
     hurt() { noise(0.13, 900, 180, 0.26, 'lowpass', 0); tone(150, 0.1, 0.12, 'square', 70, 0); }, // zásah do vlastního letounu
@@ -246,8 +258,10 @@
     baseDown(vol) { noise(1.6, 600, 40, 0.5 * vol); tone(55, 0.9, 0.3 * vol, 'sine', 25); },
     // kokpitové tóny: st = null | {warn, d} | {lock, locked}
     cockpit(st) {
-      if (!ctx || muted) return;
-      const now = ctx.currentTime;
+      if (!ctx) return;
+      const now = ctx.currentTime, duck = !!(st && st.warn);
+      if (duck !== !!mus.duck) { mus.duck = duck; if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), now, duck ? 0.06 : 0.7); } // před raketou hudba ustoupí varování
+      if (muted) return;
       if (!st) { cockpitT = 0; return; }
       if (now < cockpitT) return;
       if (st.warn) { // varování: čím blíž raketa, tím rychlejší pípání
@@ -285,8 +299,11 @@
       foe.hiss.gain.setTargetAtTime(era === 3 ? 1 : 0.08, t, 0.1);
       if (foe.p) foe.p.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, st.p)), t, 0.06);
     },
-    engine(on, speed, thr, era, ab) {
+    // strain 0–1: jak blízko je pádová rychlost; motor při tom vynechává
+    engine(on, speed, thr, era, ab, strain) {
       if (!ctx) return;
+      if (strain > 0 && ctx.currentTime > cough.next) { cough.until = ctx.currentTime + 0.05; cough.next = ctx.currentTime + 0.12 + Math.random() * 0.34 * (1.5 - strain); }
+      const dip = strain > 0 && ctx.currentTime < cough.until;
       if (!eng) {
         const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
         o1.type = 'sawtooth'; o2.type = 'square';
@@ -311,7 +328,7 @@
         }
         const k = on && !muted ? 1 : 0;
         jet.f.frequency.setTargetAtTime(300 + thr * 500 + (ab ? 500 : 0), t, 0.2);
-        jet.g.gain.setTargetAtTime(k * (0.06 + thr * 0.05 + (ab ? 0.09 : 0)), t, 0.2);
+        jet.g.gain.setTargetAtTime(k * (0.06 + thr * 0.05 + (ab ? 0.09 : 0)) * (dip ? 0.35 : 1), t, strain > 0 ? 0.03 : 0.2);
         jet.o.frequency.setTargetAtTime(700 + speed * 0.9 + thr * 300, t, 0.2);
         jet.og.gain.setTargetAtTime(k * 0.006, t, 0.2);
         eng.g.gain.setTargetAtTime(0, t, 0.1);
@@ -322,7 +339,7 @@
       eng.o1.frequency.setTargetAtTime(base, t, 0.08);
       eng.o2.frequency.setTargetAtTime(base * 1.505, t, 0.08);
       eng.f.frequency.setTargetAtTime(260 + thr * 380, t, 0.1);
-      eng.g.gain.setTargetAtTime(on && !muted ? 0.05 + thr * 0.035 : 0, t, 0.15);
+      eng.g.gain.setTargetAtTime(on && !muted ? (0.05 + thr * 0.035) * (dip ? 0.25 : 1) : 0, t, strain > 0 ? 0.02 : 0.15);
     },
   };
 })();

@@ -16,14 +16,16 @@
     return st.p.shot;
   };
   // cvičný letoun protivníka: neozbrojený, letí stejným směrem jako hráč
+  // only: 'gun' | 'missile' = jiná zbraň ani náraz mu neublíží
   function drone(g, me, st, only) {
     const side = 1 - me.side, right = Math.cos(me.a) >= 0;
     const p = g.spawn(DF.rosterType(g.era, side, 'light'), side, ahead(me, g.era === 3 ? 1100 : 750), clamp(me.y, -1200, -500), right ? 0 : Math.PI, { skill: 0.2, role: 'light' });
     p.task = 'drone'; p.hp = p.maxhp = PLANES[p.type].hp * 0.6;
-    p.only = only; // 'missile' = jiná zbraň mu neublíží
+    p.only = only;
     st.id = p.id; st.p = p;
   }
 
+  const MISSES = 14; // tolik ran bez zásahu, než výcvik ukáže bod předsazení
   const STEPS = {
     turn: { // plný kruh vlastním zatáčením
       start(g, me, st) { st.sum = 0; st.a = me.a; },
@@ -37,7 +39,7 @@
       start(g, me, st) { st.full = false; },
       prog(g, me, inp, dt, st) {
         if (me.thr > 0.97) st.full = true;
-        return st.full ? (me.thr < 0.4 ? 1 : 0.5) : Math.min(0.45, me.thr * 0.45);
+        return st.full ? (me.thr < 0.5 ? 1 : 0.5) : Math.min(0.45, me.thr * 0.45);
       },
     },
     fire: {
@@ -55,9 +57,16 @@
       start(g, me, st) { st.used = new Set(); },
       prog(g, me, inp, dt, st) { if (me.man) st.used.add(me.man.k); return st.used.size / 2; },
     },
-    duel: {
-      start(g, me, st) { drone(g, me, st); },
-      prog(g, me, inp, dt, st) { return shotDown(g, me, st) ? 1 : 0.9 * (1 - st.p.hp / st.p.maxhp); },
+    duel: { // po delší sérii mimo se ukáže, kam mířit; s prvním zásahem pomůcka zmizí
+      start(g, me, st) { drone(g, me, st, 'gun'); st.hits = g.slots[0].hits; st.shots = g.slots[0].shots; st.miss = 0; },
+      prog(g, me, inp, dt, st) {
+        const sl = g.slots[0], at = st.p.st === 'fly' ? DF.leadPoint(me, st.p) : null;
+        if (at) st.miss += sl.shots - st.shots; // rány mimo dostřel se nepočítají, na ně kroužek neporadí
+        if (sl.hits > st.hits) st.miss = 0;
+        st.hits = sl.hits; st.shots = sl.shots;
+        st.aim = st.miss >= MISSES ? at : null;
+        return shotDown(g, me, st) ? 1 : 0.9 * (1 - st.p.hp / st.p.maxhp);
+      },
     },
     missile: {
       start(g, me, st) { drone(g, me, st, 'missile'); },
@@ -88,11 +97,13 @@
   class Training {
     constructor(g) {
       this.g = g;
-      this.list = g.era === 3 ? ['turn', 'thr', 'fire', 'missile', 'flare', 'bomb', 'ace'] : ['turn', 'thr', 'fire', 'bomb', 'ace', 'duel'];
+      this.list = g.era === 3 ? ['turn', 'thr', 'fire', 'duel', 'missile', 'flare', 'ace', 'bomb'] : ['turn', 'thr', 'fire', 'duel', 'ace', 'bomb'];
       this.i = 0; this.prog = 0; this.wait = 1.2; this.st = null; this.pid = 0;
     }
     // název právě plněného kroku; null = pochvala mezi kroky
     get step() { return this.wait > 0 && this.i > 0 ? null : this.list[Math.min(this.i, this.list.length - 1)]; }
+    // pomůcka pro míření: bod před cvičným letounem, nebo null
+    get aim() { return (this.step === 'duel' && this.st && this.st.aim) || null; }
     update(dt, inp) {
       const g = this.g, me = g.humanPlane(0);
       if (g.over || !me || me.st !== 'fly') return;
