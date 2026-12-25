@@ -352,6 +352,12 @@
   }
 
   function layerY(kk, off) { return VH / 2 - cam.y * kk * cam.zoom + off * cam.zoom; }
+  // Hory a kopce ve výšce klesají pomaleji než zem (c = jak rychle), ať je při běžném letu na obzoru pořád něco vidět.
+  // U země drží při sobě, úplně nahoře zbude jen nebe.
+  function farY(kk, off, c) {
+    const alt = -cam.y, d = alt - 260, rest = d <= 0 ? 0 : d < 240 ? d * d / 480 : d - 120;
+    return VH / 2 + ((alt - rest * (1 - c)) * kk + off) * cam.zoom;
+  }
 
   function hills(k, kk, LP, off, amp, color, ms, treeLine) {
     const step = 14;
@@ -402,9 +408,9 @@
     const snowShade = night ? '#3e4c6c' : '#93a6c0';
     const seed = era * 1000 + (snowy ? 50 : 0) + DF.terrainSeed * 37;
     const defs = [
-      { k: 0.06, kk: 0.82, off: 60, o: { w: 4800, amp: 340, cells: 4, layers: 3, ridged: true, seed: seed + 1, hazeK: 0.18 + 0.4 * hz, layerHaze: 0.16, snowLine: snowy ? 0 : 0.55, treeLine: 0.18, depth: 320 } },
-      { k: 0.14, kk: 0.88, off: 40, o: { w: 4000, amp: 180, cells: 4, layers: 3, seed: seed + 2, hazeK: 0.1 + 0.32 * hz, layerHaze: 0.14, snowLine: snowy ? 0 : 0.92, treeLine: 0.5, trees: 0.55, conifer: era !== 1 || snowy, depth: 300 } },
-      { k: 0.32, kk: 0.93, off: 18, o: { w: 3400, amp: 74, cells: 4, layers: 2, seed: seed + 3, hazeK: 0.04 + 0.2 * hz, treeLine: 1.2, trees: 0.12, treeSize: 1.6, conifer: snowy, valley: 0.4, depth: 260 } },
+      { k: 0.06, kk: 0.82, c: 0.1, off: 60, o: { w: 4800, amp: 340, cells: 4, layers: 3, ridged: true, seed: seed + 1, hazeK: 0.18 + 0.4 * hz, layerHaze: 0.16, snowLine: snowy ? 0 : 0.55, treeLine: 0.18, depth: 320 } },
+      { k: 0.14, kk: 0.88, c: 0.26, off: 40, o: { w: 4000, amp: 180, cells: 4, layers: 3, seed: seed + 2, hazeK: 0.1 + 0.32 * hz, layerHaze: 0.14, snowLine: snowy ? 0 : 0.92, treeLine: 0.5, trees: 0.55, conifer: era !== 1 || snowy, depth: 300 } },
+      { k: 0.32, kk: 0.93, c: 0.5, off: 18, o: { w: 3400, amp: 74, cells: 4, layers: 2, seed: seed + 3, hazeK: 0.04 + 0.2 * hz, treeLine: 1.2, trees: 0.12, treeSize: 1.6, conifer: snowy, valley: 0.4, depth: 260 } },
     ];
     // krajina mimo sníh: poušť má stolové hory bez lesa, souostroví nízké zelené kopce, podzim zrezlé lesy
     const look = snowy || DF.land === 'fields' ? null : {
@@ -415,7 +421,7 @@
     ranges = defs.map((d, i) => {
       const r = P.makeRange(Object.assign({ rock, grass, forest, snow, snowShade, haze, snowy, sun: -1 }, d.o, look && look[0], look && look[i + 1]));
       const c = r.canvas.getContext('2d').getImageData(Math.floor(r.canvas.width / 2), r.canvas.height - 1, 1, 1).data;
-      return { k: d.k, kk: d.kk, off: d.off, r, fill: `rgb(${c[0]},${c[1]},${c[2]})` };
+      return { k: d.k, kk: d.kk, c: d.c, off: d.off, r, fill: `rgb(${c[0]},${c[1]},${c[2]})` };
     });
     rangeCache.set(key, ranges);
     // omezená cache (každá scéna ~6 MiB bitmap) – nejstarší pryč
@@ -424,7 +430,7 @@
 
   function drawRange(L) {
     const z = cam.zoom, r = L.r;
-    const yTop = layerY(L.kk, L.off) - r.base * z;
+    const yTop = farY(L.kk, L.off, L.c) - r.base * z;
     const yBot = yTop + r.h * z;
     if (yTop > VH) return;
     tiled(L.k, r.w, (ox) => {
@@ -447,7 +453,7 @@
       tiled(0.2, 4100, (ox) => {
         ctx.fillStyle = col;
         for (let i = 0; i < 9; i++) {
-          const u = ox + i * 450 + hash(i + 5) * 120, y = layerY(0.88, 40) - 44 * cam.zoom;
+          const u = ox + i * 450 + hash(i + 5) * 120, y = farY(0.88, 40, 0.26) - 44 * cam.zoom;
           if (VW / 2 + u * cam.zoom > VW + 20 || VW / 2 + (u + 130) * cam.zoom < 0) continue;
           for (let k = 0, o = 0; k < 7; k++) { // shluk domů, v moderní éře mrakodrapy
             const h1 = hash(i * 9 + k), bw = (7 + h1 * 9) * (era === 3 ? 1.2 : 1), bh = (9 + h1 * 15) * (era === 3 && k % 3 === 1 ? tall : 1);
@@ -468,7 +474,7 @@
         const h = hash(ph * 3 + i);
         if (h > 0.55 && t < 0.18) {
           const x = h * VW * 1.8 - VW * 0.4;
-          const y = layerY(0.9, 10) - 40 * cam.zoom;
+          const y = farY(0.9, 10, 0.26) - 40 * cam.zoom;
           const gg = ctx.createRadialGradient(x, y, 1, x, y, 60 * cam.zoom);
           gg.addColorStop(0, `rgba(255,220,140,${0.8 * (1 - t / 0.18)})`); gg.addColorStop(1, 'rgba(255,160,60,0)');
           ctx.fillStyle = gg; ctx.fillRect(x - 70 * cam.zoom, y - 70 * cam.zoom, 140 * cam.zoom, 140 * cam.zoom);
@@ -1668,8 +1674,8 @@
     for (let l = 0; l < 2; l++) {
       const q = l ? 1.5 : 1.05; // bližší vrstva ubíhá rychleji
       const U = cam.ux * q, V = cam.y * q, hw = VW / 2 / z + 40, hh = VH / 2 / z + 40;
-      const lx = vx * q * 0.03 * z, ly = vy * q * 0.03 * z;
-      ctx.strokeStyle = `rgba(${theme.night ? '165,185,220' : '255,255,255'},${((l ? 0.2 : 0.13) * k * (theme.night ? 0.8 : 1)).toFixed(3)})`;
+      const len = (0.024 + 0.022 * k) * q * z, lx = vx * len, ly = vy * len;
+      ctx.strokeStyle = `rgba(${theme.night ? '165,185,220' : '255,255,255'},${((l ? 0.28 : 0.19) * k * (theme.night ? 0.8 : 1)).toFixed(3)})`;
       ctx.lineWidth = l ? 1.6 : 1.1;
       ctx.beginPath();
       for (let i = Math.floor((U - hw) / C); i <= (U + hw) / C; i++) {
@@ -1705,18 +1711,20 @@
   }
 
   // řídké cáry mraků těsně před kamerou; průsvitné, aby nezakryly boj
-  function drawWisps() {
-    const q = 1.7, LX = 2100, LY = 760, z = cam.zoom;
+  // Velké jsou řídké, drobné a slabší častější: hlavně díky nim je ve vodorovném letu vidět rychlost.
+  function drawWisps() { wispLayer(1.7, 2100, 760, 760, 700, 1); wispLayer(1.4, 1150, 430, 260, 260, 0.6); }
+  function wispLayer(q, LX, LY, w0, w1, alpha) {
+    const z = cam.zoom;
     const U = cam.ux * q, V = cam.y * q, hw = VW / 2 / z + 700, hh = VH / 2 / z + 260;
     for (let i = Math.floor((U - hw) / LX); i <= (U + hw) / LX; i++) {
       for (let j = Math.floor((V - hh) / LY); j <= (V + hh) / LY; j++) {
         if ((j + 1) * LY > -650) continue; // u země by jen překážely
         const h = hash(i * 5.3 + j * 23.1);
         if (h > 0.6) continue;
-        const w = (760 + h * 700) * z, hgt = w * 0.3;
+        const w = (w0 + h * w1) * z, hgt = w * 0.3;
         const X = ((i + hash(i + j * 7.7)) * LX - U) * z + VW / 2, Y = ((j + h) * LY - V) * z + VH / 2;
         if (X > VW + w / 2 || X < -w / 2 || Y > VH + hgt || Y < -hgt) continue;
-        ctx.globalAlpha = theme.night ? 0.07 : theme.dark ? 0.2 : 0.17;
+        ctx.globalAlpha = alpha * (theme.night ? 0.07 : theme.dark ? 0.2 : 0.17);
         ctx.drawImage(sky.deco[Math.floor(h * 6) % 4], X - w / 2, Y - hgt / 2, w, hgt);
       }
     }
@@ -2497,12 +2505,12 @@
     drawBolt();
     drawFarLayers();
     // opar u horizontu
-    const hy = layerY(0.9, 0);
+    const hy = farY(0.9, 0, 0.26), low = Math.max(hy, layerY(0.9, 0)); // drží se hor, dolů sahá až k zemi
     const hg = ctx.createLinearGradient(0, hy - 120 * cam.zoom, 0, hy + 30 * cam.zoom);
     hg.addColorStop(0, 'rgba(255,255,255,0)');
     const hc = theme.sky[2];
     hg.addColorStop(1, hc + Math.round(theme.haze * 140).toString(16).padStart(2, '0'));
-    ctx.fillStyle = hg; ctx.fillRect(0, hy - 120 * cam.zoom, VW, 150 * cam.zoom);
+    ctx.fillStyle = hg; ctx.fillRect(0, hy - 120 * cam.zoom, VW, low - hy + 150 * cam.zoom);
     drawClouds(true);
     drawGround();
     drawObjects();
