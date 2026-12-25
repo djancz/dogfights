@@ -21,7 +21,8 @@
   const MAX = 9; // vozidel jedné strany
   const WEIGHT = { truck: 1, tank: 2 }, HIT = { truck: 0.9, tank: 2.2 };
   const RAID = { load: 5, passes: 2 }; // nálet na frontu: pum na přelet a kolik přeletů
-  const FOES = { easy: 2, normal: 3, hard: 4 }, SUPPLY = { easy: 1.18, normal: 1, hard: 0.8 }; // stíhaček ve vzduchu a násobek prodlevy nepřátelských posil
+  const FOES = { easy: 2, normal: 3, hard: 4 }, SUPPLY = { easy: 1.08, normal: 1, hard: 0.8 }; // stíhaček ve vzduchu a násobek prodlevy nepřátelských posil
+  const EDGE = 1.2; // o kolik lépe střílí nepřátelské vojsko: bez hráčovy pomoci naši o něco prohrávají
 
   DF.frontTerrain = (seed, land) => DF.setTerrain(1 + seed % 997, [[(F.hq[0] + F.hq[1]) / 2, 3700]], { x: 0, w: 4300 }, land);
 
@@ -118,7 +119,7 @@
       if (!q) return;
       this.event('shot', t.x + dir * 22, t.y - 15, 0.6, { id: 0 });
       this.event('dust', q.x - dir * (6 + this.rand() * 26), q.y, 1);
-      this.damageTarget(q, HIT[t.kind], 0);
+      this.damageTarget(q, HIT[t.kind] * (i ? EDGE : 1), 0);
     });
     return power;
   };

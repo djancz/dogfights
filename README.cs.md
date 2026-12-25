@@ -53,7 +53,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
   Kdo se dlouho netrefuje, tomu kroužek ukáže, kam mířit. Nováček má výcvik jako první tlačítko hlavní nabídky, později je ve výběru mise.
 - **Pokračovat:** první tlačítko hlavní nabídky vás vezme rovnou do další mise s letounem, se kterým jste letěli naposledy.
 - **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru mise, ukládá se nejlepší vlna i skóre.
-- **Bitva o frontu:** dvě letky a dvě armády se přetahují o frontovou linii, sólo i ve dvou. Z obou stran k ní jezdí vozidla a kdo jich má na místě víc, ten ji posouvá.
+- **Bitva o frontu:** dvě letky a dvě armády se přetahují o frontovou linii, sólo i ve dvou. Z obou stran k ní jezdí vozidla a kdo jich má na místě víc, ten ji posouvá. Bez vaší pomoci naši pomalu prohrávají.
   Bombardujte a ostřelujte nepřátelská, zastavte bombardéry mířící na frontu a zničte nepřátelský sklad, tím na 45 sekund přerušíte posily.
   Vyhrajete u nepřátelského velitelství, nebo když po pěti minutách držíte víc než polovinu území. Za první vítězství v každé éře je bod k hodnosti.
 - **Zvláštní rozkazy:** mise náhodně složené z cílů, vln nepřátel, počasí a krajiny. Rozkaz dne mají všichni stejný a jednou denně je za něj bod k hodnosti;

@@ -1201,7 +1201,7 @@
         const win = !!g.over.win, p = g.over.front || 0;
         head = `<div class="big ${win ? 'win' : 'lose'}">${t(win ? 'fr.won' : 'fr.lost')}</div>`;
         sub = `<p class="sub">${t(win ? (p >= 95 ? 'fr.total' : 'fr.held') : !p ? 'over.noPlanes' : p <= 5 ? 'fr.lostHq' : 'fr.lostTime', { p })}${res.old.share && p > res.old.share ? t('over.newBest') : ''}</p>`;
-        body = scoreLine(res.prev) + (win ? '' : lossTip());
+        body = scoreLine(res.prev) + (win ? '' : p ? `<p class="sub">${t('over.tip')}${t('fr.tip')}</p>` : lossTip());
         if (res.old.first && !g.coop) body += `<p class="promo">${t('fr.first')}</p>`;
         btns = `<button class="primary" data-act="retry">${t(win ? 'over.again' : 'over.retry')}</button>${win ? '' : easierBtn(diff)}`;
       } else if (g.cfg.orders) {
