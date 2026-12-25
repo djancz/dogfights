@@ -22,6 +22,7 @@
   const engines = new Map(); // id motoru obra -> { hp, t: kdy naposledy utrpěl zásah }
   let popups = []; // body u zničených cílů
   const trails = new Map(); // stopy z křídel: id letadla -> { pts, a }
+  let stings = []; // odkud přišly zásahy do vlastních letounů: { id, a: směr ke střelci, t: stáří }
   const hurt = [0, 0]; // červený okraj obrazu po zásahu vlastního letounu, podle hráče
   let ranges = [], groundPat = null, groundTile = null, groundKind = '';
   const pbuf = document.createElement('canvas'); const pg = pbuf.getContext('2d'); // buffer pro stínování letadel
@@ -246,7 +247,7 @@
     buildSky(); buildTrees();
     clouds = genClouds(theme.clouds);
     clouds.length = theme.clouds * 2;
-    parts = []; popups = []; chutes = []; trails.clear(); hurt.fill(0);
+    parts = []; popups = []; chutes = []; trails.clear(); hurt.fill(0); stings = [];
     balloons = [];
     buildRanges();
     groundPat = ctx.createPattern(groundTiles[groundKind], 'repeat');
@@ -1457,6 +1458,10 @@
     const A = silent ? MUTE : DF.Audio;
     const evs = g.events; g.events = [];
     const mine = (e) => e.slot != null && e.slot >= 0 && viewSlots && viewSlots.includes(e.slot);
+    // Poslední rána často splní i cíl mise: místo čtyř zvuků naráz zní jen pád a po chvilce znělka úspěchu.
+    const fell = evs.some((e) => e.k === 'down'), won = evs.some((e) => e.k === 'goal' && e.ok);
+    let cheered = false;
+    const cheer = () => { if (cheered) return; cheered = true; if (fell) setTimeout(() => A.goal(true), 180); else A.goal(true); };
     for (const e of evs) {
       if (silent && ['score', 'life', 'wave', 'respawn'].includes(e.k)) continue;
       const v = vol(e.x, e.y);
@@ -1475,12 +1480,15 @@
           fx.flash(e.x, e.y, 16); addLight(e.x, e.y, 90, 0.16);
           for (let i = 0; i < 6; i++) fx.smoke(e.x + (Math.random() - 0.5) * 14, e.y + (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 34, (Math.random() - 0.5) * 34, 6 + Math.random() * 6, 1.5 + Math.random(), 0.95);
           if (v > 0.35) A.flak(v * 0.45); break;
-        case 'hit': hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e)) A.hitMark(); break;
+        case 'hit':
+          hitFx(e, g); if (v > 0.05) A.hit(v); if (mine(e) && !(fell && won)) A.hitMark();
+          if (viewSlots && e.on && viewSlots.some((s) => g.slots[s] && g.slots[s].pid === e.on)) sting(e.on, e.a + Math.PI);
+          break;
         case 'ouch': if (mine(e)) { const q = clamp(e.pow || 0.3, 0, 1); A.hurt(); hurt[e.slot] = 1; shake = Math.max(shake, 3 + 4 * q); rumble(viewSlots, e.slot, q, 70 + 130 * q); } break;
         case 'score': // body se ukážou přímo u zničeného cíle
           if (!mine(e)) break;
           popups.push({ x: e.x, y: e.y - 26, text: e.pts ? '+' + e.pts + (e.mult > 1 ? ' ×' + e.mult : '') : '+1', t: 0, big: e.pts >= 250 || e.mult >= 3, wing: !!e.wing, slot: e.slot });
-          if (!e.wing) A.score(e.mult || 0); break;
+          if (!e.wing && !won) A.score(e.mult || 0); break;
         case 'dust': if (DF.riverAt(e.x)) fx.smoke(e.x, e.y, 0, -90, 3, 0.4, -1); else fx.dust(e.x, e.y); break;
         case 'boom': {
           const s = e.s || 1;
@@ -1492,7 +1500,7 @@
         case 'bomb': A.bomb(mine(e) ? 1 : v); break;
         case 'wave': if (DF.Hud) DF.Hud.banner(e.wave ? DF.t('sv.next', { wave: e.wave, n: e.n }) : DF.t('msg.wave', { n: e.n }), '#ffb27a'); A.wave(); break;
         case 'aceIn': if (DF.Hud) DF.Hud.banner(DF.t('msg.aceIn', { name: DF.t('foe.' + e.ace) }), '#ff9a7a'); A.aceIn(); break;
-        case 'aceDown': if (DF.Hud) DF.Hud.banner(DF.t(e.ours ? 'msg.aceDown' : 'msg.aceGone', { name: DF.t('foe.' + e.ace) }), e.ours ? '#ffd98a' : '#d8cfb4'); if (e.ours) A.goal(true); break;
+        case 'aceDown': if (DF.Hud) DF.Hud.banner(DF.t(e.ours ? 'msg.aceDown' : 'msg.aceGone', { name: DF.t('foe.' + e.ace) }), e.ours ? '#ffd98a' : '#d8cfb4'); if (e.ours) cheer(); break;
         case 'combo': if (mine(e) && DF.Hud) DF.Hud.banner(DF.t('msg.combo', { n: e.n, pts: e.pts }), '#ffc65a', 'combo'); break;
         case 'waveClear': if (DF.Hud) DF.Hud.banner(DF.t('sv.clear', { wave: e.wave, pts: e.pts }), '#b8e08a'); A.goal(true); break;
         case 'train': A.goal(true); break;
@@ -1505,7 +1513,7 @@
         case 'raid': if (DF.Hud) DF.Hud.banner(DF.t(e.ok ? 'fr.raidUs' : 'fr.raidFoe'), e.ok ? '#9fd6a4' : '#ffb27a', 'raid'); if (!e.ok) A.wave(); break;
         case 'depot': if (DF.Hud) DF.Hud.banner(DF.t((e.up ? !e.ok : e.ok) ? 'fr.depotFoe' + (e.up ? 'Up' : '') : 'fr.depotUs' + (e.up ? 'Up' : '')), e.ok ? '#b8e08a' : '#ff8a6a', 'depot'); if (!e.up) A.goal(!!e.ok); break;
         case 'line': if (DF.Hud) DF.Hud.banner(DF.t(e.ok ? 'fr.push' : 'fr.back', { p: e.p }), e.ok ? '#b8e08a' : '#ff8a6a', 'line'); break;
-        case 'goal': if (DF.Hud) DF.Hud.banner(DF.t(`goal.${e.ok ? 'won' : 'lost'}.${e.goal}`, { target: DF.targetName('airship', era), era }), e.ok ? '#b8e08a' : '#ff8a6a'); A.goal(!!e.ok); break;
+        case 'goal': if (DF.Hud) DF.Hud.banner(DF.t(`goal.${e.ok ? 'won' : 'lost'}.${e.goal}`, { target: DF.targetName('airship', era), era }), e.ok ? '#b8e08a' : '#ff8a6a'); if (e.ok) cheer(); else A.goal(false); break;
         case 'down': {
           A.down(v);
           for (const s of viewSlots || []) if (g.humanPlane && (g.humanPlane(s) || {}).id === e.id) rumble(viewSlots, s, 1, 420);
@@ -1524,6 +1532,23 @@
     }
     A.setPan(0);
   };
+
+  // Zásah do vlastního letounu: červený oblouk na straně, odkud střela přiletěla. Střelce neprozrazuje, jen směr rány.
+  const STING_T = 0.45;
+  function sting(id, a) {
+    const q = stings.find((o) => o.id === id && Math.abs(DF.wrapAngle(o.a - a)) < 0.6);
+    if (q) { q.a = a; q.t = 0; } else stings.push({ id, a, t: 0 });
+  }
+  function drawStings(g, viewSlots) {
+    for (const q of stings) {
+      const p = (viewSlots || []).some((s) => g.slots[s] && g.slots[s].pid === q.id) && g.planes.find((o) => o.id === q.id);
+      if (!p || p.st !== 'fly') continue;
+      const X = wsx(p.x), Y = sy(p.y), r = Math.max(30, PLANES[p.type].len * 0.62 * cam.zoom + 10) + 6 * q.t / STING_T, k = 1 - q.t / STING_T;
+      ctx.lineCap = 'round';
+      for (const [col, w] of [[`rgba(40,8,4,${(0.55 * k).toFixed(2)})`, 8], [`rgba(255,84,58,${(0.95 * k).toFixed(2)})`, 4.5]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(X, Y, r, q.a - 0.42, q.a + 0.42); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+    }
+  }
 
   // vyhozená nábojnice
   function casing(e, g) {
@@ -1775,6 +1800,7 @@
     for (const p of popups) p.t += dt;
     if (popups.length) popups = popups.filter((p) => p.t < 1.7);
     for (let i = 0; i < 2; i++) hurt[i] = Math.max(0, hurt[i] - dt * 2.4);
+    for (const q of stings) q.t += dt; stings = stings.filter((q) => q.t < STING_T);
     for (const p of g.planes) {
       if (p.st === 'gone') continue;
       const sp = PLANES[p.type];
@@ -2574,6 +2600,7 @@
 
     drawEmissive(g, viewPlanes);
     drawLocks(g, viewPlanes);
+    drawStings(g, viewPlanes);
     drawPopups(viewPlanes);
     if (theme.rain) drawRain();
     if (theme.snow) drawSnow();
@@ -2650,6 +2677,6 @@
   R.murky = murky;
   R.worldToScreen = (wx, wy) => ({ x: wsx(wx), y: sy(wy) + VT });
   R.time = () => time;
-  R.clearFx = () => { parts = []; popups = []; chutes = []; trails.clear(); muzzle.clear(); engines.clear(); hurt.fill(0); shake = 0; };
+  R.clearFx = () => { parts = []; popups = []; chutes = []; trails.clear(); muzzle.clear(); engines.clear(); hurt.fill(0); stings = []; shake = 0; };
   R.emitSpawn = (x, y) => fx.ring(x, y, 60);
 })();

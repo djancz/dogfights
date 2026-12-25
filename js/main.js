@@ -977,7 +977,8 @@
     DF.Audio.foeEngine(foe && foe.d < 900 ? { d: foe.d, p: foe.dx / 500, v: foe.p.v, closing: -((foe.p.vx - me.vx) * foe.dx + (foe.p.vy - me.vy) * foe.dy) / Math.max(1, foe.d) } : null, g.era);
     if (!ended && S.viewSlots.some((s) => { const p = g.eyes(s); return p && p.st === 'fly' && (p.warn || nearestFoe(g, p, 1300)); })) S.fightT = nowMs;
     const boss = me && g.targets.some((q) => q.kind === 'giant' && !q.gone && Math.abs(DF.dx(me.x, q.x)) < 2200);
-    DF.Audio.music(paused ? null : g.over ? 'menu' : boss ? 'boss' : nowMs - (S.fightT || 0) < 5000 ? 'fight' : 'calm', g.era);
+    DF.Audio.hush(!!g.over && !S.overShown);
+    DF.Audio.music(paused ? null : g.over && S.overShown ? 'menu' : boss ? 'boss' : nowMs - (S.fightT || 0) < 5000 ? 'fight' : 'calm', g.era);
     // kokpitové tóny: varování před raketou, zamykání cíle
     let ck = null;
     if (!paused && !g.over) {
