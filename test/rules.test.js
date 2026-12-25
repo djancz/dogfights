@@ -48,7 +48,8 @@ test('the rate of fire does not depend on the display', () => {
       for (let i = 0; i < 4 * hz * n; i++) { p.x = 4000; p.y = -1200; p.a = 0; p.ammo = 100; g.step(dt, [{ fire: true }, {}]); }
       return g.slots[0].shots;
     });
-    assert.ok(Math.max(...shots) - Math.min(...shots) <= 1, `${type}: ${shots}`);
+    const right = 4 / loadGame().PLANES[type].fire;
+    for (const n of shots) assert.ok(Math.abs(n - right) <= 1.5, `${type}: ${shots} instead of ${right.toFixed(1)}`);
   }
 });
 
@@ -62,6 +63,17 @@ test('a plane shown as hidden in a cloud cannot be locked', () => {
       if (g.hidden(b)) assert.ok(g.sightBlocked(a.x, a.y, b.x, b.y), `hidden but visible from ${d}`);
     }
   }
+  const lock = (inside) => { // skutečné zaměřování: soupeř letí 500 za cílem, který stojí v mraku nebo vysoko nad ním
+    a.lock = a.lockT = 0; a.missiles = 4;
+    for (let i = 0; i < 1.5 / DT; i++) {
+      for (const p of [a, b]) Object.assign(p, { st: 'fly', inv: 0, a: 0, hp: p.maxhp });
+      b.x = c.x; b.y = inside ? c.y + 0.7 * c.ry : c.y - c.ry - 260; a.x = DF.wrapX(b.x - 500); a.y = b.y;
+      g.step(DT, [{}, {}]);
+    }
+    return a.lockT;
+  };
+  assert.equal(lock(true), 0);
+  assert.ok(lock(false) > DF.LOCK_TIME);
 });
 
 test('train cars are hit where they are drawn', () => {
@@ -88,7 +100,52 @@ test('the hull of an airship shields the far side from its guns', () => {
       assert.equal(reach(x, -400), era === 3 ? 0 : 1, `era ${era}: from above`);
       assert.equal(reach(x, 400), 1, `era ${era}: from below`);
     }
+    // skutečná palba: letoun kříží pod vzducholodí i nad ní a žádná střela nesmí projít trupem
+    const me = g.humanPlane(0), inside = (b) => (DF.dx(t.x, b.x) / (t.w / 2)) ** 2 + ((b.y - t.y) / (t.h / 2)) ** 2 < 0.8;
+    let fired = 0;
+    g.planes = [me]; g.waves = []; g.turrets = guns; g.clouds = [];
+    for (let i = 0; i < 40 / DT; i++) {
+      const u = i * DT;
+      Object.assign(me, { st: 'fly', inv: 0, hp: me.maxhp, x: DF.wrapX(t.x + 330 * Math.sin(u * 1.1)), y: t.y + 230 * Math.cos(u * 0.7), a: -Math.PI / 2, v: 250 });
+      const old = new Set(g.bullets); g.step(DT, [{}]);
+      fired += g.bullets.filter((b) => !old.has(b)).length;
+      for (const b of g.bullets) if (b.owner === 0) assert.ok(!inside(b), `era ${era}: a bullet inside the hull`);
+      g.events.length = 0;
+    }
+    assert.ok(fired > 20, `era ${era}: only ${fired} shots`);
   }
+});
+
+test('the Giant drops fewer bombs with every lost engine, even during the raid', () => {
+  for (const era of [1, 2, 3]) {
+    const DF = loadGame(), g = mission(DF, era, 11), t = g.targets.find((q) => q.kind === 'giant');
+    t.x = DF.wrapX(g.home.x + 1100); g.waves = [];
+    for (const u of g.turrets) if (u.follow === t.id && u.kind === 'engine') u.hp = 0;
+    for (let i = 0; i < 40 / DT; i++) { g.humanPlane(0).inv = 9; g.step(DT, [{}]); g.events.length = 0; }
+    assert.equal(g.home.hp, g.home.maxhp, `era ${era}`);
+  }
+});
+
+test('a kill by a wingman counts even when the wingman is gone', () => {
+  const DF = loadGame(), g = mission(DF, 1, 6), wing = g.planes.find((p) => p.wing);
+  g.spawnWave([['ace', 1, 0.7]], g.humanPlane(0).x + 3000, 1);
+  const ace = g.planes.find((p) => p.ace); ace.inv = wing.inv = 0;
+  g.damage(ace, 1, wing.id); wing.st = 'gone'; g.step(DT, [{}]);
+  assert.equal(g.planeById(wing.id), null);
+  crash(DF, g, ace); g.step(DT, [{}]);
+  assert.equal(g.acesDown.length, 1);
+  assert.ok(g.slots[0].score > 0);
+});
+
+test('nothing gets hurt behind the result and the host does not pile up messages', () => {
+  const DF = loadGame(), cfg = { mode: 'versus', era: 1, target: 3, wings: 2, online: true, seed: 1, players: [{ type: 'camel' }, { type: 'dri' }] }, g = new DF.Game(cfg);
+  for (let i = 0; i < 3 / DT; i++) g.step(DT, [{}, {}]);
+  g.over = { winner: 0 }; g.overT = 0; g.truce = true;
+  const state = () => g.planes.filter((p) => p.st === 'fly').map((p) => p.hp).join();
+  const before = state();
+  for (let i = 0; i < 60 / DT; i++) { for (const s of [0, 1]) { const p = g.humanPlane(s); p.y = -1500; p.a = 0; } g.step(DT, [{}, {}]); }
+  assert.equal(state(), before);
+  assert.ok(g.netEvents.length < 100, `${g.netEvents.length} events waiting`);
 });
 
 test('an exhausted afterburner waits for some fuel', () => {

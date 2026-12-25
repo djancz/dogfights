@@ -33,6 +33,18 @@ test('every text used in the code exists', () => {
   assert.deepEqual([...new Set(used)].filter((k) => en[k] == null), []);
 });
 
+test('tips fit the era and the number of players', () => {
+  const lang = DF.lang;
+  for (const l of ['en', 'cs']) {
+    DF.setLang(l);
+    assert.notEqual(DF.levelTip(4, 'Rot', 3), DF.levelTip(4, 'Rot', 1)); // vzducholoď × AWACS
+    assert.match(DF.levelTip(3, 'Rot', 1, true), /E \(.*\/ \(/); // každý hráč má svou klávesu na bomby
+    assert.match(DF.levelTip(6, 'Rot', 1, true), /Num 2/);
+    assert.match(DF.levelTip(0, 'Rot', 1, true), /W\/S.*<br>.*↑/);
+  }
+  DF.setLang(lang);
+});
+
 test('briefings, tips and orders are complete in both languages', () => {
   const lang = DF.lang;
   for (const l of ['en', 'cs']) {

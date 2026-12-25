@@ -638,11 +638,12 @@
       if (!i) return;
       d.i = i;
       S.remoteIn = i; S.remoteInT = performance.now();
-      for (const k of ['flip', 'missile', 'flare']) if (d.i[k]) S.remoteEdge[k] = true;
+      for (const k of ['flip', 'missile', 'flare', 'fire', 'bomb']) if (d.i[k]) S.remoteEdge[k] = true; // i krátký stisk, který další zpráva hned zruší
       if (d.i.ace) S.remoteEdge.ace = d.i.ace;
     } else if ((d.k === 'snap' || d.k === 'end') && S.role === 'guest') {
       if (S.game && S.game.cfg.remote && S.game.applySnapshot(d.s)) {
         S.lastSnap = performance.now();
+        if (S.game.over) settle(S.game); // skrytá karta nekreslí, ale výsledek zapsat musí
         if (document.hidden || S.game.events.length > 400) S.game.events = []; // skrytá karta nekreslí: po návratu nepřehrávat staré efekty
       }
     }
