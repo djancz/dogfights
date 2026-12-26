@@ -32,19 +32,21 @@
       if (!o || !me || this.overT == null) return null;
       let ok;
       if (g.mode === 'versus') ok = (c) => c.on === 'plane' && this.overT - c.t < 0.5 && (o.draw || c.side !== g.slots[o.winner].side);
-      else if (o.win) { if (g.cfg.front || (g.levelDef.recon && !g.levelDef.strike)) return null; ok = (c) => c.side !== me.side && this.overT - c.t < 3; } // poslední pumy ještě dopadaly
+      else if (o.win) { if (g.cfg.front || (g.levelDef.recon && !g.levelDef.strike)) return null; ok = (c) => c.side !== me.side && this.overT - c.t < 3 && (c.on !== 'plane' || !g.levelDef.strike); } // poslední pumy ještě dopadaly; při náletu stíhači o ničem nerozhodují
       else if (o.why) ok = (c) => o.why !== 'rescue' && c.on === 'base' && c.side === me.side && this.overT - c.t < 3;
       else ok = (c) => !o.front && c.on === 'plane' && c.who >= 0 && this.overT - c.t < 14; // pád, dopad a čekání na letoun, který už nepřiletí
-      const list = [...this.cuts.values()].filter(ok).sort((a, b) => b.t - a.t);
+      const rank = { base: 2, target: 1, plane: 0 }, list = [...this.cuts.values()].filter(ok).sort((a, b) => b.t - a.t || rank[b.on] - rank[a.on]); // jedna puma zničí i víc věcí naráz
       return list[0] || null;
     }
     // je už nahráno i to, co se stalo po ráně?
     ready(c) { return !!c.frames || this.last > c.t + AFTER - 0.15; }
 
-    film(g) {
+    // snímky rozhodující rány, nebo null, když jich je na záběr málo (hra skončila hned po začátku)
+    part(g) {
       const c = this.decisive(g), frames = c && (c.frames || this.around(c.t));
-      return frames && frames.length > 12 && c.t - frames[0].t > 0.5 && frames[frames.length - 1].t - c.t > 0.3 ? new DF.Film(g.cfg, frames, c) : null;
+      return frames && frames.length > 12 && c.t - frames[0].t > 0.5 && frames[frames.length - 1].t - c.t > 0.3 ? { c, frames } : null;
     }
+    film(g) { const p = this.part(g); return p && new DF.Film(g.cfg, p.frames, p.c); }
   };
 
   // Přehrávání nahrávky: vlastní hra, která jen přijímá uložené snapshoty.

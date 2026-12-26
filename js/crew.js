@@ -44,7 +44,7 @@
       const list = [host].concat(this.ready.map((q) => Object.assign({ type: q.type, paint: q.paint }, q.name ? { name: q.name } : {})));
       if (coop) return list;
       const side = list.map((p) => DF.PLANES[p.type].side), size = [0, 1].map((s) => side.filter((q) => q === s).length), weak = size[0] < size[1] ? 0 : 1, less = Math.abs(size[0] - size[1]);
-      if (less) list[side.indexOf(weak)].extra = less;
+      if (less && side.includes(weak)) list[side.indexOf(weak)].extra = less; // tým, ze kterého všichni odešli, nemá kdo vést
       return list;
     }
   };

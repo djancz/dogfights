@@ -48,7 +48,8 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 - **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise, zvláštní rozkazy, Bitva o frontu a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
   U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
   Online si ostatní přečtou briefing mise, kterou hostitel vybral.
-- **Online ve třech a ve čtyřech:** místnost má čtyři místa. Ve spolupráci pošle nepřítel za každého spoluhráče v první vlně o stíhačku víc, na tři a čtyři hráče i v každé další, a rekordy se vedou zvlášť podle počtu hráčů.
+- **Online ve třech a ve čtyřech:** místnost má čtyři místa. Hostitel dá ostatním její kód, nebo odkaz (`?room=KÓD`), který stránku otevře s vyplněným kódem.
+  Ve spolupráci pošle nepřítel za každého spoluhráče v první vlně o stíhačku víc, na tři a čtyři hráče i v každé další, a rekordy se vedou zvlášť podle počtu hráčů.
   Souboj je pak bojem dvou týmů: počítají se sestřely celého týmu, hostitel může hráče přesouvat a menší tým doplní za každého chybějícího hráče wingman.
   Můžete si zadat jméno, ostatní ho uvidí nad letounem, v seznamu spoluhráčů i ve výsledku. Když někdo odejde nebo mu vypadne spojení, jeho letoun řídí autopilot a ostatní hrají dál; kdo přijde během hry, přidá se k další.
 - **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5 nebo 10 sestřelů. Každý může mít jednoho nebo dva wingmany,

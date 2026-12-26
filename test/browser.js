@@ -75,7 +75,7 @@ class Element {
   appendChild(n) { this.nodes.push(n); }
   insertAdjacentHTML(where, html) { this.html = html + this.html; }
   setAttribute(k, v) { this.attrs[k] = String(v); }
-  remove() {} focus() {} scrollIntoView() {} scrollBy() {}
+  remove() {} focus() {} select() {} scrollIntoView() {} scrollBy() {}
 }
 
 // Bitmapy hor, mraků a země se počítají po pixelech a trvají sekundy. Na jejich obsahu tu nezáleží:
@@ -84,7 +84,7 @@ const painted = {};
 const once = (name, paint) => (...args) => { const key = name + args.map((a) => JSON.stringify(a, (k, v) => (typeof v === 'number' ? 0 : typeof v === 'string' && /\d/.test(v) ? 'colour' : v))).join(); return painted[key] || (painted[key] = paint(...args)); };
 
 // spustí hru; search = parametry v adrese, store = uložený postup, paint = opravdu počítat bitmapy krajiny (jinak prázdné plátno)
-function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 7, paint = false } = {}) {
+function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 7, paint = false, host = 'localhost' } = {}) {
   const problems = [], frames = [], timers = [];
   let now = 1000, s = seed;
   const page = { note: (what) => { if (problems.length < 20 && !problems.includes(what)) problems.push(what); } };
@@ -96,7 +96,7 @@ function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 
   Object.assign(document, { hidden: false, activeElement: null, body, documentElement: root, title: '', getElementById: (id) => byId[id] || ui.nodes.find((n) => n.id === id) || null, createElement: (tag) => new Element(tag, page) });
   Object.assign(window, { innerWidth: width, innerHeight: height, devicePixelRatio: 1, matchMedia: () => ({ matches: false, addEventListener() {} }) });
   const scope = {
-    window, document, Math: math, innerWidth: width, innerHeight: height, devicePixelRatio: 1, screen: {}, location: { search, host: 'localhost', protocol: 'http:' },
+    window, document, Math: math, innerWidth: width, innerHeight: height, devicePixelRatio: 1, screen: {}, location: { search, host, protocol: 'http:', pathname: '/' },
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, navigator: { language: 'en-US', getGamepads: () => [] },
     performance: { now: () => now }, requestAnimationFrame: (fn) => frames.push(fn), setTimeout: (fn, ms) => timers.push({ fn, at: now + (ms || 0) }), setInterval: () => 0,
     DOMMatrix: class { constructor() { this.e = this.f = 0; } }, Path2D: class { constructor() { return fakeContext(null, page.note); } }, matchMedia: window.matchMedia,

@@ -65,6 +65,19 @@ test('a bombed base is shown too, a mission won by flying home is not', () => {
   home.me.x = home.g.home.x; while (home.S.state !== 'over') { home.run(1); assert.ok(!home.S.film); } assert.ok(home.g.over.win && !home.ui.querySelector('[data-act="film"]'));
 });
 
+test('a bomb that destroys the last base and a fighter next to it: the replay shows the base', () => {
+  const game = open('?auto=bots&era=2&level=5'), { S, g, me, foe, until } = game, [b, ...rest] = g.bases.filter((q) => !q.home);
+  for (const q of rest) q.dead = true; for (const p of g.planes) p.inv = 99; me.x = b.x; me.y = b.y - 500; game.run(100);
+  Object.assign(foe, { inv: 0, hp: 1, x: b.x, y: b.y - 50 }); b.hp = 1; g.bombs.push({ x: b.x, y: b.y - 14, vx: 0, vy: 200, side: me.side, owner: me.id });
+  until(() => S.film); assert.notEqual(foe.st, 'fly'); assert.equal(S.film.cut.on, 'base');
+});
+
+test('a drawn duel ends with a result too', () => {
+  const game = open('?auto=duel&era=1'), { DF, S, g, until } = game, [a, b] = [0, 1].map((i) => g.humanPlane(i));
+  for (const s of g.slots) s.kills = g.target - 1; a.inv = b.inv = 0; Object.assign(b, { x: a.x, y: a.y }); g.damage(a, 999, b.id, 'ram'); g.damage(b, 999, a.id, 'ram');
+  until(() => S.state === 'over'); assert.ok(g.over.draw && game.ui.innerHTML.includes(DF.t('over.draw')) && game.ui.querySelector('[data-act="retry"]')); assert.deepEqual(game.problems, []);
+});
+
 test('the replay leaves the landscape and the flying game as they were', () => {
   const game = open('?auto=duel&era=1&theme=day&land=isles'), { DF, S, g, until } = game, at = [100, 3000, 9000].map(DF.terrain), seed = DF.terrainSeed;
   const [a, b] = [0, 1].map((i) => g.humanPlane(i)); g.slots[0].kills = g.target - 1; Object.assign(b, { x: a.x + 200, y: a.y, inv: 0 }); game.run(30); g.damage(b, 999, a.id, 'gun');

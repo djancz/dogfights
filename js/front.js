@@ -100,7 +100,7 @@
   G.frontShare = function () { return clamp((this.line.x - F.hq[0] - 260) / (F.hq[1] - F.hq[0] - 520), 0, 1); };
   G.endFront = function (share) {
     const win = share > 0.5;
-    if (win) for (const sl of this.slots) sl.score += Math.round(2000 * share / this.slots.length);
+    if (win) this.share(2000 * share);
     const p = Math.round(share * 100);
     // procenta nesmí odporovat výsledku: 50 % není výhra ani prohra a 96 % (4 %) znamená dobyté velitelství
     this.over = { win, front: win ? clamp(p, 51, share >= HQ ? 100 : 95) : clamp(p, share <= 1 - HQ ? 1 : 5, 49) }; this.overT = 0;

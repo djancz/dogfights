@@ -349,10 +349,13 @@
   }
 
   // briefing mise před startem levelu
-  function briefing() {
+  let redraw = null; // jak znovu vypsat otevřený briefing, když se změní, kolik hráčů poletí
+  function briefing(again) {
+    redraw = briefing;
     S.orders = 0;
     const lv = DF.LEVELS[S.level];
-    setBackgroundLater(S.era, missionCfg()); announce(true);
+    if (!again) setBackgroundLater(S.era, missionCfg());
+    announce(true);
     const tip = levelTip();
     const coop = coopOn(), best = coop ? 0 : Pr.best(S.era, S.level, S.diff), need = Pr.needs(S.era, S.level);
     const extra = briefExtra(lv, coop);
@@ -372,9 +375,11 @@
   const launchBtn = () => `<button class="primary" data-act="launch">${t(S.mode === 'online' ? (S.code ? 'on.start' : 'on.create') : 'brief.launch')}</button>`;
 
   // briefing zvláštního rozkazu: úkoly vypsané podle toho, z čeho se mise složila
-  function ordersBriefing() {
+  function ordersBriefing(again) {
+    redraw = ordersBriefing;
     const lv = DF.orders(S.orders, S.era), coop = coopOn(), today = S.orders === DF.today(), best = today && !coop ? Pr.dayBest(S.era, S.diff, S.orders) : 0;
-    setBackgroundLater(S.era, missionCfg()); announce(true);
+    if (!again) setBackgroundLater(S.era, missionCfg());
+    announce(true);
     const extra = briefExtra(lv, coop);
     ui(`<div class="brief">
         <div class="brief-lv">${t(today ? 'ord.today' : 'ord.name')} · ${DF.eraName(S.era)}</div>
@@ -390,9 +395,11 @@
 
   // Bitva o frontu: o co jde a co dělat
   const frontText = () => `<p class="brief-text">${t('fr.brief')}</p><ul class="brief-tasks">${t('fr.tasks').split('|').map((s) => `<li>${s}</li>`).join('')}</ul>`;
-  function frontBriefing() {
+  function frontBriefing(again) {
+    redraw = frontBriefing;
     const coop = coopOn(), best = Pr.front(S.era, S.diff, crewSize()), won = DF.DIFFS.some((d) => Pr.front(S.era, d).share > 50);
-    setBackgroundLater(S.era, missionCfg()); announce(true);
+    if (!again) setBackgroundLater(S.era, missionCfg());
+    announce(true);
     ui(`<div class="brief">
         <div class="brief-lv">${DF.eraName(S.era)} · ${t('diff.' + S.diff)}</div>
         <h2 class="brief-name">${t('fr.name')}</h2>
@@ -453,19 +460,32 @@
       <p class="sub"><b>${DF.eraName(S.era)} · ${roomGame()}</b></p>
       <p class="sub">${t('on.giveCode')}</p>
       <div class="code">${S.code || '····'}</div>
-      <p class="sub">${t('on.howJoin', { host: location.host })}</p>
+      <p class="sub how">${atHome() ? t('on.localOnly') : `${t('on.howJoin', { host: location.host })} <button data-act="copyLink">${t('on.copyLink')}</button>`}</p>
       ${seatsHtml(roomSeats(), 0, true)}
       <p id="peerst">${roomState()}</p>
       <div class="btns"><button class="primary" data-act="onlineStart" ${canStart() ? '' : 'disabled'}>${t('on.start')}</button>${S.coop && S.code ? `<button data-act="levels">${t('over.levels')}</button>` : ''}<button class="ghost" data-act="leaveOnline">${t('on.cancel')}</button></div>`);
   }
 
+  // stránka otevřená přes localhost: její adresa ostatním nefunguje
+  const atHome = () => /^(localhost|127\.|\[::1\])/.test(location.host);
+  const roomLink = () => `${location.protocol}//${location.host}${location.pathname || '/'}?room=${S.code}`;
+  // pole pro jméno; vypsané jméno se hned uloží
+  const nickField = () => `<label class="nick">${t('on.nick')} <input id="nick" type="text" maxlength="12" autocomplete="off" value="${S.nick}" placeholder="${t('on.nickHint')}"></label>`;
+  function bindNick() {
+    const inp = document.getElementById('nick');
+    inp.addEventListener('input', () => { S.nick = DF.Crew.cleanName(inp.value); try { localStorage.setItem('df_name', S.nick); } catch (e) { /* nic */ } });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && S.role === 'guest') acts.join(); });
+  }
+  const cleanCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   function onlineJoinForm(msg) {
     ui(`<h2>${t('on.joinTitle')}</h2><p class="sub">${t('on.joinSub')}</p>
       <input id="code" type="text" maxlength="4" autocomplete="off" autofocus>
+      ${nickField()}
       <div class="msg">${msg || ''}</div>
       <div class="btns"><button class="primary" data-act="join">${t('on.join')}</button><button class="ghost" data-act="mainMenu">${t('btn.back')}</button></div>`);
     const inp = document.getElementById('code');
-    inp.focus();
+    if (S.tried) inp.value = S.tried; // kód z odkazu, nebo ten, se kterým to nevyšlo
+    bindNick(); (S.tried && !msg && !S.nick ? document.getElementById('nick') : inp).focus();
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') acts.join(); });
   }
 
@@ -483,7 +503,7 @@
   function roomState() {
     const ready = S.crew.ready, wait = S.crew.guests.length - ready.length, old = oldGuest();
     if (!S.crew.guests.length) return t('on.waitPeer');
-    if (old) return t(ready.length > 1 && old.net < DF.Crew.NET ? 'on.oldPageMany' : 'on.oldPage', { who: old.name || t('who', { n: S.crew.guests.indexOf(old) + 2 }) });
+    if (old) return t(old.old || (ready.length > 1 && old.net < DF.Crew.NET) ? 'on.oldPageMany' : 'on.oldPage', { who: old.name || t('who', { n: S.crew.guests.indexOf(old) + 2 }) });
     if (!ready.length) return t('on.peerPicking', { n: wait });
     if (!S.coop && !S.crew.both(mySide())) return t('on.waitFoe');
     const uneven = !S.coop && S.crew.players(player(0), false).some((p) => p.extra);
@@ -492,10 +512,9 @@
 
   function onlineMenu() {
     ui(`<h2>${t('on.title')}</h2><p class="sub">${t('on.sub')}</p>
-      <label class="nick">${t('on.nick')} <input id="nick" type="text" maxlength="12" autocomplete="off" value="${S.nick}" placeholder="${t('on.nickHint')}"></label>
+      ${nickField()}
       <div class="btns"><button class="primary" data-act="onlineHost">${t('on.create')}</button><button data-act="onlineJoinForm">${t('on.joinCode')}</button><button class="ghost" data-act="mainMenu">${t('btn.back')}</button></div>`);
-    const inp = document.getElementById('nick');
-    inp.addEventListener('input', () => { S.nick = DF.Crew.cleanName(inp.value); try { localStorage.setItem('df_name', S.nick); } catch (e) { /* nic */ } });
+    bindNick();
     const f = mainChoice(); if (f) f.focus({ preventScroll: true });
   }
 
@@ -593,12 +612,21 @@
       else createRoom();
     },
     onlineHost() { S.role = 'host'; S.mode = 'online'; hist.push(onlineMenu); pickEra(); },
-    onlineJoinForm() { S.role = 'guest'; onlineJoinForm(); },
+    onlineJoinForm() { S.role = 'guest'; S.tried = ''; onlineJoinForm(); },
     join() { joinRoom(); },
     leaveOnline() { leaveOnlineQuiet(); hist.length = 0; mainMenu(); },
     onlineStart() { hostStart(); },
     swapTeam(d) { const q = S.crew.guests[d.i - 1]; if (q) { invite(S.crew.swap(q)); S.tally = [0, 0]; onlineHostLobby(); } },
-    kick(d) { const q = S.crew.guests[d.i - 1]; if (q) DF.Net.send({ t: 'kick', id: q.id }); },
+    copyLink() {
+      const b = $ui.querySelector('[data-act="copyLink"]'), done = () => { if (b) b.textContent = t('on.copied'); }, link = roomLink();
+      const byHand = () => { // schránka jde přímo jen na zabezpečené stránce, jinak přes pomocné pole
+        const q = document.createElement('textarea'); q.value = link; q.style.position = 'fixed'; q.style.opacity = '0'; document.body.appendChild(q); q.select();
+        let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* nic */ }
+        q.remove(); if (ok) done(); else window.prompt(t('on.copyLink'), link);
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(done, byHand); else byHand();
+    },
+    kick(d) { const q = S.crew.guests[d.i - 1]; if (q) { DF.Net.send({ t: 'kick', id: q.id }); guestLeft(q.id); } }, // hned, ať se s ním nezačne dřív, než odpoví server
     resume() { unpause(); },
     quit() {
       // odchod z Přežití nebo těsně po vítězství: výsledek se nejdřív zapíše a ukáže
@@ -676,7 +704,9 @@
   const invite = (q) => DF.Net.relay(Object.assign(roomInfo(), { side: q.side }), q.id);
   // Změnilo se, kdo je v místnosti. Hostitele, který zrovna vybírá misi nebo čte briefing, to nesmí vyhodit.
   function showRoom() {
-    if (S.state === 'menu' && !$ui.querySelector('.brief, .lv')) onlineHostLobby(); else syncRoom();
+    if (S.state === 'menu' && !$ui.querySelector('.brief, .lv')) { onlineHostLobby(); return; }
+    syncRoom();
+    if (S.state === 'menu' && $ui.querySelector('.brief')) redraw(true); // počty nepřátel a letounů záleží na tom, kolik hráčů poletí
   }
   function guestLeft(id) {
     const q = S.crew.leave(id), g = S.game;
@@ -718,7 +748,7 @@
 
   async function joinRoom() {
     if (S.joining) return; // dvojklik / opakovaný Enter
-    const code = (document.getElementById('code').value || '').trim();
+    const code = S.tried = cleanCode(document.getElementById('code').value);
     if (code.length < 4) return onlineJoinForm(t('on.codeShort'));
     S.mode = 'online'; S.role = 'guest';
     S.joining = true;
@@ -760,7 +790,7 @@
   const okGen = (v) => (Number.isInteger(v) && v > 0 && v < 100 ? v : 1);
   const OLD_LEVELS = 12; // tolik misí zná první verze
   // host se starší stránkou, se kterou zvolená hra nejde: nezná tu misi, nebo si neporadí s víc než dvěma hráči
-  const oldGuest = () => S.crew.ready.find((q) => (S.crew.ready.length > 1 && q.net < DF.Crew.NET) || (S.coop && q.gen < DF.GEN && !S.surv && (S.front || S.orders > 0 || S.level >= OLD_LEVELS)));
+  const oldGuest = () => S.crew.guests.find((q) => q.old) || S.crew.ready.find((q) => (S.crew.ready.length > 1 && q.net < DF.Crew.NET) || (S.coop && q.gen < DF.GEN && !S.surv && (S.front || S.orders > 0 || S.level >= OLD_LEVELS)));
   const canStart = () => S.crew.ready.length > 0 && !oldGuest() && (S.coop || S.crew.both(mySide()));
   const okOrders = (v) => Number.isInteger(v) && v > 0 && v < 1e9;
   const okLevel = (v) => Number.isInteger(v) && v >= 0 && v < DF.LEVELS.length;
@@ -814,8 +844,9 @@
       if (S.state === 'menu' && S.guestType) guestWait();
     } else if (d.k === 'ready' && S.role === 'host') {
       const q = S.crew.find(from);
-      if (!q || !okType(d.type, S.era) || PLANES[d.type].side !== q.side) return;
-      Object.assign(q, { type: d.type, paint: okPaint(d.paint), name: DF.Crew.cleanName(d.name), gen: okGen(d.gen), net: okGen(d.net) });
+      if (!q || !okType(d.type, S.era)) return;
+      if (PLANES[d.type].side !== q.side) { if (okGen(d.net) < DF.Crew.NET) { q.old = true; showRoom(); } return; } // starší stránka stranu od hostitele neposlouchá
+      Object.assign(q, { type: d.type, paint: okPaint(d.paint), name: DF.Crew.cleanName(d.name), gen: okGen(d.gen), net: okGen(d.net), old: false });
       if (q.gen < DF.GEN) S.scene = null; // starší stránka nezná nové krajiny
       showRoom();
       if (S.state === 'over' ? !S.coop || S.surv || S.front : S.state === 'menu') announce(S.state === 'menu'); // i ten, kdo si vybral až teď, se dozví, co se poletí
@@ -1140,7 +1171,7 @@
   window.addEventListener('keydown', (e) => { if (S.film && !e.repeat && S.film.real > 0.3 && e.code !== 'KeyM' && e.code !== 'KeyN') { S.film.skip = true; e.preventDefault(); } });
   window.addEventListener('pointerdown', () => { if (S.film && S.film.real > 0.3) S.film.skip = true; });
   // spodní řádek výsledku: záběr (jestli ho je z čeho přehrát) a odchod do nabídky
-  const quitBtn = (g) => { const quit = `<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button>`; return S.tape && S.tape.film(g) ? `<div class="pair"><button data-act="film">${t('over.film')}</button>${quit}</div>` : quit; };
+  const quitBtn = (g) => { const quit = `<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button>`; return S.tape && S.tape.part(g) ? `<div class="pair"><button data-act="film">${t('over.film')}</button>${quit}</div>` : quit; };
 
   // Automatická střelba na telefonu: pálí, když střely dolétnou k letícímu nepříteli nebo cíli, na který příď právě míří.
   function autoFire(g, p) {
@@ -1457,9 +1488,8 @@
       html = `${note ? `<p class="sub">${note}</p>` : ''}${head}${sub}${body}${rankUp(rank0)}
         <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<div class="nextup">${nextUp()}</div>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}${quitBtn(g)}</div>`;
     } else {
-      const teams = g.slots.length > 2, w = g.over.winner, won = g.teamOf(w) === g.teamOf(me);
+      const teams = g.slots.length > 2, draw = !!g.over.draw, w = g.over.winner, won = !draw && g.teamOf(w) === g.teamOf(me);
       const a = g.teamKills(0), b = g.teamKills(1);
-      const draw = !!g.over.draw;
       let head;
       if (draw) head = t('over.draw');
       else if (S.local) head = t('over.pWins', { n: w + 1 });
@@ -1497,6 +1527,8 @@
       return;
     }
     mainMenu();
+    // odkaz od hostitele: kód je vyplněný, stačí potvrdit
+    if (cleanCode(q.get('room')).length === 4) { S.mode = 'online'; S.role = 'guest'; S.tried = cleanCode(q.get('room')); onlineJoinForm(); }
   }
   boot();
   requestAnimationFrame(frame);

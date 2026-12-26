@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openRoom } = require('./room');
+const { openGame } = require('./browser');
 
 const calm = (g) => { g.waves = []; for (const p of g.planes) { p.inv = 99; p.y = -1000 - p.id * 40; } };
 const over = (room, windows = room.windows) => { for (let i = 0; i < 900 && !windows.every((w) => w.S.state === 'over'); i++) room.step(); assert.deepEqual(windows.map((w) => w.S.state), windows.map(() => 'over')); };
@@ -58,6 +59,15 @@ test('the smaller team gets a wingman, the host can move players between the tea
   assert.deepEqual(room.problems(), []);
 });
 
+test('the result is shown even when a whole team has left during the duel', async () => {
+  const room = await openRoom({ coop: false }), { host } = room, foes = [await room.join('Bob'), await room.join('Cat')], dan = await room.join('Dan');
+  host.click('[data-act="onlineStart"]'); room.step(20); for (const w of foes) w.DF.Net.close(); room.windows = [host, dan]; room.step(10);
+  assert.equal(host.S.state, 'play'); host.S.game.slots[0].kills = 3; over(room); assert.ok(host.sees(host.DF.t('over.teamWin')));
+  host.click('[data-act="retry"]'); room.step(3); // na druhé straně nikdo není: Dan si vybere letoun za ni
+  assert.equal(host.S.state, 'menu'); assert.ok(dan.ui.querySelector('[data-act="plane"]')); dan.click('[data-act="plane"]'); room.step(2); assert.equal(host.S.crew.guests[0].side, 1);
+  host.click('[data-act="onlineStart"]'); room.step(4); assert.equal(dan.S.state, 'play'); assert.deepEqual(room.problems(), []);
+});
+
 test('when a player leaves during the game, the autopilot takes the plane and the others play on', async () => {
   const room = await openRoom({ coop: true, level: 1 }), { host } = room, bob = await room.join('Bob'), cat = await room.join('Cat');
   host.click('[data-act="onlineStart"]'); room.step(30); const g = host.S.game; calm(g); room.step(5);
@@ -85,6 +95,20 @@ test('who comes during the game waits and flies in the next one', async () => {
   assert.deepEqual(room.problems(), []);
 });
 
+test('the link of a room opens the page with its code filled in', async () => {
+  const w = openGame({ search: '?room=ab-cd9' }), code = () => w.ui.nodes.find((n) => n.id === 'code');
+  assert.equal(code().value, 'ABCD'); const joined = [];
+  w.DF.Net = { connect: async () => {}, connected: () => true, on: (k, fn) => { w['on_' + k] = fn; }, send: (m) => joined.push(m), relay() {}, close() {} };
+  w.ui.querySelector('[data-act="join"]').click(); await new Promise((r) => setImmediate(r)); assert.deepEqual({ ...joined[0] }, { t: 'join', code: 'ABCD' });
+  w.on_error({ code: 'full' }); assert.ok(w.ui.innerHTML.includes(w.DF.t('net.err.full')) && code().value === 'ABCD', 'the code has to be typed again');
+  assert.ok(!openGame({ search: '?room=x' }).ui.nodes.some((n) => n.id === 'code'));
+  // odkaz do schránky: bez zabezpečené stránky přes pomocné pole, a když nejde ani to, ukáže se
+  const room = await openRoom({ coop: true }), { host } = room; assert.ok(host.sees(host.DF.t('on.localOnly')) && !host.ui.querySelector('[data-act="copyLink"]'));
+  const far = await openRoom({ coop: true, address: 'games.example:8080' }); let shown = ''; far.host.window.prompt = (q, link) => { shown = link; };
+  far.host.click('[data-act="copyLink"]'); assert.equal(shown, 'http://games.example:8080/?room=ABCD');
+  assert.deepEqual([...w.problems, ...far.problems()], []);
+});
+
 test('an older page can still play for two, but not in a bigger game', async () => {
   const room = await openRoom({ coop: true, level: 1 }), { host } = room, bob = await room.join('Bob', false), relay = bob.DF.Net.relay;
   bob.DF.Net.relay = (m) => relay(m.k === 'ready' ? { k: 'ready', type: m.type, paint: m.paint, gen: 2 } : m); // tak odpovídá stránka z minulé verze
@@ -92,6 +116,38 @@ test('an older page can still play for two, but not in a bigger game', async () 
   await room.join('Cat'); assert.ok(host.ui.querySelector('[data-act="onlineStart"]').disabled); assert.ok(host.sees(host.DF.t('on.oldPageMany', { who: 'Player 2' })), host.ui.innerHTML);
   host.click('[data-act="kick"][data-i="1"]'); room.step(3); assert.ok(bob.sees(bob.DF.t('on.kicked'))); assert.ok(!host.ui.querySelector('[data-act="onlineStart"]').disabled);
   host.click('[data-act="onlineStart"]'); room.step(5); assert.equal(host.S.game.slots.length, 2); assert.deepEqual(room.problems(), []);
+});
+
+test('a removed player does not fly in a game started right after that', async () => {
+  const room = await openRoom({ coop: true, level: 1 }), { host } = room; await room.join('Bob'); await room.join('Cat');
+  host.click('[data-act="kick"][data-i="1"]'); host.click('[data-act="onlineStart"]'); room.step(5); assert.deepEqual(host.S.game.cfg.players.map((p) => p.name), ['Ada', 'Cat']); assert.equal(host.S.state, 'play');
+});
+
+test('an older page that cannot join a team is reported to the host', async () => {
+  const room = await openRoom({ coop: false }), { host } = room; await room.join('Bob'); await room.join('Cat'); const old = await room.join('', false), relay = old.DF.Net.relay;
+  old.DF.Net.relay = (m) => relay(m.k === 'ready' ? { k: 'ready', type: 'dri', paint: m.paint, gen: 2 } : m); // letadla druhé strany, ať hostitel říká cokoli
+  old.click('[data-act="plane"]'); room.step(2); assert.ok(host.sees(host.DF.t('on.oldPageMany', { who: 'Player 4' })) && host.ui.querySelector('[data-act="onlineStart"]').disabled);
+  host.click('[data-act="kick"][data-i="3"]'); room.step(2); assert.ok(!host.ui.querySelector('[data-act="onlineStart"]').disabled); assert.deepEqual(room.problems(), []);
+});
+
+test('a teammate can choose a plane before the opponents do', async () => {
+  const room = await openRoom({ coop: false }), { host } = room, foes = [await room.join('Bob', false), await room.join('Cat', false)], dan = await room.join('Dan', false);
+  dan.click('[data-act="plane"]'); room.step(3); assert.ok(host.sees(host.DF.t('on.waitFoe'))); foes[0].click('[data-act="plane"]'); room.step(2);
+  host.click('[data-act="onlineStart"]'); room.step(3); assert.equal(host.S.game.slots.length, 3); assert.equal(foes[1].S.state, 'menu'); assert.deepEqual(room.problems(), []);
+});
+
+test('the briefing of the host follows how many players will fly', async () => {
+  const room = await openRoom({ coop: true, level: 1 }), { host } = room, text = (n) => host.DF.t('brief.coop', { n }); await room.join('Bob');
+  host.click('[data-act="levels"]'); host.click('[data-level="2"]'); assert.ok(host.sees(text(2))); const cat = await room.join('Cat'); assert.ok(host.sees(text(3)) && host.sees(host.DF.levelName(2)));
+  cat.DF.Net.close(); room.windows = room.windows.filter((w) => w !== cat); room.step(2); assert.ok(host.sees(text(2)) && !host.sees(text(3))); assert.deepEqual(room.problems(), []);
+});
+
+test('the list of teammates does not cover the warnings about a stall and a missile', async () => {
+  const room = await openRoom({ coop: true, level: 1 }), { host } = room; for (const n of ['Bob', 'Cat', 'Dan']) await room.join(n);
+  host.click('[data-act="onlineStart"]'); room.step(5); const g = host.S.game, me = g.humanPlane(0), at = {}, { DF } = host;
+  const ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? (q) => ({ width: q.length * 7 }) : k === 'fillText' ? (q, x, y) => { at[q] = y; } : /Gradient|Pattern/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  me.stalled = me.warn = true; for (let i = 0; i < 40 && !at[DF.t('hud.missile')]; i++) { DF.Render.updateFx(g, 0.05); DF.Hud.draw(ctx, g, { local: false, viewSlots: [0] }); }
+  assert.ok(at.Dan > at.Cat && at[DF.t('hud.stall')] - at.Dan >= 20 && at[DF.t('hud.missile')] > at[DF.t('hud.stall')], JSON.stringify(at));
 });
 
 test('names and lists from other players cannot bring anything harmful into the page', async () => {

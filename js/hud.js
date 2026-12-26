@@ -170,7 +170,7 @@
         text(ctx, L('hud.flares', { n: plane.flares }), px + w, y + 118, 12, plane.flares ? '#f1e8cf' : '#c9422f', 'right');
       }
       // varování pod štítkem (proti botům až pod řadou zbývajících letounů)
-      let wy = y + ph + (g.mode === 'bots' ? (wingOf(g) ? 64 : 42) : 20);
+      let wy = Math.max(y + ph + (g.mode === 'bots' ? (wingOf(g) ? 64 : 42) : 20), matesEnd(g, slotIdx) + 8);
       if (plane.stalled) { text(ctx, L('hud.stall'), px + w / 2, wy, 18, '#ff7a5a', 'center'); wy += 24; }
       if (plane.warn && Math.floor(R.time() * 6) % 2 === 0) text(ctx, L('hud.missile'), px + w / 2, wy, 20, '#ff5a3a', 'center');
     } else if (sl) {
@@ -178,7 +178,7 @@
     }
     if (plane && plane.st === 'fly') { // dočasná vylepšení z beden: znak a ubývající čas vedle štítku
       const tight = !right && R.size().w / hudScale() < 900; // úzké okno: vedle štítku už je skóre
-      let by = tight ? y + ph + 58 : y + 8;
+      let by = tight ? Math.max(y + ph + 58, matesEnd(g, slotIdx) + 12) : y + 8;
       for (const k of ['power', 'armor']) {
         if (!(plane[k] > 0)) continue;
         const bx = right ? px - 32 : tight ? px + w - 4 : px + w + 32, u = plane[k] / DF.BOOSTS[k];
@@ -333,6 +333,7 @@
   // spoluhráči v online hře: jméno a výdrž, nebo za jak dlouho se vrátí
   const matesOf = (g, me) => (g.cfg.online && g.slots[me] ? g.slots.map((q, i) => i).filter((i) => i !== me && g.slots[i].side === g.slots[me].side) : []);
   const matesTop = (g) => (g.era === 3 ? 172 : 138) + (g.coop ? 10 : 0); // ve spolupráci je nad nimi řádek s vlastním skóre
+  const matesEnd = (g, me) => { const n = matesOf(g, me).length; return n ? matesTop(g) + 17 * n : 0; }; // kde seznam končí
   function drawMates(v, me) {
     const { ctx, g } = v;
     matesOf(g, me).forEach((i, k) => {
@@ -405,7 +406,7 @@
     else if (g.mode === 'bots' && !local) topL += (jet ? 52 : 18) + (wingOf(g) ? 20 : 0);
     else if (jet) { topL += 24; if (local) topR += 24; }
     const mates = local ? [] : matesOf(g, slots[0]);
-    if (mates.length) { drawMates(v, slots[0]); topL = Math.max(topL, matesTop(g) + 17 * mates.length + 10); }
+    if (mates.length) { drawMates(v, slots[0]); topL = Math.max(topL, matesEnd(g, slots[0]) + 10); }
     ctx.font = `${fontPx(11)}px ${FONT}`;
     for (const q of arrows) {
       if (q.n > 1) q.label += ' ×' + q.n;

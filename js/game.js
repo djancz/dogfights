@@ -403,9 +403,11 @@
       for (const p of this.pilots()) { const d = Math.hypot(dx(x, p.x), p.y - y); if (!best || d < best.d) best = { p, d }; }
       return best;
     }
-    // společné body se mezi hráče rozdělí rovným dílem
+    // společné body se mezi hráče rozdělí rovným dílem; zbytek dostanou první, ať součet přesně sedí
+    share(pts) { const n = this.slots.length; pts = Math.round(pts); this.slots.forEach((sl, i) => { sl.score += Math.floor(pts / n) + (i < pts % n ? 1 : 0); }); }
     teamScore(pts) {
-      this.slots.forEach((sl, i) => { sl.score += Math.round(pts / this.slots.length); const p = this.humanPlane(i); this.extraLife(i, p || this.slots[0]); });
+      this.share(pts);
+      this.slots.forEach((sl, i) => { const p = this.humanPlane(i); this.extraLife(i, p || this.slots[0]); });
     }
 
     // nepřátelská letadla ve vzduchu i ta, která teprve přiletí (v Přežití přiletí další vždycky, počítá se jen vzduch)
@@ -1628,7 +1630,7 @@
           for (const q of this.planes) {
             if (q.st === 'fly' && q.side !== sl.side && Math.abs(dx(sx, q.x)) < 500) { sx = wrapX(sx + 1000); break; }
           }
-          const right = sl.left || this.coop;
+          const right = sl.left || this.mode === 'bots';
           const np = this.spawn(sl.type, sl.side, sx, right ? -650 : -1150, right ? 0 : Math.PI, { slot: s, inv: 2.2 });
           sl.pid = np.id;
           np.fresh = this.t + 9; // po návratu do boje chvíli útočí jen jeden
@@ -1666,7 +1668,7 @@
         if (clear && (this.levelDef.recon ? this.pilots().some((p) => Math.abs(dx(p.x, this.home.x)) < 280) : this.levelDef.strike || this.foesLeft() === 0)) {
           for (const goal of this.goals) if (goal.st === 'open') goal.st = 'won';
           const won = this.goals.filter((q) => q.st === 'won').length;
-          for (const sl of this.slots) sl.score += Math.round(won * GOAL_BONUS / this.slots.length);
+          this.share(won * GOAL_BONUS);
           this.over = { win: true, t: this.t, bonus: won * GOAL_BONUS, lost: this.goals.filter((q) => q.st === 'lost').map((q) => q.k) };
           this.overT = 0;
         }
