@@ -89,6 +89,9 @@
   .seat.free { border-style:dashed; background:none; opacity:.55; } .dark .seat.free { color:var(--paper); border-color:rgba(214,170,90,.8); }
   .seat.us { border-color:#3f7a34; box-shadow:inset 0 4px 0 #5f9c4c; } .seat.them { border-color:#8a2a1e; box-shadow:inset 0 4px 0 #b4402f; }
   .seat i { position:absolute; top:42%; left:4px; right:4px; transform:translateY(-50%); display:flex; flex-direction:row-reverse; justify-content:space-between; } .seats + p.sub, .seats + .brief { margin-top:12px; } .seat i button { font-size:13px; line-height:1; padding:3px 6px; box-shadow:none; }
+  table.crew { margin:12px auto 0; border-collapse:collapse; font-size:15px; } table.crew th { font-weight:400; font-size:12.5px; opacity:.75; } table.crew td, table.crew th { padding:2px 14px; text-align:right; } table.crew td:first-child, table.crew th:first-child { text-align:left; }
+  table.crew tr.me td { font-weight:700; } table.crew tr.us td:first-child { border-left:4px solid #5f9c4c; } table.crew tr.them td:first-child { border-left:4px solid #b4402f; }
+  .votes { margin:0; color:#2f6a25; } .votes:empty { display:none; }
   .how button { font-size:14px; padding:4px 12px; margin-left:4px; }
   .nick { display:block; margin:4px 0 0; } .nick input[type=text] { font:inherit; font-size:18px; width:9.5em; padding:5px 10px; letter-spacing:normal; text-transform:none; text-align:center; border:2px solid var(--ink); background:#fff9e6; border-radius:3px; }
   @media (max-width: 620px) { .seats { grid-template-columns:repeat(2, minmax(0, 150px)); } }
@@ -228,7 +231,7 @@
     .lv-extra { margin-top:7px; } .lv-extra button { padding:5px 6px; } .lv-extra button b { font-size:15px; } .lv-extra button small { display:none; } .levels { padding:8px 16px; } .levels .btns { margin-top:7px; }
     .brief-name { font-size:26px; margin:2px 0; } .brief-text { font-size:15px; line-height:1.3; } .brief hr { margin:6px 50px; } .brief h3 { display:none; }
     .brief-tip { font-size:13.5px; line-height:1.3; } .brief-extra, .brief-medals { margin-top:5px; }
-    .big { font-size:28px; } .medals, .promo { margin-top:6px; }
+    .big { font-size:28px; } .medals, .promo { margin-top:6px; } table.crew { margin-top:4px; font-size:13px; } table.crew td, table.crew th { padding:1px 12px; line-height:1.15; } .votes { align-self:center; font-size:13.5px; }
   }
   @media (max-height: 480px) and (min-width: 600px) { .lv { grid-template-columns:repeat(8, minmax(0, 1fr)); } .lv button { font-size:clamp(9.5px, 1.45vw, 12px); } }
   /* telefon na šířku s lištou prohlížeče: všechny režimy musí být vidět bez posouvání */

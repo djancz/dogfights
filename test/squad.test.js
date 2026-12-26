@@ -35,7 +35,7 @@ test('two teams of two: kills count for the whole team and both sides see who ha
   room.step(400); for (const p of g.planes) p.inv = 99; assert.equal(g.humanPlane(1).st, 'fly'); kill(3, 1); room.step(3);
   assert.ok(g.over && g.teamOf(g.over.winner) === 0); over(room);
   assert.ok(host.sees(host.DF.t('over.teamWin')) && guests[2].sees(host.DF.t('over.teamWin')), 'the winners');
-  assert.ok(guests[0].sees(host.DF.t('over.teamLose')) && guests[1].sees(host.DF.t('over.teamLose')), 'the losers'); assert.ok(guests[0].sees('Dan 2'));
+  assert.ok(guests[0].sees(host.DF.t('over.teamLose')) && guests[1].sees(host.DF.t('over.teamLose')), 'the losers'); assert.ok(guests[0].sees('<td>Dan</td><td>2</td>'));
   assert.deepEqual(room.problems(), []);
 });
 

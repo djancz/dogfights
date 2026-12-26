@@ -1422,6 +1422,7 @@
           if (!mine(e)) break;
           popups.push({ x: e.x, y: e.y - 26, text: e.pts ? '+' + e.pts + (e.mult > 1 ? ' ×' + e.mult : '') : '+1', t: 0, big: e.pts >= 250 || e.mult >= 3, wing: !!e.wing, slot: e.slot });
           if (!e.wing && !won) A.score(e.mult || 0); break;
+        case 'assist': if (mine(e)) popups.push({ x: e.x, y: e.y - 26, text: DF.t('hud.assist'), t: 0, wing: true, slot: e.slot }); break;
         case 'dust': if (DF.riverAt(e.x)) fx.smoke(e.x, e.y, 0, -90, 3, 0.4, -1); else fx.dust(e.x, e.y); break;
         case 'boom': {
           const s = e.s || 1;
@@ -1438,6 +1439,7 @@
         case 'waveClear': if (DF.Hud) DF.Hud.banner(DF.t('sv.clear', { wave: e.wave, pts: e.pts }), '#b8e08a'); A.goal(true); break;
         case 'train': A.goal(true); break;
         case 'wingDown': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingDown'), '#f0a08a'); break;
+        case 'blow': if (DF.Hud && !silent) DF.Hud.feed(g, e); break;
         case 'left': if (DF.Hud) DF.Hud.banner(DF.t('msg.left', { who: DF.Hud.who(g, e.who) }), '#f0c8a0', 'left'); break;
         case 'wingIn': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingIn'), '#9fd6a4'); break;
         case 'photo': fx.flash(e.x, e.y - 30, calm ? 60 : 150); addLight(e.x, e.y - 40, 260, 0.25); A.shutter(Math.max(0.3, v)); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.photo', { n: e.left }) : DF.t('msg.photoLast'), '#f5e6a8', 'photo'); break;
@@ -1455,7 +1457,7 @@
           const p = g.planes && g.planes.find((q) => q.id === e.id);
           const sp = p && DF.paintSpec(p.type, p.paint);
           if (sp) for (let i = 0; i < 5; i++) { const a = Math.random() * TAU, sv = 60 + Math.random() * 140; addPart({ k: 'debris', x: e.x, y: e.y, vx: Math.cos(a) * sv + (p.vx || 0) * 0.4, vy: Math.sin(a) * sv - 60, life: 1.8 + Math.random(), max: 2.6, size: 4 + Math.random() * 5, rot: Math.random() * 6, col: i % 2 ? sp.wing : sp.body, smoke: i < 2 }); }
-          fx.flash(e.x, e.y, 40);
+          fx.flash(e.x, e.y, g.film ? 26 : 40);
           if (p) bailOut(p);
           break;
         }
@@ -1574,7 +1576,7 @@
   function hitFx(e, g) {
     const back = (e.a || 0) + Math.PI;
     for (let i = 0; i < 6; i++) { const a = back + (Math.random() - 0.5) * 1.6, v = 90 + Math.random() * 260; fx.spark(e.x, e.y, Math.cos(a) * v, Math.sin(a) * v, 0.18 + Math.random() * 0.2); }
-    fx.flash(e.x, e.y, 13);
+    fx.flash(e.x, e.y, g.film ? 7 : 13); // ve zpomaleném záběru by záblesky letoun zakryly
     fx.smoke(e.x, e.y, Math.cos(back) * 30, Math.sin(back) * 30 - 12, 4 + Math.random() * 2, 0.55, 0.3);
     const p = e.on && g.planes && g.planes.find((q) => q.id === e.on);
     if (p && PLANES[p.type] && Math.random() < 0.5) {

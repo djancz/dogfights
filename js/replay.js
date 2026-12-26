@@ -18,7 +18,7 @@
       if (!this.open || (f.length && s.t < f[f.length - 1].t)) return;
       f.push(s);
       if (s.over && this.overT == null) this.overT = s.t;
-      for (const e of s.events || []) if (e.k === 'blow' && num(e.id) && num(e.by)) this.cuts.set(`${e.side}${e.on}${e.who >= 0}`, { on: e.on, id: e.id, by: e.by, side: e.side, who: e.who, x: e.x, y: e.y, t: s.t, frames: null });
+      for (const e of s.events || []) if (e.k === 'blow' && num(e.id) && num(e.by)) this.cuts.set(`${e.side}${e.on}${e.who >= 0}${e.end}`, { on: e.on, id: e.id, by: e.by, side: e.side, who: e.who, end: +e.end || 0, to: e.to, wing: !!e.wing, lead: e.lead, x: e.x, y: e.y, t: s.t, frames: null });
       for (const c of this.cuts.values()) if (!c.frames && s.t >= c.t + AFTER) c.frames = this.around(c.t);
       while (f.length > 2 && f[1].t < s.t - KEEP) f.shift();
       if (this.overT != null && s.t > this.overT + AFTER + 0.3) this.open = false; // dál už se nic nerozhodne
@@ -35,7 +35,7 @@
       else if (o.win) { if (g.cfg.front || (g.levelDef.recon && !g.levelDef.strike)) return null; ok = (c) => c.side !== me.side && this.overT - c.t < 3 && (c.on !== 'plane' || !g.levelDef.strike); } // poslední pumy ještě dopadaly; při náletu stíhači o ničem nerozhodují
       else if (o.why) ok = (c) => o.why !== 'rescue' && c.on === 'base' && c.side === me.side && this.overT - c.t < 3;
       else ok = (c) => !o.front && c.on === 'plane' && c.who >= 0 && this.overT - c.t < 14; // pád, dopad a čekání na letoun, který už nepřiletí
-      const rank = { base: 2, target: 1, plane: 0 }, list = [...this.cuts.values()].filter(ok).sort((a, b) => b.t - a.t || rank[b.on] - rank[a.on]); // jedna puma zničí i víc věcí naráz
+      const rank = { base: 2, target: 1, plane: 0 }, list = [...this.cuts.values()].filter(ok).sort((a, b) => b.end - a.end || b.t - a.t || rank[b.on] - rank[a.on]); // jedna puma zničí i víc věcí naráz
       return list[0] || null;
     }
     // je už nahráno i to, co se stalo po ráně?
@@ -98,13 +98,21 @@
       const y = a.y + ey * 0.5 * (1 - k);
       return { x: DF.wrapX(a.x + ex * 0.5 * (1 - k)), y: Math.min(y, 100 - h / (2 * zoom)), zoom }; // země nesmí zmizet z obrazu
     }
-    // popisek: kdo koho dostal; name(slot) = jak říkat hráči
+    // popisek: kdo koho dostal; name(slot) = jak říkat hráči. Zároveň připraví jména k oběma letounům.
     caption(name) {
-      const { g, cut } = this, plane = (id) => { for (const s of this.frames) { const p = s.planes.find((q) => q[0] === id); if (p) return { type: p[1], slot: p[3], ace: g.planes.find((q) => q.id === id && q.ace) }; } return null; };
-      const full = (p) => (p.ace ? DF.t('foe.' + p.ace.ace) : DF.PLANES[p.type].name) + (p.slot >= 0 && name(p.slot) ? ` (${name(p.slot)})` : '');
-      const by = cut.by && cut.by !== cut.id ? plane(cut.by) : null, hit = cut.on === 'plane' ? plane(cut.id) : null, q = cut.on === 'target' && g.targets.find((o) => o.id === cut.id);
+      const { g, cut } = this, plane = (id) => { for (const s of this.frames) { const p = s.planes.find((q) => q[0] === id); if (p) return { id, type: p[1], slot: p[3], ace: g.planes.find((q) => q.id === id && q.ace) }; } return null; };
+      const own = (p) => (p.ace ? DF.t('foe.' + p.ace.ace) : DF.PLANES[p.type].name), full = (p) => own(p) + (p.slot >= 0 && name(p.slot) ? ` (${name(p.slot)})` : '');
+      const by = cut.by && cut.by !== cut.id ? plane(cut.by) : null, hit = cut.on === 'plane' ? plane(cut.id) : null;
+      const wing = (s) => (Number.isInteger(s) && g.slots[s] ? DF.t('feed.wing', { who: name(s) }) : ''); // v souboji má wingman svého hráče
+      this.tags = [by && [by, cut.wing && wing(cut.to)], hit && [hit, wing(cut.lead)]].filter(Boolean).map(([p, w]) => ({ id: p.id, s: (p.slot >= 0 ? name(p.slot) : g.mode === 'versus' && w) || own(p) }));
+      const q = cut.on === 'target' && g.targets.find((o) => o.id === cut.id);
       const what = hit ? full(hit) : q ? DF.targetName(q.kind, g.era) : DF.t(cut.on === 'base' && g.slots[0] && cut.side !== g.slots[0].side ? 'hud.foeBase' : 'film.ours');
       return (by ? full(by) + '  →  ' : '') + what;
+    }
+    // jména u obou letounů v okamžiku, na kterém záleží: [{ p, s, k: průhlednost }]
+    labels() {
+      const left = this.t - this.cut.t, k = DF.clamp(Math.min((left + 1.3) / 0.25, (0.45 - left) / 0.3), 0, 1);
+      return k ? this.tags.map((q) => ({ p: this.g.planeById(q.id), s: q.s, k })).filter((q) => q.p && q.p.st !== 'gone') : [];
     }
   };
 })();

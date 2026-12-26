@@ -41,6 +41,7 @@
   DF.ACE_CD = ACE_CD;
   DF.GOAL_BONUS = GOAL_BONUS;
   DF.MAX_PLAYERS = 4; // online
+  const ASSIST_T = 8, ASSIST_PART = 0.2; // asistence: aspoň pětina trupu v posledních osmi vteřinách
   // Spolupráce: letouny navíc do společné zásoby a za každého spoluhráče stíhačka navíc. Na dva hráče letí v misi jen s první vlnou,
   // na tři a čtyři s každou; nad městem taky jen s první, další tam přilétají podle hodin a hromadily by se. lv = definice mise.
   // Změřeno autopilotem na těžkou: dva, tři i čtyři hráči vyhrávají zhruba stejně často.
@@ -811,8 +812,9 @@
       this.events.push(e);
       if ((this.cfg.online || this.taped) && this.netEvents.length < MAX_NET) this.netEvents.push(e); // bez odběru (hostitel nechal otevřený výsledek) fronta neroste
     }
-    // zničený letoun, cíl nebo stavba: podle téhle události najde záběr po konci hry, co ji rozhodlo (replay.js)
-    blow(on, o, owner) { if (!this.over) this.event('blow', o.x, o.y, 1, { on, id: o.id, by: owner || 0, side: o.side, who: on === 'plane' ? o.slot : -1 }); }
+    // Zničený letoun, cíl nebo stavba: podle téhle události najde záběr po konci hry, co ji rozhodlo (replay.js), a HUD vypíše, kdo koho dostal.
+    // more u letounu: to = komu se sestřel počítá, wing = dostal ho jeho wingman, end = rozhodl souboj
+    blow(on, o, owner, more) { if (!this.over) this.event('blow', o.x, o.y, 1, Object.assign({ on, id: o.id, by: owner || 0, side: o.side, who: on === 'plane' ? o.slot : -1 }, more)); }
 
     // ------------------------------------------------------------
     step(dt, inputs) {
@@ -1481,7 +1483,7 @@
     collect(p, k) {
       const sp = PLANES[p.type];
       k.dead = true;
-      if (k.kind === 'repair') { p.hp = Math.min(p.maxhp, p.hp + p.maxhp * 0.4); if (p.hp >= p.maxhp) p.lastHitBy = 0; } // opravený letoun už za starý zásah nespadne
+      if (k.kind === 'repair') { p.hp = Math.min(p.maxhp, p.hp + p.maxhp * 0.4); if (p.hp >= p.maxhp) { p.lastHitBy = 0; p.hurts = null; } } // opravený letoun už za starý zásah nespadne
       else if (k.kind === 'ammo') { p.ammo = MAX_AMMO; p.bombs = sp.bombs; p.flares = sp.flares || 0; }
       else if (k.kind === 'missile') p.missiles = Math.min((sp.missiles || 0) + 2, p.missiles + 2);
       else if (k.kind === 'power') p.power = POWER_T;
@@ -1536,10 +1538,26 @@
       p.hitT = 0.25;
       if (p.slot >= 0) this.event('ouch', p.x, p.y, 1, { slot: p.slot, pow: roundTo(Math.min(1, 0.25 + amt / 16), 2) }); // skutečně utržené poškození
       if (p.slot >= 0 && this.slots[p.slot] && this.slots[p.slot].mult) this.slots[p.slot].mult = 1; // zásah = konec série
-      if (owner) { p.lastHitBy = owner; p.lastHitT = this.t; }
+      if (owner) { p.lastHitBy = owner; p.lastHitT = this.t; this.noteHit(p, owner, Math.min(amt, amt + p.hp)); }
       if (p.slot >= 0) { const own = src === 'missile' || src === 'ram' || src === 'bomb', q = owner && !own ? this.planeById(owner) : null; p.hurtBy = own ? src : !owner ? 'guns' : q && PLANES[q.type].cls === 'bomber' ? 'gunner' : 'fighter'; }
       if (p.ai) p.ai.provoked = 3;
       if (p.hp <= 0) { p.shot = true; this.killPlane(p, owner, false); }
+    }
+
+    // Kdo z hráčů letounu ublížil; amt = kolik trupu mu opravdu ubral. Když ho pak sestřelí spoluhráč, má ten druhý asistenci.
+    noteHit(p, owner, amt) {
+      const s = this.pilotSlot(owner);
+      if (s < 0 || this.slots.length < 2 || this.slots[s].side === p.side) return;
+      (p.hurts || (p.hurts = [])).push({ s, amt, t: this.t }); if (p.hurts.length > 80) p.hurts.shift();
+    }
+    creditAssist(p, to) {
+      if (to < 0 || !p.hurts || this.over) return;
+      const sum = this.slots.map(() => 0);
+      for (const h of p.hurts) if (h.s !== to && this.slots[h.s].side === this.slots[to].side && this.t - h.t <= ASSIST_T) sum[h.s] += h.amt;
+      const most = Math.max(...sum), best = sum.indexOf(most);
+      if (most < p.maxhp * ASSIST_PART) return;
+      this.slots[best].assists = (this.slots[best].assists || 0) + 1;
+      this.event('assist', p.x, p.y, 1, { slot: best });
     }
 
     // air: letící cíl se počítá mezi sestřely, pozemní přinese jen body
@@ -1600,7 +1618,9 @@
       if (p.slot >= 0 && this.slots[p.slot]) this.slots[p.slot].mult = 1;
       if (p.slot >= 0 && !this.over) { const sl = this.slots[p.slot], by = sl.lostTo || (sl.lostTo = {}); sl.deaths = (sl.deaths || 0) + 1; by[fault] = (by[fault] || 0) + 1; }
       this.event('down', p.x, p.y, 1, { id: p.id });
-      this.blow('plane', p, owner);
+      const to = slot >= 0 && this.slots[slot].side !== p.side ? slot : lead != null && this.slots[lead].side !== p.side ? lead : -1;
+      this.creditAssist(p, to);
+      this.blow('plane', p, owner, { to, wing: to >= 0 && to !== slot ? 1 : 0, lead: p.lead == null ? -1 : p.lead, end: this.mode === 'versus' && to >= 0 && this.teamKills(this.teamOf(to)) >= this.target ? 1 : 0 });
     }
 
     stepSlots(dt) {
@@ -1708,7 +1728,7 @@
         missiles: this.missiles.map((m) => [r1(m.x), r1(m.y), roundTo(m.a, 3), r1(m.v), m.side, m.tgt, m.id]),
         flares: this.flares.map((f) => [r1(f.x), r1(f.y), r1(f.vx), r1(f.vy), r1(f.life), f.id]),
         pickups: this.pickups.map((k) => [r1(k.x), r1(k.y), k.kind, k.vy, k.id, k.land]),
-        slots: this.slots.map((s) => ({ pid: s.pid, kills: s.kills, lives: s.lives, respawnT: s.respawnT, waiting: s.waiting, deaths: s.deaths || 0, score: s.score || 0, mult: s.mult || 1, out: !!s.out, shots: s.shots || 0, hits: s.hits || 0, bestCombo: s.bestCombo || 0 })),
+        slots: this.slots.map((s) => ({ pid: s.pid, kills: s.kills, lives: s.lives, respawnT: s.respawnT, waiting: s.waiting, deaths: s.deaths || 0, score: s.score || 0, mult: s.mult || 1, out: !!s.out, shots: s.shots || 0, hits: s.hits || 0, bestCombo: s.bestCombo || 0, assists: s.assists || 0 })),
         over: this.over,
         events: ev,
       });
@@ -1782,7 +1802,7 @@
         if (this.survival) this.survival.wave = n(s.wave) || 1;
       }
       this.slots = s.slots.map((sl, i) => Object.assign({}, this.slots[i] || {}, {
-        pid: n(sl.pid), kills: n(sl.kills), lives: n(sl.lives), respawnT: n(sl.respawnT), waiting: !!sl.waiting, deaths: n(sl.deaths), score: n(sl.score), mult: n(sl.mult) || 1, out: !!sl.out, shots: n(sl.shots), hits: n(sl.hits), bestCombo: n(sl.bestCombo),
+        pid: n(sl.pid), kills: n(sl.kills), lives: n(sl.lives), respawnT: n(sl.respawnT), waiting: !!sl.waiting, deaths: n(sl.deaths), score: n(sl.score), mult: n(sl.mult) || 1, out: !!sl.out, shots: n(sl.shots), hits: n(sl.hits), bestCombo: n(sl.bestCombo), assists: n(sl.assists),
       }, { type: this.cfg.players[i].type, paint: this.cfg.players[i].paint, side: PLANES[this.cfg.players[i].type].side }));
       const o = s.over && typeof s.over === 'object' ? s.over : null;
       this.over = o && { win: !!o.win, draw: !!o.draw, winner: Number.isInteger(o.winner) && s.slots[o.winner] ? o.winner : 0, t: n(o.t), bonus: n(o.bonus), wave: n(o.wave), front: n(o.front), lost: Array.isArray(o.lost) ? GOAL_FIELDS[0][1].filter((k) => o.lost.includes(k)) : [] };

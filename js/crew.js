@@ -8,7 +8,7 @@
   class Guest {
     constructor(id, side) { Object.assign(this, { id, side, type: null, paint: 'std', name: '', gen: 1, net: 1 }); this.seat(0, 0); }
     // slot = pozice ve hře, 0 = nehraje (teprve se připojil)
-    seat(slot, now) { this.slot = slot; this.heard = now; this.input = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; this.edge = noEdges(); }
+    seat(slot, now) { this.slot = slot; this.again = false; /* chce po výsledku hrát dál */ this.heard = now; this.input = { pitch: 0, thr: 0, fire: false, bomb: false, ab: false }; this.edge = noEdges(); }
     hear(input, now) {
       this.input = input; this.heard = now;
       for (const k of EDGES) if (input[k]) this.edge[k] = true;

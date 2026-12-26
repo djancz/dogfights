@@ -649,6 +649,10 @@
     },
     film() { startFilm(S.game); }, // znovu přehrát záběr rozhodující rány
     // host si mezi misemi přečte, co hostitel vybral
+    again() { // host dá najevo, že chce hrát dál; začíná vždy hostitel
+      S.again = !S.again; DF.Net.relay({ k: 'again', m: S.game && S.game.cfg.match, on: S.again });
+      const b = $ui.querySelector('[data-act="again"]'); if (b) { b.textContent = againText(); b.classList.toggle('primary', S.again); }
+    },
     nextBrief() { S.state = 'menu'; S.game = null; guestWait(); prepareNext(roomCfg()); },
   };
 
@@ -705,8 +709,12 @@
   // Změnilo se, kdo je v místnosti. Hostitele, který zrovna vybírá misi nebo čte briefing, to nesmí vyhodit.
   function showRoom() {
     if (S.state === 'menu' && !$ui.querySelector('.brief, .lv')) { onlineHostLobby(); return; }
-    syncRoom();
-    if (S.state === 'menu' && $ui.querySelector('.brief')) redraw(true); // počty nepřátel a letounů záleží na tom, kolik hráčů poletí
+    syncRoom(); showVotes();
+    if (S.state !== 'menu') return;
+    // počty nepřátel, letounů i rekordy záleží na tom, kolik hráčů poletí
+    const el = document.activeElement, d = (el && el.dataset) || {}, at = d.act ? `[data-act="${d.act}"]${d.level != null ? `[data-level="${d.level}"]` : ''}${d.d ? `[data-d="${d.d}"]` : ''}` : '';
+    if ($ui.querySelector('.brief')) redraw(true); else levelSelect();
+    const same = at && $ui.querySelector(at); if (same) same.focus({ preventScroll: true });
   }
   function guestLeft(id) {
     const q = S.crew.leave(id), g = S.game;
@@ -715,7 +723,7 @@
     if (S.state === 'menu') { if (S.crew.guests.length) showRoom(); else onlineHostLobby(); return; }
     if (!S.crew.guests.length) { peerGone(t('on.peerLeft')); return; }
     if (q.slot && g && !g.over) g.event('left', 0, 0, 1, { who: q.slot }); // ostatní hrají dál, letoun převezme autopilot
-    syncRoom();
+    syncRoom(); showVotes();
   }
   const roomSeats = () => [Object.assign(player(0), { side: mySide() })].concat(S.crew.guests).map((q) => ({ name: q.name || '', type: q.type, paint: q.paint, side: q.side }));
   // všichni hosté vidí, kdo je v místnosti
@@ -816,7 +824,12 @@
   // host čeká na start a vidí, co se poletí
   const guestWait = () => ui(`<p class="sub">${t(S.busy ? 'on.busy' : 'on.waitHost')}${S.seats ? '' : ' · ' + PLANES[S.guestType].name}</p>${S.seats ? seatsHtml(S.seats, S.you) : ''}${roomBrief(S.room)}${leaveBtn('on.leave')}`, { cls: S.coop ? 'dark' : '' });
   // totéž pod výsledkem: jen název a tlačítko, ať si výsledek v klidu dočte
-  const nextUp = () => (S.next && S.next.chosen && S.coop && S.room ? `<p><b>${t('over.nextUp', { name: roomName(S.room), diff: t('diff.' + S.room.diff) })}</b></p><button class="primary" data-act="nextBrief">${t('over.nextBrief')}</button>` : `<p>${t('over.waitNext')}</p>`);
+  const nextUp = () => (S.next && S.next.chosen && S.coop && S.room ? `<p><b>${t('over.nextUp', { name: roomName(S.room), diff: t('diff.' + S.room.diff) })}</b></p><button class="primary" data-act="nextBrief">${t('over.nextBrief')}</button>` : `<p>${t('over.waitNext')}</p>${againBtn()}`);
+  // Další kolo: hosté řeknou, že chtějí, a hostitel to u výsledku vidí. Na nikoho se nečeká.
+  const againText = () => t(S.again ? 'over.wantOn' : 'over.want');
+  const againBtn = () => (S.seats ? `<button data-act="again"${S.again ? ' class="primary"' : ''}>${againText()}</button>` : ''); // starší hostitel by to nepochopil
+  const votes = () => { const list = S.crew.guests.filter((q) => q.slot && q.again).map((q) => q.name || t('who', { n: q.slot + 1 })); return list.length ? t('over.wanted', { who: list.join(', '), n: list.length }) : ''; };
+  function showVotes() { const el = $ui.querySelector('.votes'); if (el) el.innerHTML = votes(); }
   const roomName = (m) => (m.survival ? t('sv.name') : m.front ? t('fr.name') : m.orders ? DF.ordersName(m.orders) : `${m.level + 1}. ${DF.levelName(m.level)}`);
   const roomGame = () => (!S.coop ? t('tgt.btn', { n: S.target }) + (S.wings ? ' · ' + t('tgt.w' + S.wings) : '') : `${roomName({ survival: S.surv, front: S.front, orders: S.orders, level: S.level })} · ${t('diff.' + S.diff)}`);
 
@@ -863,6 +876,9 @@
       const g = S.game;
       if (cfg && g && g.cfg.remote && g.over && !S.overShown) showOver(g); // výsledek, který se nestihl ukázat, se aspoň zapíše
       if (cfg) startGame(Object.assign(cfg, { remote: true, online: true }), Number.isInteger(d.slot) && d.slot > 0 && d.slot < cfg.players.length ? d.slot : 1);
+    } else if (d.k === 'again' && S.role === 'host') { // jen od toho, kdo tu hru hrál, a jen k ní
+      const q = S.crew.find(from);
+      if (q && q.slot && S.game && S.game.over && d.m === S.game.cfg.match) { q.again = !!d.on; showVotes(); }
     } else if (d.k === 'in' && S.role === 'host') {
       if (S.game && d.m !== undefined && d.m !== S.game.cfg.match) return; // opožděná zpráva z minulé hry by v nové vystřelila (starší verze hry číslo neposílá)
       const i = cleanInput(d.i), q = S.crew.find(from);
@@ -902,7 +918,7 @@
     }
     stopFilm();
     S.game = new DF.Game(cfg); S.scene = S.next = null; S.coach = newCoach(cfg);
-    S.tape = cfg.training ? null : new DF.Tape(); S.game.taped = !!S.tape && !cfg.remote; S.filmed = S.hostFilm = false;
+    S.tape = cfg.training ? null : new DF.Tape(); S.game.taped = !!S.tape && !cfg.remote; S.filmed = S.hostFilm = S.again = false;
     if (cfg.players.length === 1 && cfg.level != null) try { localStorage.setItem('df_last', cfg.era + '|' + cfg.players[0].type); } catch (e) { /* nic */ }
     S.local = cfg.players.length > 1 && !cfg.online;
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
@@ -1147,6 +1163,8 @@
     if (!film || S.film) return;
     S.film = film; filmBack = R.filmFx(g.t - film.t); $ui.style.visibility = 'hidden'; $hint.textContent = '';
     film.text = film.caption((s) => (g.cfg.online || S.local ? (S.viewSlots.length === 1 && s === S.viewSlots[0] ? t('film.you') : DF.Hud.who(g, s)) : ''));
+    const side = (team) => DF.sideName(g.era, team ? 1 - g.slots[0].side : g.slots[0].side);
+    film.head = g.mode !== 'versus' ? t('film.what') : g.over.draw ? `${t('over.draw')} · ${g.teamKills(0)} : ${g.teamKills(1)}` : `${t('film.what')} · ${side(0)} ${g.teamKills(0)} : ${g.teamKills(1)} ${side(1)}`;
     R.setViews(1);
     const c = film.camera(R.size().w, R.size().h, R.baseZoom(R.size().h)); R.snapCamera(c.x, c.y, c.zoom);
   }
@@ -1390,6 +1408,13 @@
     const list = t(sure ? 'over.tips.' + worst : 'over.tips'), key = (n) => t(DF.Touch.on ? 'tip.aceTouch' : 'tip.aceKey', { n });
     return `<p class="sub">${sure && all > 1 ? t('over.lostTo', { n: lost[worst], all, by: t('over.lostTo.' + worst) }) + '<br>' : ''}${t('over.tip')}${any(list).replace(/\{a(\d)\}/g, (m, n) => key(n)).replace('{flare}', DF.Hud.keys().flare)}</p>`;
   }
+  // kdo co dokázal: v souboji po týmech, ve spolupráci i s body
+  function crewTable(g) {
+    const me = S.local ? -1 : S.viewSlots[0], order = g.slots.map((sl, i) => i).sort((a, b) => (g.coop ? 0 : g.teamOf(a) - g.teamOf(b)) || a - b);
+    const row = (i) => { const sl = g.slots[i]; return `<tr class="${i === me ? 'me ' : ''}${g.coop ? '' : g.teamOf(i) === g.teamOf(Math.max(0, me)) ? 'us' : 'them'}"><td>${DF.Hud.who(g, i)}</td>${g.coop ? `<td>${sl.score || 0}</td>` : ''}<td>${sl.kills || 0}</td><td>${sl.assists || 0}</td></tr>`; };
+    return `<table class="crew"><tr><th>${t('tab.pilot')}</th>${g.coop ? `<th>${t('tab.points')}</th>` : ''}<th>${t('tab.kills')}</th><th>${t('tab.assists')}</th></tr>${order.map(row).join('')}</table>`;
+  }
+  const votesLine = (g) => (g.cfg.online && S.role === 'host' ? `<p class="votes">${votes()}</p>` : '');
   // čím mise skončila
   const winText = (g) => { const lv = g.levelDef; return lv.rescue ? 'over.rescue' : lv.recon ? 'over.recon' : lv.column ? 'over.column' : lv.city ? 'over.city' : 'over.targets'; };
   // nesplněný vedlejší cíl ve výsledku; hláška za letu u některých ještě radí, co dál, proto mají vlastní text
@@ -1482,11 +1507,11 @@
           btns = `<button class="primary" data-act="retry">${t('over.retry')}</button>${easierBtn(diff)}`;
         }
       }
-      if (g.coop) body += `<p class="sub">${g.slots.map((sl, i) => t('over.mate', { who: DF.Hud.who(g, i), n: sl.score || 0, k: sl.kills || 0 })).join('<br>')}</p>`;
+      if (g.coop) body += crewTable(g);
       if (Pr.unsaved()) body += `<p class="near">${t('over.unsaved')}</p>`;
       if (fresh.length) body += `<p class="promo">${fresh.map((id) => t('over.ace', { name: t('foe.' + id) })).join('<br>')}</p>`;
       html = `${note ? `<p class="sub">${note}</p>` : ''}${head}${sub}${body}${rankUp(rank0)}
-        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<div class="nextup">${nextUp()}</div>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}${quitBtn(g)}</div>`;
+        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<div class="nextup">${nextUp()}</div>` : `${votesLine(g)}${btns}<button data-act="levels">${t('over.levels')}</button>`}${quitBtn(g)}</div>`;
     } else {
       const teams = g.slots.length > 2, draw = !!g.over.draw, w = g.over.winner, won = !draw && g.teamOf(w) === g.teamOf(me);
       const a = g.teamKills(0), b = g.teamKills(1);
@@ -1494,8 +1519,8 @@
       if (draw) head = t('over.draw');
       else if (S.local) head = t('over.pWins', { n: w + 1 });
       else head = t(won ? (teams ? 'over.teamWin' : 'over.youWin') : teams ? 'over.teamLose' : 'over.youLose');
-      html = `${note ? `<p class="sub">${note}</p>` : ''}<div class="big ${draw || S.local || won ? 'win' : 'lose'}">${head}</div><p class="sub">${t('over.duel', { a, b })}${S.tally[0] + S.tally[1] > 1 ? `<br><b>${t('over.tally', { a: S.tally[0], b: S.tally[1] })}</b>` : ''}</p>${teams ? `<p class="sub">${[0, 1].map((team) => `<b>${DF.sideName(S.era, team ? 1 - g.slots[0].side : g.slots[0].side)}</b>: ${g.slots.map((sl, i) => (g.teamOf(i) === team ? t('over.kills', { who: DF.Hud.who(g, i), k: sl.kills || 0 }) : '')).filter(Boolean).join(', ')}`).join('<br>')}</p>` : ''}
-        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitRematch')}</p>` : `<button class="primary" data-act="retry">${t('over.rematch')}</button>`}${quitBtn(g)}</div>`;
+      html = `${note ? `<p class="sub">${note}</p>` : ''}<div class="big ${draw || S.local || won ? 'win' : 'lose'}">${head}</div><p class="sub">${t('over.duel', { a, b })}${S.tally[0] + S.tally[1] > 1 ? `<br><b>${t('over.tally', { a: S.tally[0], b: S.tally[1] })}</b>` : ''}</p>${teams ? crewTable(g) : ''}
+        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitRematch')}</p>${againBtn()}` : `${votesLine(g)}<button class="primary" data-act="retry">${t('over.rematch')}</button>`}${quitBtn(g)}</div>`;
     }
     ui(html, { cls: '', noFocus: true });
     if (alone || !online) return;
