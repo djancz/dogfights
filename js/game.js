@@ -15,7 +15,6 @@
   const BOMB_REGEN = 14, MISSILE_REGEN = 12, FLARE_REGEN = 7;
   const ACE_CD = [0, 7, 9, 16, 7]; // cooldown manévrů es 1–4 (s)
   const LIFE_EVERY = 5000; // život navíc každých n bodů
-  const COOP_LIVES = 4; // letouny navíc do společné zásoby za každého spoluhráče
   // lodě podle éry: rozměry, rychlost a děla [druh, poloha vůči středu]
   const SHIPS = {
     1: { w: 250, h: 50, speed: 14, guns: [['mg', 74, -30], ['mg', -78, -28]] },
@@ -42,9 +41,11 @@
   DF.ACE_CD = ACE_CD;
   DF.GOAL_BONUS = GOAL_BONUS;
   DF.MAX_PLAYERS = 4; // online
-  DF.coopLives = (players) => COOP_LIVES * (players - 1);
-  // za každého spoluhráče letí v první vlně (v Přežití v každé) o stíhačku víc, za třetího a čtvrtého i v dalších
-  DF.coopMore = (wave, players) => Math.max(0, players - (wave ? 2 : 1));
+  // Spolupráce: letouny navíc do společné zásoby a za každého spoluhráče stíhačka navíc. Na dva hráče letí v misi jen s první vlnou,
+  // na tři a čtyři s každou; nad městem taky jen s první, další tam přilétají podle hodin a hromadily by se. lv = definice mise.
+  // Změřeno autopilotem na těžkou: dva, tři i čtyři hráči vyhrávají zhruba stejně často.
+  DF.coopLives = (players) => (players > 1 ? 2 * players : 0);
+  DF.coopMore = (lv, wave, players) => (lv.scout || (wave && (players < 3 || lv.city)) ? 0 : players - 1);
 
   DF.LOCK_TIME = LOCK_TIME;
 
@@ -277,7 +278,7 @@
 
     // ------------------------------------------------------------ vlny nepřátel
     coopWave(list, i) {
-      const more = this.levelDef.scout ? 0 : DF.coopMore(this.survival ? 0 : i, this.cfg.players.length); // průzkumník z první mise zůstává sám
+      const more = DF.coopMore(this.levelDef, this.survival ? 0 : i, this.cfg.players.length); // průzkumník z první mise zůstává sám
       if (!more) return list;
       const k = list.findIndex(([role]) => role !== 'bomber' && role !== 'ace');
       return k < 0 ? list.concat([['light', more, 0.5]]) : list.map(([role, n, skill], j) => [role, j === k ? n + more : n, skill]);

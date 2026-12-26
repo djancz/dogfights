@@ -411,7 +411,7 @@
 
   function orderTasks(lv, coop) {
     const tasks = lv.parts.map(([k, n]) => t('ord.' + k, { n, era: S.era }));
-    if (!lv.recon && !lv.strike) tasks.push(t('ord.foes', { n: lv.foes + (coop ? lv.waves.reduce((n, w, i) => n + DF.coopMore(i, crewSize()), 0) : 0) })); // proti víc hráčům jich letí víc
+    if (!lv.recon && !lv.strike) tasks.push(t('ord.foes', { n: lv.foes + (coop ? lv.waves.reduce((n, w, i) => n + DF.coopMore(lv, i, crewSize()), 0) : 0) })); // proti víc hráčům jich letí víc
     return `<ul class="brief-tasks">${tasks.map((s) => `<li>${s}</li>`).join('')}</ul>`;
   }
 
@@ -424,7 +424,7 @@
     const aces = lv.waves.flat().filter(([role]) => role === 'ace').map((q, i) => DF.eraAces(S.era)[lv.ace + i]);
     for (const id of aces) extra.push(t('brief.ace', { name: t('foe.' + id), trait: t('trait.' + DF.ACES[id].trait) }));
     const n = crewSize();
-    if (coop) extra.push(t('brief.coop', { n }) + (lv.scout ? '' : ' ' + t('brief.coopMore', { n, w: lv.waves.length }))); else if (lv.wing) extra.push(t('brief.wing'));
+    if (coop) extra.push(t('brief.coop', { n }) + (lv.scout ? '' : ' ' + t('brief.coopMore', { n, all: DF.coopMore(lv, 1, n) }))); else if (lv.wing) extra.push(t('brief.wing'));
     if (coop && lv.recon) extra.push(t(lv.rescue ? 'brief.coopAirmen' : 'brief.coopPhotos'));
     if (lv.spare) extra.push(t('brief.planes', { n: DF.DIFF[diff || S.diff].lives + lv.spare + DF.coopLives(n) }));
     return extra;

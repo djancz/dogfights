@@ -49,7 +49,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
   fighter. At one keyboard you share the view while you fly close together; when you split up, so does the screen. Medals and records are for solo flights.
   Online, the others read the briefing of the mission the host has chosen.
 - **Online for three and four:** a room has four seats. The host gives the others its code or a link (`?room=CODE`) that opens the page with the code filled in.
-  In co-op the enemy sends one more fighter in the first wave for every teammate, with three or four players also in every later one, and records are kept for each number of players.
+  In co-op the enemy sends one more fighter for every teammate: against two players in the first wave, against three and four in every wave. Records are kept for each number of players.
   A duel is a fight of two teams: the kills of the whole team count, the host can move players between the teams, and the smaller team gets a wingman for every missing player.
   You can enter a name that the others see above your plane, in the list of teammates and in the results. When someone leaves or loses the connection, the autopilot flies their plane and the others play on; whoever comes during a game joins the next one.
 - **Duel:** two players against each other at one keyboard or online, first to 3, 5 or 10 kills. Each side can bring one or two wingmen;

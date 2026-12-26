@@ -47,7 +47,7 @@
     for (let k = 0; k < this.frontFoes(); k++) this.frontFoe(F.hq[1] - 500 - k * 260);
   };
   G.frontFoes = function () { return (FOES[this.cfg.diff] || 3) + this.cfg.players.length - 1; };
-  G.frontMates = function () { return Math.max(0, 3 - this.cfg.players.length); }; // místo botů letí spoluhráči
+  G.frontMates = function () { return this.coop ? 1 : 2; }; // místo druhého bota letí spoluhráč
   // i: 0 = naši, 1 = nepřítel
   G.troop = function (i, x, kind) {
     const side = i ? 1 - this.slots[0].side : this.slots[0].side, dir = i ? -1 : 1;
