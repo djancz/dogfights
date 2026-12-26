@@ -47,6 +47,16 @@ test('an opponent has either a name or an arrow, wherever they are on the screen
   }
 });
 
+test('arrows from two edges of the screen do not cover each other in the corner', async () => {
+  const { g, host, p } = await duel(); g.clouds = []; const R = host.DF.Render, put = (q, x, y) => { const at = R.worldToScreen(q.x, q.y); q.x = host.DF.wrapX(q.x + (x - at.x) / R.cam.zoom); q.y += (y - at.y) / R.cam.zoom; };
+  // střed plochy se šipkami je (640, 407), její rohy leží ve směru 602 : 273; jeden letoun těsně nad ním, druhý těsně pod
+  for (const [sx, sy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) for (const near of [0.02, 0.08]) {
+    [1 + near, 1 - near, 1 - near * 3].forEach((k, i) => put(p(i + 1), 640 + sx * 1100, 407 + sy * 1100 * 273 / 602 * k));
+    const at = hud(host), names = Object.keys(at).filter((s) => / \d+ m$/.test(s)); assert.equal(names.length, 3, names.join());
+    names.forEach((a, i) => names.slice(0, i).forEach((b) => { const [x, y] = at[a], [u, v] = at[b]; assert.ok(Math.abs(x - u) >= (a.length + b.length) * 3 || Math.abs(y - v) >= 12, `${a} at ${x}, ${y} and ${b} at ${u}, ${v}`); }));
+  }
+});
+
 test('who has softened a plane up for a teammate gets an assist', async () => {
   const cases = [[0.25, 1, 1], [0.15, 1, 0], [0.25, 9, 0]];
   for (const [part, wait, want] of cases) {

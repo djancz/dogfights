@@ -438,13 +438,15 @@
     }
     // na telefonu: šířka pruhu s tlačítky zbraní vpravo dole a výška řady es dole, kam šipky ani popisky nesmí
     const touch = DF.Touch.on && !local ? 240 / v.hk : 0, low = touch ? (DF.Touch.aceBottom + DF.Touch.aceSize) / v.hk : 0;
-    for (const side of ['l', 'r', 't', 'b']) { // rozestupy podél okraje: svisle podle výšky, vodorovně podle šířky popisků
+    // v rohu má přednost šipka z horního nebo dolního okraje, ta z boku se odsune
+    const corner = (side, at) => (arrows.some((q) => q.side === at && !q.off && (side === 'l' ? q.x < 130 : q.x > w - 130)) ? (at === 'b' ? 62 : 40) : 0); // popisek je u dolního okraje nad šipkou, jinde pod ní
+    for (const side of ['t', 'b', 'l', 'r']) { // rozestupy podél okraje: svisle podle výšky, vodorovně podle šířky popisků
       const vert = side === 'l' || side === 'r', ax = vert ? 'y' : 'x', gap = (p, q) => (vert ? 40 : p.half + q.half);
       const aces = vert && local && slots.includes(side === 'l' ? 0 : 1); // v rohu dole leží ikony es
       const under = side === 't' && g.mode === 'bots' && !local ? (jet ? 306 : wingOf(g) || mates.length ? 206 : 0) : mates.length ? 206 : 0; // řada zbývajících letounů a wingman vlevo
       const duel = side === 't' && g.mode === 'versus' && !split; // v souboji sahají štítky letounů níž než radar
-      const lo = side === 'l' ? topL : side === 'r' ? topR : duel || (split && !lower && side === 't') ? 262 : Math.max(box.l, under);
-      const hi = touch && side === 'b' ? w - touch : touch && side === 'r' ? box.b - low - 40 : vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : (duel && local) || (split && lower && side === 't') ? w - 262 : box.r;
+      const lo = side === 'l' ? topL + corner(side, 't') : side === 'r' ? topR + corner(side, 't') : duel || (split && !lower && side === 't') ? 262 : Math.max(box.l, under);
+      const hi = touch && side === 'b' ? w - touch : touch && side === 'r' ? box.b - low - 40 : vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b - corner(side, 'b')) : (duel && local) || (split && lower && side === 't') ? w - 262 : box.r;
       let list = arrows.filter((q) => q.side === side).sort((p, q) => p[ax] - q[ax]);
       const need = () => list.reduce((sum, q, i) => sum + (i ? gap(list[i - 1], q) : 0), 0);
       while (list.length > 1 && need() > hi - lo) { const last = list.reduce((p, q) => (q.prio > p.prio || (q.prio === p.prio && q.d > p.d) ? q : p)); last.off = true; list = list.filter((q) => q !== last); }
