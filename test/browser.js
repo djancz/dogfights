@@ -85,7 +85,7 @@ const once = (name, paint) => (...args) => { const key = name + args.map((a) => 
 
 // spustí hru; search = parametry v adrese, store = uložený postup, paint = opravdu počítat bitmapy krajiny (jinak prázdné plátno)
 function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 7, paint = false, host = 'localhost' } = {}) {
-  const problems = [], frames = [], timers = [];
+  const problems = [], frames = [], timers = [], workers = new Set();
   let now = 1000, s = seed;
   const page = { note: (what) => { if (problems.length < 20 && !problems.includes(what)) problems.push(what); } };
   const math = Object.create(Math);
@@ -99,6 +99,7 @@ function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 
     window, document, Math: math, innerWidth: width, innerHeight: height, devicePixelRatio: 1, screen: {}, location: { search, host, protocol: 'http:', pathname: '/' },
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, navigator: { language: 'en-US', getGamepads: () => [] },
     performance: { now: () => now }, requestAnimationFrame: (fn) => frames.push(fn), setTimeout: (fn, ms) => timers.push({ fn, at: now + (ms || 0) }), setInterval: () => 0,
+    Worker: class { constructor() { workers.add(this); } terminate() { workers.delete(this); } },
     DOMMatrix: class { constructor() { this.e = this.f = 0; } }, Path2D: class { constructor() { return fakeContext(null, page.note); } }, matchMedia: window.matchMedia,
   };
   for (const f of SCRIPTS) {
@@ -115,6 +116,9 @@ function openGame({ search = '', store = {}, width = 1280, height = 720, seed = 
         for (const fn of frames.splice(0)) fn(now);
       }
     },
+    // skrytá karta: snímky se nekreslí, běží jen časovače ve workerech
+    hide(on) { document.hidden = on; document.dispatch('visibilitychange'); },
+    ticks(n, dt = 33) { for (let i = 0; i < n; i++) { now += dt; for (const w of workers) w.onmessage({}); } return workers.size; },
     key(code) { for (const k of ['keydown', 'keyup']) window.dispatch(k, { code, target: body }); },
   };
 }

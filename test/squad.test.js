@@ -157,6 +157,17 @@ test('a duel to twenty kills is not started with a page that would refuse it', a
   host.click('[data-act="onlineStart"]'); room.step(4); assert.equal(bob.S.game.cfg.target, 20); assert.equal(bob.S.state, 'play'); assert.deepEqual(room.problems(), []);
 });
 
+test('when the host switches to another tab, the others play on and the host comes back to the same game', async () => {
+  const room = await openRoom({ coop: true, level: 1 }), { host } = room, bob = await room.join('Bob'), cat = await room.join('Cat'), others = [bob, cat];
+  host.click('[data-act="onlineStart"]'); room.step(20); const g = host.S.game, me = g.humanPlane(0); calm(g); me.y = -260; me.a = 0.5; const t = bob.S.game.t; assert.equal(host.ticks(1), 0, 'the timer runs although the tab is visible');
+  host.hide(true); room.windows = others; bob.input = { fire: true };
+  for (let i = 0; i < 240; i++) { for (const m of host.inbox.splice(0)) { const q = JSON.parse(m); host.on[q.t](q); } if (i % 2) host.ticks(1); room.step(); }
+  assert.ok(bob.S.game.t > t + 3.5, `the game of the others moved by ${bob.S.game.t - t}`); assert.ok(g.slots[1].shots > 0); assert.equal(me.st, 'fly', 'nobody flies the plane of the host'); assert.equal(bob.S.stalled, '');
+  g.over = { win: true, t: g.t, bonus: 0, lost: [] }; for (let i = 0; i < 700 && !others.every((w) => w.S.state === 'over'); i++) { if (i % 2) host.ticks(1); room.step(); }
+  assert.deepEqual(others.map((w) => w.S.state), ['over', 'over']); assert.equal(host.store.df_prog_1, '3', 'progress'); assert.ok(host.S.state === 'play');
+  host.hide(false); assert.equal(host.ticks(1), 0); room.windows = [host, ...others]; over(room); assert.deepEqual(room.problems(), []);
+});
+
 test('names and lists from other players cannot bring anything harmful into the page', async () => {
   const room = await openRoom({ coop: true, level: 1 }), { host } = room, bob = await room.join('Bob'), { Crew } = host.DF;
   assert.equal(Crew.cleanName('<img src=x onerror=alert(1)>'), 'img srcx one'.slice(0, 12).trim()); assert.equal(Crew.cleanName('  Žofie   Č. '), 'Žofie Č.'); assert.equal(Crew.cleanName({}), '');

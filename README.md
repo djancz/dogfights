@@ -53,7 +53,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
   A duel is a fight of two teams: the kills of the whole team count, the host can move players between the teams, and the smaller team gets a wingman for every missing player.
   You can enter a name that the others see at your plane, in the list of teammates and in the results. In a duel everybody reads who shot down whom, a teammate in trouble is marked in amber,
   and whoever took at least a fifth of the hull in the last eight seconds before a teammate's kill gets an assist. After the game the guests can tell the host that they want another round.
-  When someone leaves or loses the connection, the autopilot flies their plane and the others play on; whoever comes during a game joins the next one.
+  When someone leaves or loses the connection, the autopilot flies their plane and the others play on, also when the host switches to another tab; whoever comes during a game joins the next one.
 - **Duel:** two players against each other at one keyboard or online, first to 3, 5, 10 or 20 kills. Each side can bring one or two wingmen;
   their kills count for their player. The number of duels won stays on the result while you keep playing rematches.
 - **Training:** a few short tasks teach the controls (turning, throttle, guns, shooting ahead of a moving target, aces, bombs, plus missiles and flares in the modern era).

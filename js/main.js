@@ -1078,31 +1078,7 @@
       } else {
         const inputs = S.local ? DF.Input.read('local') : DF.Input.read('single');
         if (neutral) Object.assign(inputs[0], NEUTRAL); else steer(inputs[0], g.humanPlane(0));
-        if (online) {
-          // Vstup hosta starší než 1 s se nedrží (zaseknutá střelba / zatáčka při výpadku). Jsou-li ve hře i další hráči,
-          // převezme letoun na tu dobu autopilot, stejně jako za toho, kdo odešel.
-          let lost = null; const many = g.slots.length > 2;
-          for (let i = 1; i < g.slots.length; i++) {
-            const q = S.crew.at(i), stale = q && nowMs - q.heard > 1000, inp = q && q.read();
-            if (stale) lost = lost || q;
-            inputs[i] = !q || (stale && many) ? autopilot(g, i, dt) : stale ? Object.assign({ rot: inp.rot }, NEUTRAL) : inp;
-          }
-          setStalled(!lost || g.over ? '' : many ? t('on.stalledOne', { who: DF.Hud.who(g, lost.slot) }) : t('on.stalled'));
-        }
-        if (ended) for (const i of g.slots.keys()) { inputs[i] = Object.assign({}, NEUTRAL); cruise(inputs[i], g.humanPlane(i)); }
-        // krok simulace nejvýš 1/120 s (dřív 1/60) – chování méně závislé na obnovovací frekvenci displeje;
-        // zásahy navíc řeší průběžné kolize, takže ani větší krok rychlou střelu nepropustí
-        const n = Math.max(1, Math.ceil(dt * 120 - 1e-6));
-        for (let i = 0; i < n; i++) {
-          g.step(dt / n, inputs);
-          for (const k of inputs) if (k) { k.flip = k.missile = k.flare = false; k.ace = 0; }
-        }
-        const taped = !!S.tape && S.tape.open;
-        if (online || taped) {
-          snapT -= dt;
-          if (snapT <= 0 && !(ended && g.overT > 12)) { snapT = Math.max(0, snapT + 1 / 30); const s = shot(g); if (online) DF.Net.relay({ k: 'snap', s }); }
-        }
-        g.taped = taped;
+        hostStep(g, dt, nowMs, ended, inputs);
       }
     }
 
@@ -1151,6 +1127,53 @@
     if (g.over && !S.overShown && (g.cfg.remote ? S.hostDone || S.overT > (S.hostFilm ? 2.5 : 7) : g.overT > 2.2)) { S.overShown = true; showOver(g); }
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
+
+  // Krok hry u toho, kdo ji počítá (sólo, u jedné klávesnice i hostitel): vstupy hostů, simulace, nahrávka a stav pro ostatní.
+  function hostStep(g, dt, nowMs, ended, inputs) {
+    const online = !!g.cfg.online;
+    if (online) {
+      // Vstup hosta starší než 1 s se nedrží (zaseknutá střelba / zatáčka při výpadku). Jsou-li ve hře i další hráči,
+      // převezme letoun na tu dobu autopilot, stejně jako za toho, kdo odešel.
+      let lost = null; const many = g.slots.length > 2;
+      for (let i = 1; i < g.slots.length; i++) {
+        const q = S.crew.at(i), stale = q && nowMs - q.heard > 1000, inp = q && q.read();
+        if (stale) lost = lost || q;
+        inputs[i] = !q || (stale && many) ? autopilot(g, i, dt) : stale ? Object.assign({ rot: inp.rot }, NEUTRAL) : inp;
+      }
+      setStalled(!lost || g.over ? '' : many ? t('on.stalledOne', { who: DF.Hud.who(g, lost.slot) }) : t('on.stalled'));
+    }
+    if (ended) for (const i of g.slots.keys()) { inputs[i] = Object.assign({}, NEUTRAL); cruise(inputs[i], g.humanPlane(i)); }
+    // krok simulace nejvýš 1/120 s (dřív 1/60) – chování méně závislé na obnovovací frekvenci displeje;
+    // zásahy navíc řeší průběžné kolize, takže ani větší krok rychlou střelu nepropustí
+    const n = Math.max(1, Math.ceil(dt * 120 - 1e-6));
+    for (let i = 0; i < n; i++) {
+      g.step(dt / n, inputs);
+      for (const k of inputs) if (k) { k.flip = k.missile = k.flare = false; k.ace = 0; }
+    }
+    const taped = !!S.tape && S.tape.open;
+    if (online || taped) {
+      snapT -= dt;
+      if (snapT <= 0 && !(ended && g.overT > 12)) { snapT = Math.max(0, snapT + 1 / 30); const s = shot(g); if (online) DF.Net.relay({ k: 'snap', s }); }
+    }
+    g.taped = taped;
+  }
+  // Hostitel má hru na skryté kartě: prohlížeč tam nic nekreslí, ostatním ale hra musí běžet dál. Krokuje ji časovač
+  // ve workeru, který se na skryté kartě nezpomaluje, a letoun hostitele zatím řídí autopilot.
+  let ticker = null;
+  const backstage = () => document.hidden && S.role === 'host' && S.state !== 'menu' && !!S.game && !!S.game.cfg.online;
+  function keepRunning() {
+    if (!backstage()) { if (ticker) ticker.terminate(); ticker = null; return; }
+    if (ticker || typeof Worker === 'undefined') return;
+    try { ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33);'], { type: 'text/javascript' }))); } catch (e) { return; }
+    ticker.onmessage = () => {
+      if (!backstage()) { keepRunning(); return; }
+      const g = S.game, now = performance.now(), dt = Math.min((now - last) / 1000, 0.1), ended = S.state === 'over' || !!S.film;
+      last = now; g.truce = ended;
+      hostStep(g, dt, now, ended, [autopilot(g, 0, dt)]);
+      g.events = []; if (g.over) settle(g);
+    };
+  }
+  document.addEventListener('visibilitychange', keepRunning);
 
   // ------------------------------------------------------------ záběr rozhodující rány (replay.js)
   // snapshot hry; patří i na nahrávku
