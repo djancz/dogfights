@@ -5,6 +5,21 @@ const { DT, loadGame } = require('./helpers');
 const { PLANE } = require('./fly');
 
 const mission = (DF, era, level, extra) => new DF.Game(Object.assign({ mode: 'bots', era, level, diff: 'normal', seed: 1, players: [{ type: PLANE[era] }] }, extra));
+test('a replacement plane arrives low and flying to the right in every game against bots', () => {
+  for (const era of [1, 2, 3]) for (const extra of [{ level: 1 }, { survival: true }, { front: true }]) for (const n of [1, 3]) {
+    const DF = loadGame(), type = PLANE[era], g = new DF.Game(Object.assign({ mode: 'bots', era, diff: 'normal', seed: 1, players: Array.from({ length: n }, () => ({ type })) }, extra));
+    const old = g.humanPlane(0); old.inv = 0; g.damage(old, 1e4, 0); let i = 0; while ((g.humanPlane(0) || old) === old && i++ < 2000) { for (const p of g.planes) if (p !== old) p.inv = 9; g.step(1 / 60, g.slots.map(() => ({}))); }
+    const p = g.humanPlane(0); assert.ok(p !== old && Math.cos(p.a) > 0.9 && p.y > -720, `era ${era}, ${JSON.stringify(extra)}, ${n} players: ${p.a} ${p.y}`);
+  }
+});
+
+test('a shared bonus is divided without losing a point', () => {
+  for (const n of [1, 2, 3, 4]) for (const pts of [1000, 400, 125, 1]) {
+    const DF = loadGame(), g = new DF.Game({ mode: 'bots', era: 1, level: 1, diff: 'normal', seed: 1, players: Array.from({ length: n }, () => ({ type: 'camel' })) }); g.teamScore(pts);
+    const s = g.slots.map((q) => q.score); assert.equal(s.reduce((a, b) => a + b), pts); assert.ok(Math.max(...s) - Math.min(...s) <= 1);
+  }
+});
+
 const duel = (DF, era = 1) => new DF.Game({ mode: 'versus', era, target: 5, seed: 1, players: [{ type: DF.PLAYER_CHOICES[era][0][0] }, { type: DF.PLAYER_CHOICES[era][1][0] }] });
 const crash = (DF, g, p) => { p.inv = 0; p.y = DF.terrain(p.x) + 20; };
 

@@ -28,7 +28,8 @@
       return pending;
     },
     send(o) { if (this.connected()) ws.send(JSON.stringify(o)); },
-    relay(d) { this.send({ t: 'relay', d }); },
+    // hostitel: to = id hosta, bez něj všem; host píše vždy hostiteli
+    relay(d, to) { this.send(to == null ? { t: 'relay', d } : { t: 'relay', d, to }); },
     close() { if (ws) { const s = ws; ws = null; pending = null; s.onclose = null; s.close(); } },
   };
 })();

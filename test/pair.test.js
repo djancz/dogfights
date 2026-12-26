@@ -71,14 +71,14 @@ test('steering reaches the host quickly even after rapid firing, within the limi
   for (let i = 0; i < 120; i++) { guest.input = { fire: i % 2 === 0 }; step(); }
   assert.ok(sent < 100, `${sent} messages in a second`);
   guest.input = { turn: 1 }; step(7); // 58 ms
-  assert.equal(host.S.remoteIn.turn, 1);
+  assert.equal(host.S.crew.at(1).input.turn, 1);
 });
 
 test('a player with an older version of the page can still play', async () => {
   const { host, guest, step } = await room({ coop: false }), old = guest.DF.Net.relay;
   guest.DF.Net.relay = (m) => { const q = Object.assign({}, m); delete q.m; old(q); };
   calm(host.S.game); step(10); guest.input = { fire: true, turn: 1 }; step(20);
-  assert.ok(host.S.game.slots[1].shots > 0 && host.S.remoteIn.turn === 1);
+  assert.ok(host.S.game.slots[1].shots > 0 && host.S.crew.at(1).input.turn === 1);
 });
 
 test('the battle for the front works for two online and both see the same result', async () => {
@@ -91,7 +91,7 @@ test('the battle for the front works for two online and both see the same result
   assert.ok(g.over && g.over.win && q.over && q.over.front === g.over.front, JSON.stringify([g.over, q.over]));
   for (let i = 0; i < 400 && guest.S.state !== 'over'; i++) step();
   assert.equal(guest.S.state, 'over'); assert.ok(guest.ui.innerHTML.includes(guest.DF.t('fr.total')));
-  assert.deepEqual(guest.DF.Progress.front(1, 'normal', true).share, g.over.front);
+  assert.deepEqual(guest.DF.Progress.front(1, 'normal', 2).share, g.over.front);
   assert.deepEqual([...host.problems, ...guest.problems], []);
 });
 

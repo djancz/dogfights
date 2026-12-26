@@ -10,7 +10,7 @@
     npm install
     node server.js        # http://localhost:8080  (jiný port: PORT=8091 node server.js)
 
-Server posílá statické soubory a zprostředkovává online hru pro dva hráče (místnosti s kódem).
+Server posílá statické soubory a zprostředkovává online hru pro dva až čtyři hráče (místnosti s kódem).
 Režim proti botům a lokální hra dvou hráčů fungují i bez serveru (otevřením index.html), online vyžaduje server.
 
 ## Ovládání
@@ -47,8 +47,14 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 ## Herní prvky
 - **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise, zvláštní rozkazy, Bitva o frontu a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
   U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
-  Online si druhý hráč přečte briefing mise, kterou hostitel vybral.
-- **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5 nebo 10 sestřelů. Každý může mít jednoho nebo dva wingmany,
+  Online si ostatní přečtou briefing mise, kterou hostitel vybral.
+- **Online ve třech a ve čtyřech:** místnost má čtyři místa. Hostitel dá ostatním její kód, nebo odkaz (`?room=KÓD`), který stránku otevře s vyplněným kódem.
+  Ve spolupráci pošle nepřítel za každého spoluhráče o stíhačku víc: na dva hráče v první vlně, na tři a čtyři v každé. Rekordy se vedou zvlášť podle počtu hráčů.
+  Souboj je pak bojem dvou týmů: počítají se sestřely celého týmu, hostitel může hráče přesouvat a menší tým doplní za každého chybějícího hráče wingman.
+  Můžete si zadat jméno, ostatní ho uvidí u letounu, v seznamu spoluhráčů i ve výsledku. V souboji si každý přečte, kdo koho dostal, spoluhráč v nouzi má jantarovou značku
+  a kdo v posledních osmi vteřinách před sestřelem ubral nepříteli aspoň pětinu trupu, má asistenci. Po hře můžou hosté dát hostiteli najevo, že chtějí hrát dál.
+  Když někdo odejde nebo mu vypadne spojení, jeho letoun řídí autopilot a ostatní hrají dál, i když si hostitel přepne kartu; kdo přijde během hry, přidá se k další.
+- **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5, 10 nebo 20 sestřelů. Každý může mít jednoho nebo dva wingmany,
   jejich sestřely se počítají jejich hráči. Při odvetách výsledek ukazuje i počet vyhraných soubojů.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, míření před letící cíl, esa, bomby, v moderní éře rakety a světlice).
   Kdo se dlouho netrefuje, tomu kroužek ukáže, kam mířit. Nováček má výcvik jako první tlačítko hlavní nabídky, později je ve výběru mise.
@@ -61,6 +67,8 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
   Vyhrajete u nepřátelského velitelství, nebo když po pěti minutách držíte víc než polovinu území. Za první vítězství v každé éře je bod k hodnosti.
 - **Zvláštní rozkazy:** mise náhodně složené z cílů, vln nepřátel, počasí a krajiny. Rozkaz dne mají všichni stejný a jednou denně je za něj bod k hodnosti;
   volba *Jiný rozkaz* nabídne pokaždé novou misi.
+- **Záběr:** po vyhrané misi a po souboji se poslední rána přehraje znovu a zpomaleně, i s tím, kdo ji dal a kdo ji dostal. Přeskočí ji libovolná klávesa nebo klepnutí, *Přehrát záběr* ve výsledku ji ukáže znovu.
+  Po prohře se ukáže jen na přání. Vypnout jde v pauze a v menu *Ovládání*.
 - **Medaile:** v každé misi jsou tři – za čas, za přesnost střelby a za splnění beze ztráty letounu. Limity ukazuje briefing
   a výsledek napoví, která těsně unikla.
 - **Nepřátelská esa:** každá éra má čtyři pojmenovaná esa s vlastním zbarvením a stylem boje – jedno útočí čelně, druhé uhýbá manévry, třetí je odolné,
@@ -98,7 +106,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 - **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
   (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.
 - **Poškození:** poškozený letoun hůř zatáčí, kouří a táhne k zemi; těžce poškozený hoří.
-- **Skóre:** body za každý zničený cíl, série sestřelů bez zásahu zvyšuje násobič až na ×5. Každých 5000 bodů letoun navíc (dvěma hráčům se body počítají dohromady).
+- **Skóre:** body za každý zničený cíl, série sestřelů bez zásahu zvyšuje násobič až na ×5. Každých 5000 bodů letoun navíc (ve spolupráci se body počítají dohromady).
   Rekord každé mise se ukládá.
 - **Rakety:** držte nepřítele v zaměřovači, dokud rámeček nezčervená (LOCK) – pak se raketa navede.
   Bez zámku letí rovně. Zásoba se pomalu doplňuje.
@@ -119,4 +127,4 @@ Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *D
 a kód jsou vlastní.
 
 ## Struktura
-`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `ground.js` + `ground_art.js` vozidla, město a sestřelení letci · `front.js` bitva o frontu · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `ground.js` + `ground_art.js` vozidla, město a sestřelení letci · `front.js` bitva o frontu · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` grafika · `hud.js` · `replay.js` záběr poslední rány · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `crew.js` + `server.js` online · `main.js` menu a smyčka.

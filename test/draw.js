@@ -45,8 +45,8 @@ const missions = (era) => {
       DF.Input.read = () => autopilot(DF, S.game);
       game.run(6);
       for (let i = 0; i < 10 / DT && !S.game.over; i++) { S.game.step(DT, autopilot(DF, S.game)); if (i % 30 === 0) game.run(1); } // boj proběhne rychle, kreslí se jen občas
-      S.game.over = { win: true, t: S.game.t, bonus: 1000, lost: [] }; // i zpomalený konec a výsledek
-      game.run(80, 45);
+      S.game.over = { win: true, t: S.game.t, bonus: 1000, lost: [] }; // i zpomalený konec, záběr poslední rány a výsledek
+      for (let i = 0; i < 300 && S.state !== 'over'; i++) game.run(1, 45);
       assert.equal(S.state, 'over', `mission ${level + 1}`);
       assert.deepEqual(game.problems, [], `mission ${level + 1}`);
     }

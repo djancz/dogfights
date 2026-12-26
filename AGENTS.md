@@ -5,9 +5,9 @@
 - `index.html` loads the browser scripts, defines the page styles, and embeds the favicon. `manifest.webmanifest` and `icon.svg` let phones install the game.
 - `js/main.js` manages menus and the game loop. `js/data.js` defines aircraft and missions, `js/game.js` runs the simulation, `js/ground.js` adds the war on the ground (vehicles, the city, downed airmen), `js/front.js` runs the battle for the front, `js/training.js` holds the training steps, and `js/ai.js` controls bots.
 - `js/progress.js` stores medals, ranks, records, and unlocked paints in `localStorage`.
-- `js/render.js`, `js/paint.js`, `js/planes_art.js`, `js/buildings_art.js`, and `js/ground_art.js` draw the procedural Canvas artwork. `js/hud.js`, `js/input.js`, `js/touch.js`, and `js/audio.js` handle the HUD, keyboard and gamepad input, touch controls, and sound.
-- `js/net.js` is the online client. `server.js` serves the game and relays WebSocket messages between two-player rooms.
-- `test/` holds the automated tests. They load the simulation into Node without a browser (`test/helpers.js`); `test/browser.js` is a stand-in for the browser that also runs the menus, the HUD, the drawing code, and two connected online games.
+- `js/render.js`, `js/paint.js`, `js/planes_art.js`, `js/buildings_art.js`, and `js/ground_art.js` draw the procedural Canvas artwork. `js/hud.js`, `js/input.js`, `js/touch.js`, and `js/audio.js` handle the HUD, keyboard and gamepad input, touch controls, and sound. `js/replay.js` records the last seconds of a game and shows the deciding shot again.
+- `js/net.js` is the online client and `js/crew.js` keeps the host's list of guests, their teams and inputs. `server.js` serves the game and relays WebSocket messages within rooms of up to four players.
+- `test/` holds the automated tests. They load the simulation into Node without a browser (`test/helpers.js`); `test/browser.js` is a stand-in for the browser that also runs the menus, the HUD, the drawing code, and connected online games (`test/pair.test.js` for two, `test/room.js` for up to four players).
 
 ## Build, Test, and Development Commands
 

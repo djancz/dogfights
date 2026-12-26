@@ -1,4 +1,4 @@
-/* Dogfights – statický server + WebSocket relay pro online hru pro 2 hráče */
+/* Dogfights – statický server + WebSocket relay pro online hru 2–4 hráčů */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -25,7 +25,8 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server, maxPayload: 256 * 1024 });
-const rooms = new Map(); // code -> { host, guest }
+const rooms = new Map(); // code -> { host, guests: id -> ws, size: počet míst i s hostitelem, last: naposledy přidělené id }
+const MAX_PLAYERS = 4;
 
 function code() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -35,7 +36,10 @@ function code() {
 }
 const MAX_BUFFERED = 512 * 1024; // pomalý příjemce: další relay zprávy zahodit (snapshoty se stejně přepisují)
 const MSG_PER_SEC = 120, CREATE_JOIN_PER_MIN = 20;
-const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+const sendRaw = (ws, s) => { if (ws && ws.readyState === 1) ws.send(s); };
+const send = (ws, o) => sendRaw(ws, JSON.stringify(o));
+// Stav hry i vstup hned nahradí další zpráva, takže pomalému spojení se zahodí dřív než třeba start mise.
+const hasRoom = (ws, d) => ws.bufferedAmount <= MAX_BUFFERED * (d.k === 'snap' || d.k === 'in' ? 1 : 4);
 
 wss.on('connection', (ws) => {
   ws.room = null;
@@ -57,7 +61,8 @@ wss.on('connection', (ws) => {
     if (m.t === 'create') {
       leave(ws);
       const c = code();
-      rooms.set(c, { host: ws, guest: null });
+      // starší stránka velikost neposílá a s víc hosty by si neporadila
+      rooms.set(c, { host: ws, guests: new Map(), size: Number.isInteger(m.size) ? Math.max(2, Math.min(MAX_PLAYERS, m.size)) : 2, last: 0 });
       ws.room = c; ws.role = 'host';
       send(ws, { t: 'created', code: c });
     } else if (m.t === 'join') {
@@ -65,18 +70,20 @@ wss.on('connection', (ws) => {
       const c = String(m.code || '').toUpperCase().trim().slice(0, 8);
       const r = rooms.get(c);
       if (!r) return send(ws, { t: 'error', code: 'noroom', msg: 'Room does not exist.' });
-      if (r.guest) return send(ws, { t: 'error', code: 'full', msg: 'The room is full.' });
-      r.guest = ws; ws.room = c; ws.role = 'guest';
+      if (r.guests.size >= r.size - 1) return send(ws, { t: 'error', code: 'full', msg: 'The room is full.' });
+      ws.id = ++r.last; r.guests.set(ws.id, ws); ws.room = c; ws.role = 'guest';
       send(ws, { t: 'joined', code: c });
-      send(r.host, { t: 'peer', joined: true });
+      send(r.host, { t: 'peer', joined: true, id: ws.id });
+    } else if (m.t === 'kick') { // hostitel uvolní místo v místnosti
+      const r = rooms.get(ws.room), g = r && ws.role === 'host' ? r.guests.get(m.id) : null;
+      if (g) { send(g, { t: 'peer', joined: false, closed: true, kicked: true }); leave(g); }
     } else if (m.t === 'relay') {
       const r = rooms.get(ws.room);
       if (!r || !m.d || typeof m.d !== 'object') return;
-      const to = ws.role === 'host' ? r.guest : r.host;
-      // pomalému spojení se zahazuje jen to, co hned nahradí další zpráva (stav hry, vstup), ne třeba start mise
-      const fresh = m.d.k === 'snap' || m.d.k === 'in';
-      if (to && to.bufferedAmount > MAX_BUFFERED * (fresh ? 1 : 4)) return;
-      send(to, { t: 'relay', d: m.d });
+      if (ws.role === 'guest') { if (hasRoom(r.host, m.d)) send(r.host, { t: 'relay', d: m.d, from: ws.id }); return; }
+      // hostitel píše jednomu hostovi (to), nebo všem
+      const s = JSON.stringify({ t: 'relay', d: m.d });
+      for (const to of m.to == null ? r.guests.values() : [r.guests.get(m.to)]) if (to && hasRoom(to, m.d)) sendRaw(to, s);
     }
   });
   ws.on('close', () => leave(ws));
@@ -96,8 +103,8 @@ wss.on('close', () => clearInterval(heartbeat));
 function leave(ws) {
   const r = rooms.get(ws.room);
   if (!r) return;
-  if (ws.role === 'host') { send(r.guest, { t: 'peer', joined: false, closed: true }); rooms.delete(ws.room); }
-  else { r.guest = null; send(r.host, { t: 'peer', joined: false }); }
+  if (ws.role === 'host') { for (const g of r.guests.values()) { send(g, { t: 'peer', joined: false, closed: true }); g.room = null; } rooms.delete(ws.room); }
+  else { r.guests.delete(ws.id); send(r.host, { t: 'peer', joined: false, id: ws.id }); }
   ws.room = null;
 }
 
