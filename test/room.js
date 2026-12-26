@@ -21,12 +21,12 @@ function window_(name, seed, room, address) {
 }
 
 // hostitel založí místnost; join přidá hosta (a hned mu vybere letoun, když pick není false)
-async function openRoom({ coop, level = 0, wings = 0, name = 'Ada', address }) {
+async function openRoom({ coop, level = 0, wings = 0, target = 3, name = 'Ada', address }) {
   const room = { guests: [], windows: [], last: 0, size: 2 }, host = room.host = window_(name, 5, room, address);
   room.windows.push(host);
   room.step = (n = 1) => { for (let i = 0; i < n; i++) for (const w of room.windows) { for (const m of w.inbox.splice(0)) { const q = JSON.parse(m); w.on[q.t](q); } w.run(1); } };
   host.click('[data-mode="online"]'); host.click('[data-act="onlineHost"]'); host.click(`[data-act="setCoop"][data-c="${coop ? 1 : 0}"]`); host.click('[data-era="1"]'); host.click('[data-act="plane"]');
-  if (coop) { host.click(`[data-level="${level}"]`); host.click('[data-act="launch"]'); } else { if (wings) host.click(`[data-w="${wings}"]`); host.click('[data-n="3"]'); }
+  if (coop) { host.click(`[data-level="${level}"]`); host.click('[data-act="launch"]'); } else { if (wings) host.click(`[data-w="${wings}"]`); host.click(`[data-n="${target}"]`); }
   await tick(); host.on.created({ code: 'ABCD' });
   room.join = async (who, pick = true) => {
     const g = window_(who, 6 + room.last, room); room.windows.push(g);

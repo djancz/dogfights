@@ -155,7 +155,7 @@
       'tip.bombRot': 'E', 'tip.bombTouch': 'the ● button', 'tip.bombMouse': 'the right button', 'tip.aceKey': 'key {n}', 'tip.aceTouch': 'icon {n} at the bottom', 'tip.bombPilot': 'E',
       'net.err.connect': 'Could not connect to the server.',
       'on.stalled': 'Connection interrupted – waiting for the other player…',
-      'on.oldPage': '{who} has an older version of the page open and it does not know this mission. Ask them to reload it and join again.',
+      'on.oldPage': '{who} has an older version of the page open and it does not know this game. Ask them to reload it and join again.',
 
       // obtížnost, vedlejší cíle, hlášky
       'diff.easy': 'Easy', 'diff.normal': 'Normal', 'diff.hard': 'Hard',
@@ -571,7 +571,7 @@
       'tip.bombRot': 'E', 'tip.bombTouch': '●', 'tip.bombMouse': 'pravého tlačítka', 'tip.aceKey': 'klávesa {n}', 'tip.aceTouch': '{n}. ikona dole', 'tip.bombPilot': 'E',
       'net.err.connect': 'Spojení se serverem se nezdařilo.',
       'on.stalled': 'Spojení přerušeno – čekám na druhého hráče…',
-      'on.oldPage': '{who} má otevřenou starší verzi stránky, která tuhle misi nezná. Ať ji načte znovu a připojí se ještě jednou.',
+      'on.oldPage': '{who} má otevřenou starší verzi stránky, která tuhle hru nezná. Ať ji načte znovu a připojí se ještě jednou.',
 
       'diff.easy': 'Lehká', 'diff.normal': 'Normální', 'diff.hard': 'Těžká',
       'diff.desc.easy': (v) => `Útočí jen jeden nepřítel naráz, aspoň ${v.n} ${csPl(v.n, 'letoun', 'letouny', 'letounů')}, slabší zásahy.`,

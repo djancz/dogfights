@@ -54,7 +54,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
   Můžete si zadat jméno, ostatní ho uvidí u letounu, v seznamu spoluhráčů i ve výsledku. V souboji si každý přečte, kdo koho dostal, spoluhráč v nouzi má jantarovou značku
   a kdo v posledních osmi vteřinách před sestřelem ubral nepříteli aspoň pětinu trupu, má asistenci. Po hře můžou hosté dát hostiteli najevo, že chtějí hrát dál.
   Když někdo odejde nebo mu vypadne spojení, jeho letoun řídí autopilot a ostatní hrají dál; kdo přijde během hry, přidá se k další.
-- **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5 nebo 10 sestřelů. Každý může mít jednoho nebo dva wingmany,
+- **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5, 10 nebo 20 sestřelů. Každý může mít jednoho nebo dva wingmany,
   jejich sestřely se počítají jejich hráči. Při odvetách výsledek ukazuje i počet vyhraných soubojů.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, míření před letící cíl, esa, bomby, v moderní éře rakety a světlice).
   Kdo se dlouho netrefuje, tomu kroužek ukáže, kam mířit. Nováček má výcvik jako první tlačítko hlavní nabídky, později je ve výběru mise.

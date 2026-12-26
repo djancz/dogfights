@@ -150,6 +150,13 @@ test('the list of teammates does not cover the warnings about a stall and a miss
   assert.ok(at.Dan > at.Cat && at[DF.t('hud.stall')] - at.Dan >= 20 && at[DF.t('hud.missile')] > at[DF.t('hud.stall')], JSON.stringify(at));
 });
 
+test('a duel to twenty kills is not started with a page that would refuse it', async () => {
+  const room = await openRoom({ coop: false, target: 20 }), { host } = room, bob = await room.join('Bob', false), relay = bob.DF.Net.relay, start = () => host.ui.querySelector('[data-act="onlineStart"]');
+  bob.DF.Net.relay = (m) => relay(m.k === 'ready' ? { k: 'ready', type: m.type, paint: m.paint, gen: 2 } : m); bob.click('[data-act="plane"]'); room.step(2); assert.ok(start().disabled);
+  bob.DF.Net.relay = relay; relay({ k: 'ready', type: bob.S.guestType, paint: 'std', gen: 2, net: 2 }); room.step(2); assert.ok(!start().disabled);
+  host.click('[data-act="onlineStart"]'); room.step(4); assert.equal(bob.S.game.cfg.target, 20); assert.equal(bob.S.state, 'play'); assert.deepEqual(room.problems(), []);
+});
+
 test('names and lists from other players cannot bring anything harmful into the page', async () => {
   const room = await openRoom({ coop: true, level: 1 }), { host } = room, bob = await room.join('Bob'), { Crew } = host.DF;
   assert.equal(Crew.cleanName('<img src=x onerror=alert(1)>'), 'img srcx one'.slice(0, 12).trim()); assert.equal(Crew.cleanName('  Žofie   Č. '), 'Žofie Č.'); assert.equal(Crew.cleanName({}), '');

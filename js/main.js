@@ -444,11 +444,12 @@
       </div>`;
   }
 
+  const TARGETS = [3, 5, 10, 20]; // na kolik sestřelů se souboj hraje; dvacet je hlavně pro týmy
   function targetSelect() {
     ui(`<h2>${t('tgt.title')}</h2>
       <div class="row seg">${[0, 1, 2].map((n) => `<button class="${S.wings === n ? 'primary' : ''}" data-act="setWings" data-w="${n}">${t('tgt.w' + n)}</button>`).join('')}</div>
       <p class="sub">${t(S.wings ? 'tgt.subWings' : 'tgt.sub')}</p>
-      <div class="row">${[3, 5, 10].map((n) => `<button data-act="target" data-n="${n}"${n === 5 ? ' data-main' : ''}>${t('tgt.btn', { n })}</button>`).join('')}</div>
+      <div class="row">${TARGETS.map((n) => `<button data-act="target" data-n="${n}"${n === 5 ? ' data-main' : ''}>${t('tgt.btn', { n })}</button>`).join('')}</div>
       <div class="btns"><button class="ghost" data-act="back">${t('btn.back')}</button></div>`);
   }
 
@@ -792,13 +793,13 @@
       if (okOrders(c.orders)) return Object.assign(base, { mode: 'bots', orders: c.orders, gen: okGen(c.gen), diff: c.diff });
       return okLevel(c.level) ? Object.assign(base, { mode: 'bots', level: c.level, gen: okGen(c.gen), diff: c.diff }) : null;
     }
-    return !same && [3, 5, 10].includes(c.target) ? Object.assign(base, { mode: 'versus', target: c.target, wings: [1, 2].includes(c.wings) ? c.wings : 0 }) : null;
+    return !same && TARGETS.includes(c.target) ? Object.assign(base, { mode: 'versus', target: c.target, wings: [1, 2].includes(c.wings) ? c.wings : 0 }) : null;
   }
   // verze obsahu na stránce druhého hráče; starší ji neposílá
   const okGen = (v) => (Number.isInteger(v) && v > 0 && v < 100 ? v : 1);
-  const OLD_LEVELS = 12; // tolik misí zná první verze
+  const OLD_LEVELS = 12, OLD_TARGET = 10; // tolik misí zná první verze; víc sestřelů než deset starší stránka odmítne
   // host se starší stránkou, se kterou zvolená hra nejde: nezná tu misi, nebo si neporadí s víc než dvěma hráči
-  const oldGuest = () => S.crew.guests.find((q) => q.old) || S.crew.ready.find((q) => (S.crew.ready.length > 1 && q.net < DF.Crew.NET) || (S.coop && q.gen < DF.GEN && !S.surv && (S.front || S.orders > 0 || S.level >= OLD_LEVELS)));
+  const oldGuest = () => S.crew.guests.find((q) => q.old) || S.crew.ready.find((q) => (S.crew.ready.length > 1 && q.net < DF.Crew.NET) || (!S.coop && S.target > OLD_TARGET && q.net < DF.Crew.NET) || (S.coop && q.gen < DF.GEN && !S.surv && (S.front || S.orders > 0 || S.level >= OLD_LEVELS)));
   const canStart = () => S.crew.ready.length > 0 && !oldGuest() && (S.coop || S.crew.both(mySide()));
   const okOrders = (v) => Number.isInteger(v) && v > 0 && v < 1e9;
   const okLevel = (v) => Number.isInteger(v) && v >= 0 && v < DF.LEVELS.length;
@@ -806,7 +807,7 @@
   const roomInfo = () => ({ k: 'cfg', era: S.era, hostType: S.types[0], target: S.target, wings: S.wings, coop: S.coop, diff: S.diff, survival: S.surv, front: S.front, orders: S.orders, gen: DF.GEN, level: S.level });
   // totéž u hosta; ze starší verze nebo poškozené = bez popisu
   function cleanRoom(d) {
-    if (!d.coop) return [3, 5, 10].includes(d.target) ? { target: d.target, wings: [1, 2].includes(d.wings) ? d.wings : 0 } : null;
+    if (!d.coop) return TARGETS.includes(d.target) ? { target: d.target, wings: [1, 2].includes(d.wings) ? d.wings : 0 } : null;
     if (!DF.DIFFS.includes(d.diff)) return null;
     if (d.survival) return { diff: d.diff, survival: true };
     if (d.front) return { diff: d.diff, front: true };

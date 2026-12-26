@@ -21,7 +21,8 @@ function hasWs() { try { require('ws'); return true; } catch { return false; } }
 
 test('the server hands messages between the players of a room', { skip: !hasWs() && 'run npm ci first' }, async (ctx) => {
   const WebSocket = require('ws');
-  const port = 20000 + process.pid % 20000;
+  const probe = http.createServer(), port = await new Promise((ok) => probe.listen(0, () => ok(probe.address().port))); // volný port; odhadnutý mohl patřit jinému programu
+  await new Promise((ok) => probe.close(ok));
   const child = spawn(process.execPath, [path.join(ROOT, 'server.js')], { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
   ctx.after(() => child.kill());
   await new Promise((ok, fail) => { child.stdout.once('data', ok); child.once('exit', () => fail(new Error('the server ended'))); });
