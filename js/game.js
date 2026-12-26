@@ -770,6 +770,7 @@
         this.event('boom', t.x, t.y - (t.dir ? 20 : 0), t.kind === 'airship' || t.kind === 'giant' ? 3.2 : this.isVehicle(t) ? 1.3 : t.dir ? 2.6 : 1.8);
         if (!this.isVehicle(t)) this.event('baseDown', t.x, t.y, 1, { kind: t.kind });
         this.creditKill(owner, PTS[t.kind], t.x, t.y, AIR_TARGETS.includes(t.kind));
+        this.blow('target', t, owner);
       }
     }
 
@@ -800,8 +801,10 @@
     event(k, x, y, s, extra) {
       const e = Object.assign({ k, x, y, s: s || 1 }, extra);
       this.events.push(e);
-      if (this.cfg.online && this.netEvents.length < MAX_NET) this.netEvents.push(e); // bez odběru (hostitel nechal otevřený výsledek) fronta neroste
+      if ((this.cfg.online || this.taped) && this.netEvents.length < MAX_NET) this.netEvents.push(e); // bez odběru (hostitel nechal otevřený výsledek) fronta neroste
     }
+    // zničený letoun, cíl nebo stavba: podle téhle události najde záběr po konci hry, co ji rozhodlo (replay.js)
+    blow(on, o, owner) { if (!this.over) this.event('blow', o.x, o.y, 1, { on, id: o.id, by: owner || 0, side: o.side, who: on === 'plane' ? o.slot : -1 }); }
 
     // ------------------------------------------------------------
     step(dt, inputs) {
@@ -1265,6 +1268,7 @@
         b.hp = 0; b.dead = true;
         this.event('boom', b.x, b.y - 10, 2.6);
         this.event('baseDown', b.x, b.y, 1, { kind: b.kind });
+        this.blow('base', b, owner);
         if (!b.home) this.creditKill(owner, PTS.base, b.x, b.y - b.h);
         if (b.supply) this.event('depot', b.x, b.y - 40, 1, { ok: b.home ? 0 : 1 });
       }
@@ -1588,6 +1592,7 @@
       if (p.slot >= 0 && this.slots[p.slot]) this.slots[p.slot].mult = 1;
       if (p.slot >= 0 && !this.over) { const sl = this.slots[p.slot], by = sl.lostTo || (sl.lostTo = {}); sl.deaths = (sl.deaths || 0) + 1; by[fault] = (by[fault] || 0) + 1; }
       this.event('down', p.x, p.y, 1, { id: p.id });
+      this.blow('plane', p, owner);
     }
 
     stepSlots(dt) {
@@ -1768,6 +1773,19 @@
       if (o && DF.LOST_CAUSES.includes(o.why)) this.over.why = o.why;
       for (const e of s.events || []) { e.s = clamp(fin(e.s) ? e.s : 1, 0, 4); this.events.push(e); }
       return true;
+    }
+
+    // záběr po konci hry: letouny plynule mezi dvěma uloženými snapshoty (k = 0–1); střely a cíle dopočítá extrapolate
+    between(a, b, k) {
+      const [ID, X, Y, A, FS] = ['id', 'x', 'y', 'a', 'fs'].map((f) => PLANE_FIELDS.findIndex(([q]) => q === f));
+      for (const p of this.planes) {
+        const u = a.planes.find((q) => q[ID] === p.id), v = b.planes.find((q) => q[ID] === p.id);
+        p.cx = p.cy = p.ca = 0;
+        if (!u) continue;
+        const w = v && v[ST] !== 'gone' ? v : u;
+        p.x = wrapX(u[X] + dx(u[X], w[X]) * k); p.y = u[Y] + (w[Y] - u[Y]) * k;
+        p.a = wrapAngle(u[A] + wrapAngle(w[A] - u[A]) * k); p.fs = u[FS] + (w[FS] - u[FS]) * k;
+      }
     }
 
     // klient: dopočítání pohybu mezi snapshoty

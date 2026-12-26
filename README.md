@@ -61,6 +61,8 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
   You win at the enemy headquarters, or with more than half of the territory after five minutes. The first win in each era earns a point towards your rank.
 - **Special orders:** missions put together at random from targets, enemy waves, weather and terrain. The orders of the day are the same for everyone and earn a point
   towards your rank once a day; *Other orders* gives you a new mission every time.
+- **Replay:** after a won mission and after a duel the last shot is shown again in slow motion, with the one who fired and the one who was hit. Any key or a tap skips it, *Watch the replay* in the result shows it again.
+  After a loss it is only shown when you ask for it. It can be switched off in the pause and *Controls* menus.
 - **Medals:** every mission has three – for time, for shooting accuracy and for finishing without losing a plane. The briefing shows the limits
   and the result tells you which one you only just missed.
 - **Enemy aces:** every era has four named aces with their own paint and fighting style – one attacks head-on, another dodges with manoeuvres, one is tough
@@ -119,4 +121,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `front.js` battle for the front · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` graphics · `hud.js` · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `front.js` battle for the front · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` graphics · `hud.js` · `replay.js` the replay of the last shot · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.

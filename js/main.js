@@ -27,6 +27,7 @@
     overShown: false, camInit: false, lastSnap: 0, netAcc: 0,
     scene: null, // hostitel: krajina příští hry { theme, land, seed }
     next: null, // host: hostitel už ohlásil další hru { chosen }
+    tape: null, film: null, filmed: false, filmOn: true, // nahrávka posledních vteřin, právě běžící záběr, už byl, má se přehrávat sám?
     tally: [0, 0], // vyhrané souboje hráčů od poslední volby cíle
   };
   window.__df = S;
@@ -37,6 +38,8 @@
   const any = (a) => a[Math.floor(Math.random() * a.length)]; // náhodný prvek
 
   try { const v = localStorage.getItem('df_diff'); if (DF.DIFFS.includes(v)) S.diff = v; } catch (e) { /* nic */ }
+
+  try { S.filmOn = localStorage.getItem('df_film') !== '0'; } catch (e) { /* nic */ }
 
   // ------------------------------------------------------------ pozadí menu: souboj botů bez zvuku
   let demo = { planes: [], turrets: [], bullets: [], bombs: [], slots: [], events: [] }; // než se připraví krajina
@@ -171,12 +174,13 @@
   const langSeg = (then) => `<div class="row seg lang">${['en', 'cs'].map((l) =>
     `<button class="${DF.lang === l ? 'primary' : ''}" data-act="setLang" data-l="${l}" data-then="${then}">${t('lang.' + l)}</button>`).join('')}</div>`;
 
-  // hlasitost zvuku a hudby, otřesy obrazu; data-then = obrazovka k překreslení
+  // hlasitost zvuku a hudby, otřesy obrazu, záběr po konci hry; data-then = obrazovka k překreslení
   const volText = (k) => { const v = DF.Audio.volume(k); return v ? v + ' %' : t('snd.off'); };
   const sndSeg = (then) => `<div class="row seg snd">
     <button data-act="setSnd" data-w="sound" data-then="${then}">${t('snd.sound')}: ${volText('sound')}</button>
     <button data-act="setSnd" data-w="music" data-then="${then}">${t('snd.music')}: ${volText('music')}</button>
-    <button data-act="setSnd" data-w="shake" data-then="${then}">${t('snd.shake')}: ${t(R.calm() ? 'snd.off' : 'snd.on')}</button></div>`;
+    <button data-act="setSnd" data-w="shake" data-then="${then}">${t('snd.shake')}: ${t(R.calm() ? 'snd.off' : 'snd.on')}</button>
+    <button data-act="setSnd" data-w="film" data-then="${then}">${t('snd.film')}: ${t(S.filmOn ? 'snd.on' : 'snd.off')}</button></div>`;
 
   // automatická střelba při dotykovém ovládání
   const autoSeg = (then) => `<div class="row seg snd"><button data-act="setAuto" data-then="${then}">${t('ctl.auto')}: ${t(DF.Touch.auto ? 'snd.on' : 'snd.off')}</button></div>`;
@@ -214,7 +218,7 @@
   // zbarvení, které přijde s hodností i
   const nextPaint = (i) => Object.entries(DF.PAINTS).filter(([, q]) => q.rank === i && q.col).map(([id, q]) => `<u class="dye" title="${t('rank.paint', { paint: t('paint.' + id) })}" style="background:linear-gradient(160deg, ${q.col.body} 48%, ${q.col.under} 52%)"></u>`).join('');
   function mainMenu() {
-    S.state = 'menu'; S.game = null; S.tally = [0, 0];
+    stopFilm(); S.state = 'menu'; S.game = null; S.tally = [0, 0];
     setBackground(S.era);
     $hint.textContent = '';
     const rk = Pr.rank(), go = goButton();
@@ -477,7 +481,9 @@
     },
     setAuto(d) { DF.Touch.setAuto(!DF.Touch.auto); if (d.then === 'pause') pauseMenu(); else controls(); },
     setSnd(d) {
-      if (d.w === 'shake') R.setCalm(!R.calm()); else DF.Audio.cycleVolume(d.w);
+      if (d.w === 'shake') R.setCalm(!R.calm());
+      else if (d.w === 'film') { S.filmOn = !S.filmOn; try { localStorage.setItem('df_film', S.filmOn ? '1' : '0'); } catch (e) { /* nic */ } }
+      else DF.Audio.cycleVolume(d.w);
       if (d.then === 'pause') pauseMenu(); else controls();
       const b = $ui.querySelector(`[data-w="${d.w}"]`); if (b) b.focus({ preventScroll: true });
     },
@@ -580,6 +586,7 @@
       if (S.mode === 'online' && S.code) { hist.length = 0; hist.push(onlineHostLobby); } // letoun už se měnit nedá, spoluhráč má vybráno
       S.state = 'menu'; S.game = null; levelSelect(); setBackground(S.era);
     },
+    film() { startFilm(S.game); }, // znovu přehrát záběr rozhodující rány
     // host si mezi misemi přečte, co hostitel vybral
     nextBrief() { S.state = 'menu'; S.game = null; guestWait(); prepareNext(roomCfg()); },
   };
@@ -635,6 +642,7 @@
 
   function peerGone(msg) {
     const g = S.game;
+    if (S.state !== 'over') stopFilm();
     // vyhraná mise nebo Přežití ve dvou: výsledek se zapíše a ukáže, i když druhý hráč odešel dřív
     if ((S.state === 'play' || S.state === 'pause') && g && g.coop && g.slots.length && (g.survival || g.over)) {
       if (!g.over) { g.over = { win: false, wave: g.survival.wave }; g.overT = 0; }
@@ -642,7 +650,7 @@
     }
     if (S.state === 'over' && g && $ui.firstChild) { // výsledek už je na obrazovce: zůstane, jen bez další hry
       leaveOnlineQuiet();
-      $ui.querySelectorAll('.btns > :not([data-act="quit"])').forEach((el) => el.remove());
+      $ui.querySelectorAll('.btns > :not([data-act="quit"]):not([data-act="film"]):not(.pair)').forEach((el) => el.remove());
       $ui.firstChild.insertAdjacentHTML('afterbegin', `<p class="sub">${msg}</p>`);
       return;
     }
@@ -763,7 +771,8 @@
       if (d.i.ace) S.remoteEdge.ace = d.i.ace;
     } else if ((d.k === 'snap' || d.k === 'end') && S.role === 'guest') {
       if (S.game && S.game.cfg.remote && S.game.applySnapshot(d.s)) {
-        S.lastSnap = performance.now();
+        S.lastSnap = performance.now(); if (S.tape) S.tape.push(d.s);
+        if (d.film) S.hostFilm = true; // hostitel si před výsledkem přehraje záběr
         if (d.k === 'end' && (d.shown || !S.game.cfg.match)) S.hostDone = true; // hostitel už ukázal výsledek (starší verze posílá zprávu až s ním)
         if (S.game.over) settle(S.game); // skrytá karta nekreslí, ale výsledek zapsat musí
         if (document.hidden || S.game.events.length > 400) S.game.events = []; // skrytá karta nekreslí: po návratu nepřehrávat staré efekty
@@ -790,7 +799,9 @@
       const el = document.documentElement;
       if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* nejde to, hraje se v okně */ });
     }
+    stopFilm();
     S.game = new DF.Game(cfg); S.scene = S.next = null; S.coach = newCoach(cfg);
+    S.tape = cfg.training ? null : new DF.Tape(); S.game.taped = !!S.tape && !cfg.remote; S.filmed = S.hostFilm = false;
     if (cfg.players.length === 1 && cfg.level != null) try { localStorage.setItem('df_last', cfg.era + '|' + cfg.players[0].type); } catch (e) { /* nic */ }
     S.local = cfg.players.length > 1 && !cfg.online;
     S.viewSlots = S.local ? [0, 1] : [viewSlot || 0];
@@ -862,6 +873,7 @@
   function guardBack() { if (!guarded && window.history && window.history.pushState) { guarded = true; window.history.pushState({ df: 1 }, ''); } }
   window.addEventListener('popstate', () => {
     guarded = false;
+    if (S.film) { S.film.skip = true; guardBack(); return; }
     if (S.state === 'play') { if (S.game && !S.game.over) { S.state = 'pause'; S.pending = {}; pauseMenu(); } guardBack(); return; }
     const b = ['resume', 'back', 'leaveOnline', 'levels', 'mainMenu', 'quit'].map((a) => $ui.querySelector(`[data-act="${a}"]`)).find(Boolean);
     if (!b) { window.history.back(); return; } // hlavní nabídka: není kam se vrátit, tohle Zpět má opustit stránku
@@ -882,8 +894,8 @@
     if (g && S.state === 'play' && !document.hidden && g.t > 1.5) R.watchSpeed(dt);
     // vítězství proti botům: okamžik posledního sestřelu na chvíli zpomalit
     const real = dt;
-    if (g && g.mode === 'bots' && g.over && g.over.win && !g.training && S.state === 'play') {
-      if (S.slowT == null) S.slowT = 1.3;
+    if (g && g.mode === 'bots' && g.over && g.over.win && !g.training && S.state === 'play' && !S.film) {
+      if (S.slowT == null) S.slowT = willFilm(g) ? 0.7 : 1.3; // záběr ji ukáže zpomaleně celou
       if (S.slowT > 0) { S.slowT -= real; dt *= 0.28; }
     }
     // myší se míří kurzorem, u klávesnice při letu jen překáží
@@ -906,20 +918,21 @@
       return;
     }
 
-    if (DF.Input.pausePressed()) {
+    if (S.film && DF.Input.pollMenu()) S.film.skip = S.film.real > 0.3;
+    if (DF.Input.pausePressed() && !S.film) {
       if (S.state === 'play') {
         S.state = 'pause'; S.pending = {}; // host online: co ještě neodešlo, už se neprovede
         pauseMenu();
       } else if (S.state === 'pause') unpause();
     }
     // akce mohla spustit novou hru (odveta) nebo vrátit do menu – starou hru už nezpracovávat
-    if (S.state !== 'play' && menuPad() && (S.game !== g || S.state === 'menu')) return;
+    if (S.state !== 'play' && !S.film && menuPad() && (S.game !== g || S.state === 'menu')) return;
     const online = !!g.cfg.online;
     const paused = S.state === 'pause' && !online;
     // online pauza je jen overlay – hra běží dál, ale vlastní vstup se neuplatní (potvrzení nesmí vystřelit)
     const neutral = online && S.state === 'pause';
     // pod výsledkem letouny samy letí dál jako pozadí: nikdo je neřídí a nic je nezraní
-    const ended = S.state === 'over';
+    const ended = S.state === 'over' || !!S.film;
     g.truce = ended;
     const nowMs = performance.now();
 
@@ -963,13 +976,16 @@
           for (const k of inputs) if (k) { k.flip = k.missile = k.flare = false; k.ace = 0; }
         }
         S.remoteEdge = { flip: false, missile: false, flare: false, ace: 0 };
-        if (online) {
+        const taped = !!S.tape && S.tape.open;
+        if (online || taped) {
           snapT -= dt;
-          if (snapT <= 0 && !(ended && g.overT > 12)) { snapT = Math.max(0, snapT + 1 / 30); DF.Net.relay({ k: 'snap', s: g.snapshot() }); }
+          if (snapT <= 0 && !(ended && g.overT > 12)) { snapT = Math.max(0, snapT + 1 / 30); const s = shot(g); if (online) DF.Net.relay({ k: 'snap', s }); }
         }
+        g.taped = taped;
       }
     }
 
+    if (S.film) { runFilm(g, real); return; }
     if (S.coach && !paused) coach(g, S.coach, dt);
     // efekty a zvuk
     R.consumeEvents(g, S.viewSlots);
@@ -1007,9 +1023,51 @@
     // konec hry
     if (g.over) settle(g);
     if (g.over && g.cfg.remote) S.overT += real; // host ukáže výsledek zároveň s hostitelem; kdyby se ten odmlčel, nejpozději za 7 s
-    if (g.over && !S.overShown && (g.cfg.remote ? S.hostDone || S.overT > 7 : g.overT > 2.2)) { S.overShown = true; showOver(g); }
+    if (g.over && !S.overShown && !S.filmed && willFilm(g)) { // záběr, jakmile je nahráno i to, co se stalo po ráně
+      if (S.tape.ready(S.tape.decisive(g)) && (g.cfg.remote ? S.overT : g.overT) > 0.8) startFilm(g);
+      if (S.film || (g.cfg.remote ? S.overT : g.overT) < 3) return;
+    }
+    if (g.over && !S.overShown && (g.cfg.remote ? S.hostDone || S.overT > (S.hostFilm ? 2.5 : 7) : g.overT > 2.2)) { S.overShown = true; showOver(g); }
     if (g.cfg.remote && !g.over && S.overShown) { S.overShown = false; S.state = 'play'; clearUi(); }
   }
+
+  // ------------------------------------------------------------ záběr rozhodující rány (replay.js)
+  // snapshot hry; patří i na nahrávku
+  function shot(g) { const s = g.snapshot(); if (S.tape) S.tape.push(s); return s; }
+  // Sám se přehraje po výhře a po souboji. Po prohře jen na přání: kdo to chce hned zkusit znovu, nebude čekat.
+  const willFilm = (g) => S.filmOn && !document.hidden && !!S.tape && (g.mode === 'versus' || !!g.over.win) && !!S.tape.decisive(g);
+  let filmBack = null; // vrátí kouř a krátery hry
+  function startFilm(g) {
+    S.filmed = true;
+    const film = S.film || (S.tape && S.tape.film(g));
+    if (!film || S.film) return;
+    S.film = film; filmBack = R.filmFx(g.t - film.t); $ui.style.visibility = 'hidden'; $hint.textContent = '';
+    film.text = film.caption((s) => (g.cfg.online || S.local ? (S.viewSlots.length === 1 && s === S.viewSlots[0] ? t('film.you') : t('hud.playerN', { n: s + 1 }).replace(/[:\s]+$/, '')) : ''));
+    R.setViews(1);
+    const c = film.camera(R.size().w, R.size().h, R.baseZoom(R.size().h)); R.snapCamera(c.x, c.y, c.zoom);
+  }
+  function stopFilm() {
+    if (!S.film) return;
+    S.film = null; $ui.style.visibility = ''; filmBack(); filmBack = null;
+    DF.Audio.film(null); DF.Input.clearEdges(true); S.camInit = false;
+  }
+  function runFilm(g, dt) {
+    const f = S.film, { w, h } = R.size(), on = f.step(dt), c = f.camera(w, h, R.baseZoom(h));
+    g.events = []; // hra letí dál bez obrazu a zvuku
+    DF.Audio.engine(false, 0, 0, g.era); DF.Audio.foeEngine(null, g.era); DF.Audio.cockpit(null);
+    DF.Audio.film(f.speed); DF.Audio.hush(true); DF.Audio.music(S.state === 'over' ? 'menu' : 'calm', g.era);
+    R.setCamera(c.x, c.y, c.zoom, dt);
+    R.consumeEvents(f.g, null); R.updateFx(f.g, f.d);
+    R.draw(f.g, S.viewSlots); DF.Hud.film(R.ctx(), f);
+    if (on) return;
+    stopFilm();
+    if (S.state === 'play') { S.overShown = true; showOver(g); }
+  }
+  // přeskočit záběr: kterákoli klávesa, kliknutí nebo klepnutí
+  window.addEventListener('keydown', (e) => { if (S.film && !e.repeat && S.film.real > 0.3 && e.code !== 'KeyM' && e.code !== 'KeyN') { S.film.skip = true; e.preventDefault(); } });
+  window.addEventListener('pointerdown', () => { if (S.film && S.film.real > 0.3) S.film.skip = true; });
+  // spodní řádek výsledku: záběr (jestli ho je z čeho přehrát) a odchod do nabídky
+  const quitBtn = (g) => { const quit = `<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button>`; return S.tape && S.tape.film(g) ? `<div class="pair"><button data-act="film">${t('over.film')}</button>${quit}</div>` : quit; };
 
   // Automatická střelba na telefonu: pálí, když střely dolétnou k letícímu nepříteli nebo cíli, na který příď právě míří.
   function autoFire(g, p) {
@@ -1232,7 +1290,7 @@
   function settle(g) {
     if (S.result && S.result.g === g) return S.result;
     const r = S.result = { g, rank0: Pr.rank().i, score: teamScore(g), fresh: [], prev: 0, had: 0, medals: [], won: 0 }, diff = g.cfg.diff, win = !!g.over.win;
-    if (g.cfg.online && S.role === 'host' && DF.Net.connected()) DF.Net.relay({ k: 'end', s: g.snapshot() }); // host se o výsledku dozví hned, i kdyby hostitel vzápětí odešel
+    if (g.cfg.online && S.role === 'host' && DF.Net.connected()) DF.Net.relay({ k: 'end', s: shot(g), film: willFilm(g) }); // host se o výsledku dozví hned, i kdyby hostitel vzápětí odešel
     if (g.training) Pr.setTrained();
     if (g.mode === 'versus' && !g.over.draw) S.tally[g.over.winner]++; // stav odvet, dokud hráči neodejdou do nabídky
     if (g.training || g.mode !== 'bots') return r;
@@ -1256,8 +1314,9 @@
   }
   // note: proč hra skončila (odešel druhý hráč)
   function showOver(g, note) {
+    stopFilm();
     S.state = 'over';
-    if (g.cfg.online && S.role === 'host' && DF.Net.connected()) DF.Net.relay({ k: 'end', s: g.snapshot(), shown: true }); // výsledek server nezahodí ani pomalému spojení
+    if (g.cfg.online && S.role === 'host' && DF.Net.connected()) DF.Net.relay({ k: 'end', s: shot(g), shown: true }); // výsledek server nezahodí ani pomalému spojení
     const online = !!g.cfg.online, alone = online && !S.role, diff = g.cfg.diff; // obtížnost hry: host má vlastní nastavení
     const me = S.viewSlots[0];
     let html;
@@ -1315,7 +1374,7 @@
       if (Pr.unsaved()) body += `<p class="near">${t('over.unsaved')}</p>`;
       if (fresh.length) body += `<p class="promo">${fresh.map((id) => t('over.ace', { name: t('foe.' + id) })).join('<br>')}</p>`;
       html = `${note ? `<p class="sub">${note}</p>` : ''}${head}${sub}${body}${rankUp(rank0)}
-        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<div class="nextup">${nextUp()}</div>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
+        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<div class="nextup">${nextUp()}</div>` : `${btns}<button data-act="levels">${t('over.levels')}</button>`}${quitBtn(g)}</div>`;
     } else {
       const w = g.over.winner;
       const a = g.slots[0].kills, b = g.slots[1].kills;
@@ -1325,7 +1384,7 @@
       else if (S.local) head = t('over.pWins', { n: w + 1 });
       else head = t(w === me ? 'over.youWin' : 'over.youLose');
       html = `${note ? `<p class="sub">${note}</p>` : ''}<div class="big ${draw || S.local || w === me ? 'win' : 'lose'}">${head}</div><p class="sub">${t('over.duel', { a, b })}${S.tally[0] + S.tally[1] > 1 ? `<br><b>${t('over.tally', { a: S.tally[0], b: S.tally[1] })}</b>` : ''}</p>
-        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitRematch')}</p>` : `<button class="primary" data-act="retry">${t('over.rematch')}</button>`}<button class="ghost" data-act="quit">${t('btn.mainMenu')}</button></div>`;
+        <div class="btns">${alone ? '' : online && S.role === 'guest' ? `<p>${t('over.waitRematch')}</p>` : `<button class="primary" data-act="retry">${t('over.rematch')}</button>`}${quitBtn(g)}</div>`;
     }
     ui(html, { cls: '', noFocus: true });
     if (alone || !online) return;

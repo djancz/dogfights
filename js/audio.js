@@ -12,6 +12,7 @@
   const VOL = 4, vol = { sound: VOL, music: VOL };
   try { (localStorage.getItem('df_vol') || '').split('|').forEach((v, i) => { if (/^[0-4]$/.test(v)) vol[i ? 'music' : 'sound'] = +v; }); } catch (e) { /* nic */ }
   const gainOf = (k) => Math.pow(vol[k] / VOL, 1.6); // ucho vnímá hlasitost zhruba logaritmicky
+  let dull = null, drag = 1; // záběr po konci hry: efekty zní tlumeně a protáhle
   let pan = 0; // stereo poloha právě spouštěného zvuku (-1 vlevo … 1 vpravo)
 
   function init() {
@@ -44,6 +45,7 @@
 
   function noise(dur, f0, f1, vol, type, p) {
     if (!ctx || muted) return;
+    dur *= drag;
     const s = ctx.createBufferSource();
     s.buffer = noiseBuf;
     s.loop = true;
@@ -61,6 +63,7 @@
 
   function tone(freq, dur, vol, type, slide, p) {
     if (!ctx || muted) return;
+    dur *= drag; freq /= Math.sqrt(drag); if (slide) slide /= Math.sqrt(drag);
     const o = ctx.createOscillator();
     o.type = type || 'square';
     const t = ctx.currentTime;
@@ -225,6 +228,14 @@
     },
     // rozhodnuto, ale ještě se dolétává: hudba ztichne, ať vynikne dopad
     hush(on) { if (on !== !!mus.hush) { mus.hush = on; if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, on ? 0.12 : 0.5); } },
+    // záběr po konci hry: speed = rychlost přehrávání, null = konec záběru
+    film(speed) {
+      drag = speed == null ? 1 : Math.min(2.2, 1 / Math.max(0.2, speed));
+      if (!ctx) return;
+      if (!dull) { if (speed == null) return; dull = ctx.createBiquadFilter(); dull.type = 'lowpass'; dull.connect(master); }
+      if (dull.on !== (speed != null)) { dull.on = speed != null; sfx.disconnect(); sfx.connect(dull.on ? dull : master); }
+      if (dull.on) dull.frequency.setTargetAtTime(700 + 5200 * Math.pow(Math.min(1, speed), 2), ctx.currentTime, 0.05);
+    },
     // stereo poloha pro následující zvuky; 0 = střed
     setPan(p) { pan = Math.max(-0.85, Math.min(0.85, p || 0)); },
     // vol 0..1 podle vzdálenosti

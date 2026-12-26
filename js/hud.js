@@ -642,7 +642,25 @@
     ctx.fillStyle = 'rgba(214,170,90,0.8)'; ctx.fillRect(0, y - 0.75, w, 1.5);
   }
 
+  // Záběr po konci hry: černé pruhy jako ve filmu, blikající značka nahrávání, kdo koho dostal a jak záběr přeskočit.
+  function drawFilm(ctx, o) {
+    const sz = R.size(), hk = hudScale(), w = sz.w / hk, h = sz.h / hk, k = Math.min(1, o.real / 0.35), bar = Math.max(30, h * 0.085) * k * (2 - k);
+    minText = Math.min(24, 10.5 / hk);
+    ctx.save(); ctx.scale(hk, hk);
+    ctx.fillStyle = '#0b0906'; ctx.fillRect(0, 0, w, bar); ctx.fillRect(0, h - bar, w, bar);
+    const y = bar / 2 + 6;
+    ctx.globalAlpha = k;
+    if (R.calm() || o.real % 1 < 0.6) { ctx.fillStyle = '#d8553c'; ctx.beginPath(); ctx.arc(30, y - 5.5, 6, 0, Math.PI * 2); ctx.fill(); }
+    text(ctx, L('film.title'), 44, y, 17, '#f4e4b0');
+    text(ctx, L(DF.Touch.on ? 'film.tap' : 'film.skip'), w - 24, y, 13, '#c9bd98', 'right');
+    let size = Math.max(18, minText); ctx.font = `${size}px ${FONT}`; const wide = ctx.measureText(o.text).width;
+    if (wide > w - 48) { size = Math.max(9, Math.floor(size * (w - 48) / wide)); minText = 0; }
+    text(ctx, o.text, w / 2, h - bar / 2 + 6, size, '#f4e4b0', 'center');
+    ctx.restore();
+  }
+
   DF.Hud = {
+    film: drawFilm, // { real: jak dlouho záběr běží, text: popisek }
     // key: nová hláška nahradí starší stejného druhu
     banner(s, col, key, hold = 3.2) { if (key) banners = banners.filter((b) => b.key !== key); banners.push({ s, col, key, hold, t: R.time() }); if (banners.length > 3) banners.shift(); },
     clear() { banners = []; },

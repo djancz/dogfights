@@ -872,7 +872,7 @@
       return;
     }
     if (craters.some((c) => Math.abs(dx(c.x, x)) < 12)) return;
-    craters.push({ x, r: 8 + 6 * Math.min(2.4, s) });
+    craters.push({ x, r: 8 + 6 * Math.min(2.4, s), at: time });
     if (craters.length > 60) craters.shift();
   }
   function addColumn(x, k, life) {
@@ -1306,7 +1306,7 @@
 
   // zaměřovací rámeček kolem cíle, na který lokální hráč zamyká raketu
   function drawLocks(g, viewSlots) {
-    if (!g.humanPlane || !viewSlots) return;
+    if (!g.humanPlane || !viewSlots || g.film) return;
     for (const s of viewSlots) {
       const p = g.humanPlane(s);
       if (!p || p.st !== 'fly' || !p.lock) continue;
@@ -1655,8 +1655,7 @@
     for (const c of g.clouds || []) {
       const X = wsx(c.x), Y = sy(c.y), z = cam.zoom, w = c.rx * 2.8 * z, h = c.ry * 3.3 * z;
       let inside = false;
-      if (viewSlots && g.humanPlane) for (const s of viewSlots) {
-        const p = g.humanPlane(s);
+      if (viewSlots && g.humanPlane) for (const p of g.film ? g.film.map((id) => g.planeById(id)) : viewSlots.map((s) => g.humanPlane(s))) {
         if (p && p.st === 'fly') { const ex = dx(c.x, p.x) / c.rx, ey = (p.y - c.y) / c.ry; if (ex * ex + ey * ey < 1.25) inside = true; }
       }
       const al = c.a || (c.a = [1, 1]); // průhlednost v každém pohledu zvlášť
@@ -2611,5 +2610,13 @@
   R.worldToScreen = (wx, wy) => ({ x: wsx(wx), y: sy(wy) + VT });
   R.time = () => time;
   R.clearFx = () => { parts = []; popups = []; chutes = []; trails.clear(); muzzle.clear(); engines.clear(); hurt.fill(0); stings = []; shake = 0; };
+  // Záběr po konci hry (replay.js) má vlastní výbuchy a kouř. Ty ze hry se odloží a vrácená funkce je zase vrátí;
+  // krátery a sloupy kouře z posledních ago sekund v záběru teprve vzniknou.
+  R.filmFx = (ago) => {
+    const kept = { parts, popups, chutes, lights, craters, columns }, since = time - ago;
+    R.clearFx(); lights = [];
+    craters = craters.filter((c) => c.at < since); columns = columns.filter((c) => c.t > ago);
+    return () => { R.clearFx(); ({ parts, popups, chutes, lights, craters, columns } = kept); };
+  };
   R.emitSpawn = (x, y) => fx.ring(x, y, 60);
 })();
