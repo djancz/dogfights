@@ -10,7 +10,7 @@
     npm install
     node server.js        # http://localhost:8080  (jiný port: PORT=8091 node server.js)
 
-Server posílá statické soubory a zprostředkovává online hru pro dva hráče (místnosti s kódem).
+Server posílá statické soubory a zprostředkovává online hru pro dva až čtyři hráče (místnosti s kódem).
 Režim proti botům a lokální hra dvou hráčů fungují i bez serveru (otevřením index.html), online vyžaduje server.
 
 ## Ovládání
@@ -47,7 +47,10 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 ## Herní prvky
 - **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise, zvláštní rozkazy, Bitva o frontu a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
   U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
-  Online si druhý hráč přečte briefing mise, kterou hostitel vybral.
+  Online si ostatní přečtou briefing mise, kterou hostitel vybral.
+- **Online ve třech a ve čtyřech:** místnost má čtyři místa. Ve spolupráci pošle nepřítel za každého spoluhráče v první vlně o stíhačku víc, na tři a čtyři hráče i v každé další, a rekordy se vedou zvlášť podle počtu hráčů.
+  Souboj je pak bojem dvou týmů: počítají se sestřely celého týmu, hostitel může hráče přesouvat a menší tým doplní za každého chybějícího hráče wingman.
+  Můžete si zadat jméno, ostatní ho uvidí nad letounem, v seznamu spoluhráčů i ve výsledku. Když někdo odejde nebo mu vypadne spojení, jeho letoun řídí autopilot a ostatní hrají dál; kdo přijde během hry, přidá se k další.
 - **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5 nebo 10 sestřelů. Každý může mít jednoho nebo dva wingmany,
   jejich sestřely se počítají jejich hráči. Při odvetách výsledek ukazuje i počet vyhraných soubojů.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, míření před letící cíl, esa, bomby, v moderní éře rakety a světlice).
@@ -100,7 +103,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 - **Esa (speciální manévry):** 1 přemet, 2 obrat (Immelmann – půl smyčky a let opačným směrem), 3 kouřová clona
   (nepřátelé ani děla přes ni nevidí; v moderní éře i chaff proti raketám), 4 výkrut (krátce uhýbáte střelám). Každé eso má cooldown.
 - **Poškození:** poškozený letoun hůř zatáčí, kouří a táhne k zemi; těžce poškozený hoří.
-- **Skóre:** body za každý zničený cíl, série sestřelů bez zásahu zvyšuje násobič až na ×5. Každých 5000 bodů letoun navíc (dvěma hráčům se body počítají dohromady).
+- **Skóre:** body za každý zničený cíl, série sestřelů bez zásahu zvyšuje násobič až na ×5. Každých 5000 bodů letoun navíc (ve spolupráci se body počítají dohromady).
   Rekord každé mise se ukládá.
 - **Rakety:** držte nepřítele v zaměřovači, dokud rámeček nezčervená (LOCK) – pak se raketa navede.
   Bez zámku letí rovně. Zásoba se pomalu doplňuje.
@@ -121,4 +124,4 @@ Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *D
 a kód jsou vlastní.
 
 ## Struktura
-`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `ground.js` + `ground_art.js` vozidla, město a sestřelení letci · `front.js` bitva o frontu · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` grafika · `hud.js` · `replay.js` záběr poslední rány · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `ground.js` + `ground_art.js` vozidla, město a sestřelení letci · `front.js` bitva o frontu · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` grafika · `hud.js` · `replay.js` záběr poslední rány · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `crew.js` + `server.js` online · `main.js` menu a smyčka.

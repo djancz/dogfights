@@ -43,10 +43,11 @@
       for (const d of [180, 860]) this.addTurret(wrapX(hq + dir * d), s, i ? 0.5 * this.diff.skill : 0.5, kind);
       for (const d of [NEAR, NEAR + GAP, 700]) this.troop(i, mid - dir * d, d > NEAR ? 'truck' : 'tank');
     });
-    for (let k = 0; k < (this.coop ? 1 : 2); k++) this.frontAlly(F.hq[0] - 260 - k * 170, k === 0 && !this.coop);
+    for (let k = 0; k < this.frontMates(); k++) this.frontAlly(F.hq[0] - 260 - k * 170, k === 0 && !this.coop);
     for (let k = 0; k < this.frontFoes(); k++) this.frontFoe(F.hq[1] - 500 - k * 260);
   };
-  G.frontFoes = function () { return (FOES[this.cfg.diff] || 3) + (this.coop ? 1 : 0); };
+  G.frontFoes = function () { return (FOES[this.cfg.diff] || 3) + this.cfg.players.length - 1; };
+  G.frontMates = function () { return Math.max(0, 3 - this.cfg.players.length); }; // místo botů letí spoluhráči
   // i: 0 = naši, 1 = nepřítel
   G.troop = function (i, x, kind) {
     const side = i ? 1 - this.slots[0].side : this.slots[0].side, dir = i ? -1 : 1;
@@ -138,7 +139,7 @@
       L.wait = 1;
       const foes = live((p) => p.side !== ours && p.role !== 'bomber'), allies = live((p) => p.side === ours && p.slot < 0 && p.role !== 'bomber');
       if (foes < this.frontFoes() && (L.foeT = (L.foeT || 0) + 1) > 9) { L.foeT = 0; this.frontFoe(F.hq[1] - 100); }
-      if (allies < (this.coop ? 1 : 2) && (L.allyT = (L.allyT || 0) + 1) > 13) { L.allyT = 0; this.frontAlly(F.hq[0] - 200, !this.coop && !this.planes.some((p) => p.wing && p.st === 'fly')); }
+      if (allies < this.frontMates() && (L.allyT = (L.allyT || 0) + 1) > 13) { L.allyT = 0; this.frontAlly(F.hq[0] - 200, !this.coop && !this.planes.some((p) => p.wing && p.st === 'fly')); }
     }
     [0, 1].forEach((i) => { // nálety bombardérů, střídavě naše a jejich
       L.raid[i] -= dt;

@@ -23,7 +23,7 @@
   let popups = []; // body u zničených cílů
   const trails = new Map(); // stopy z křídel: id letadla -> { pts, a }
   let stings = []; // odkud přišly zásahy do vlastních letounů: { id, a: směr ke střelci, t: stáří }
-  const hurt = [0, 0]; // červený okraj obrazu po zásahu vlastního letounu, podle hráče
+  const hurt = [0, 0, 0, 0]; // červený okraj obrazu po zásahu vlastního letounu, podle hráče
   let ranges = [], groundPat = null, groundTile = null, groundKind = '';
   const pbuf = document.createElement('canvas'); const pg = pbuf.getContext('2d'); // buffer pro stínování letadel
   let flash = 0, nextFlash = 5, bolt = null;
@@ -1438,6 +1438,7 @@
         case 'waveClear': if (DF.Hud) DF.Hud.banner(DF.t('sv.clear', { wave: e.wave, pts: e.pts }), '#b8e08a'); A.goal(true); break;
         case 'train': A.goal(true); break;
         case 'wingDown': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingDown'), '#f0a08a'); break;
+        case 'left': if (DF.Hud) DF.Hud.banner(DF.t('msg.left', { who: DF.Hud.who(g, e.who) }), '#f0c8a0', 'left'); break;
         case 'wingIn': if (DF.Hud) DF.Hud.banner(DF.t('msg.wingIn'), '#9fd6a4'); break;
         case 'photo': fx.flash(e.x, e.y - 30, calm ? 60 : 150); addLight(e.x, e.y - 40, 260, 0.25); A.shutter(Math.max(0.3, v)); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.photo', { n: e.left }) : DF.t('msg.photoLast'), '#f5e6a8', 'photo'); break;
         case 'rescue': fx.ring(e.x, e.y - 60, 90); A.pickup(); if (DF.Hud) DF.Hud.banner(e.left ? DF.t('msg.rescue', { n: e.left }) : DF.t('msg.rescueLast'), '#b8e08a', 'photo'); break;
@@ -1731,7 +1732,7 @@
     if (columns.length) columns = columns.filter((c) => c.t < c.life);
     for (const p of popups) p.t += dt;
     if (popups.length) popups = popups.filter((p) => p.t < 1.7);
-    for (let i = 0; i < 2; i++) hurt[i] = Math.max(0, hurt[i] - dt * 2.4);
+    for (let i = 0; i < hurt.length; i++) hurt[i] = Math.max(0, hurt[i] - dt * 2.4);
     for (const q of stings) q.t += dt; stings = stings.filter((q) => q.t < STING_T);
     for (const p of g.planes) {
       if (p.st === 'gone') continue;

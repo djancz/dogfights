@@ -15,7 +15,7 @@
   const BOMB_REGEN = 14, MISSILE_REGEN = 12, FLARE_REGEN = 7;
   const ACE_CD = [0, 7, 9, 16, 7]; // cooldown manévrů es 1–4 (s)
   const LIFE_EVERY = 5000; // život navíc každých n bodů
-  const COOP_LIVES = 4; // letouny navíc do společné zásoby dvou hráčů
+  const COOP_LIVES = 4; // letouny navíc do společné zásoby za každého spoluhráče
   // lodě podle éry: rozměry, rychlost a děla [druh, poloha vůči středu]
   const SHIPS = {
     1: { w: 250, h: 50, speed: 14, guns: [['mg', 74, -30], ['mg', -78, -28]] },
@@ -41,7 +41,10 @@
   const PTS = { light: 100, std: 150, ace: 400, bomber: 250, turret: 50, base: 400, balloon: 150, airship: 600, train: 350, ship: 500, photo: 200, engine: 150, giant: 1000, truck: 100, tank: 200 };
   DF.ACE_CD = ACE_CD;
   DF.GOAL_BONUS = GOAL_BONUS;
-  DF.COOP_LIVES = COOP_LIVES;
+  DF.MAX_PLAYERS = 4; // online
+  DF.coopLives = (players) => COOP_LIVES * (players - 1);
+  // za každého spoluhráče letí v první vlně (v Přežití v každé) o stíhačku víc, za třetího a čtvrtého i v dalších
+  DF.coopMore = (wave, players) => Math.max(0, players - (wave ? 2 : 1));
 
   DF.LOCK_TIME = LOCK_TIME;
 
@@ -136,8 +139,9 @@
      * mode 'bots' místo mise z kampaně (level) umí i survival:true (nekonečné vlny), training:true (výcvik)
      * a orders: semínko mise složené náhodně (DF.orders); front:true = bitva o frontu (front.js)
      * v souboji ('versus') wings = kolik wingmanů má každý hráč; jejich sestřely se počítají jemu
+     * souboj týmů: na čí straně hráč je, určuje jeho letoun; sestřely se sčítají za celý tým. players[i].extra = wingmani navíc pro stranu s méně hráči
      * land = ráz krajiny mimo mise kampaně (DF.LANDS)
-     * dva hráči v players = kooperace: stejná strana, společná zásoba letounů
+     * víc hráčů v players = kooperace: stejná strana, společná zásoba letounů
      * remote = true -> klient online hry (nesimuluje, jen přijímá snapshoty)
      */
     constructor(cfg) {
@@ -194,7 +198,7 @@
         const type = cfg.players[0].type;
         const side = PLANES[type].side;
         const df = this.diff;
-        const hx = 3000, lives = this.training ? 1 : df.lives + (this.levelDef.spare || 0) + (this.coop ? COOP_LIVES : 0);
+        const hx = 3000, lives = this.training ? 1 : df.lives + (this.levelDef.spare || 0) + (this.coop ? DF.coopLives(cfg.players.length) : 0);
         cfg.players.forEach((pc, s) => {
           this.slots.push({ type: pc.type, side, paint: pc.paint, lives, kills: 0, respawnT: 0, pid: 0, score: 0, mult: 1, shots: 0, hits: 0, spawnX: wrapX(hx - s * 190) });
           this.slots[s].pid = this.spawn(pc.type, side, this.slots[s].spawnX, -520 - s * 90, 0, { slot: s, inv: 2 }).id;
@@ -257,26 +261,26 @@
         // versus: P1 spojenci vlevo, P2 osa vpravo
         const target = cfg.target || 5;
         this.target = target;
+        const first = PLANES[cfg.players[0].type].side, count = [0, 0]; // tým prvního hráče začíná vlevo, druhý vpravo
         cfg.players.forEach((pc, s) => {
           const type = pc.type;
-          const side = PLANES[type].side;
-          const sx = wrapX(3000 + s * 2200);
-          this.slots.push({ type, side, paint: pc.paint, lives: 99, kills: 0, respawnT: 0, pid: 0, spawnX: sx, shots: 0, hits: 0 });
-          const ang = s === 0 ? 0 : Math.PI;
-          const pl = this.spawn(type, side, sx, s === 0 ? -650 : -1150, ang, { slot: s, inv: 2 });
+          const side = PLANES[type].side, left = side === first, n = count[left ? 0 : 1]++;
+          const ang = left ? 0 : Math.PI, sx = wrapX(3000 + (left ? -190 * n : 2200 + 190 * n));
+          this.slots.push({ type, side, left, paint: pc.paint, lives: 99, kills: 0, respawnT: 0, pid: 0, spawnX: sx, shots: 0, hits: 0 });
+          const pl = this.spawn(type, side, sx, (left ? -650 : -1150) - n * 90, ang, { slot: s, inv: 2 });
           this.slots[s].pid = pl.id;
-          for (let k = 0; k < (cfg.wings || 0); k++) this.addDuelWing(s, sx - Math.cos(ang) * 170 * (k + 1), pl.y - 70 * (k + 1), ang);
+          for (let k = 0; k < this.duelWings(s); k++) this.addDuelWing(s, sx - Math.cos(ang) * 170 * (k + 1), pl.y - 70 * (k + 1), ang);
         });
         this.wingT = this.slots.map(() => 0);
       }
     }
 
     // ------------------------------------------------------------ vlny nepřátel
-    // proti dvěma hráčům letí o stíhačku víc: v misi v první vlně, v Přežití v každé (průzkumník z první mise zůstává sám)
     coopWave(list, i) {
-      if (!this.coop || this.levelDef.scout || (i && !this.survival)) return list;
+      const more = this.levelDef.scout ? 0 : DF.coopMore(this.survival ? 0 : i, this.cfg.players.length); // průzkumník z první mise zůstává sám
+      if (!more) return list;
       const k = list.findIndex(([role]) => role !== 'bomber' && role !== 'ace');
-      return k < 0 ? list.concat([['light', 1, 0.5]]) : list.map(([role, n, skill], j) => [role, j === k ? n + 1 : n, skill]);
+      return k < 0 ? list.concat([['light', more, 0.5]]) : list.map(([role, n, skill], j) => [role, j === k ? n + more : n, skill]);
     }
 
     // vlna přiletí celá z jedné strany (dir) z místa mimo obraz; bombardér startuje dál a letí k naší základně
@@ -319,6 +323,7 @@
       this.wings--;
     }
 
+    duelWings(slot) { return (this.cfg.wings || 0) + (this.cfg.players[slot].extra || 0); }
     addDuelWing(slot, x, y, ang) {
       const side = this.slots[slot].side, w = this.spawn(DF.rosterType(this.era, side, 'std', this.rand), side, wrapX(x), y, ang, { skill: 0.55, role: 'wing', inv: 2 });
       w.wing = true; w.lead = slot; this.leads.set(w.id, slot);
@@ -327,7 +332,7 @@
     stepDuelWings(dt) {
       this.slots.forEach((sl, s) => {
         const me = this.humanPlane(s), n = this.planes.filter((p) => p.wing && p.lead === s && p.st === 'fly').length;
-        if (n >= this.cfg.wings) { this.wingT[s] = 0; return; }
+        if (n >= this.duelWings(s)) { this.wingT[s] = 0; return; }
         this.wingT[s] += dt;
         if (this.wingT[s] < 9 || !me || me.st !== 'fly') return;
         const d = Math.sign(me.vx) || 1;
@@ -812,7 +817,7 @@
       this.t += dt;
       this.stepClouds();
       this.stepWaves(dt);
-      if (this.mode === 'versus' && this.cfg.wings && !this.over) this.stepDuelWings(dt);
+      if (this.mode === 'versus' && !this.over) this.stepDuelWings(dt);
       if (this.training) this.training.update(dt, inputs[0] || EMPTY);
       this.assignAttackers(dt);
       for (const p of this.planes) {
@@ -1623,7 +1628,7 @@
           for (const q of this.planes) {
             if (q.st === 'fly' && q.side !== sl.side && Math.abs(dx(sx, q.x)) < 500) { sx = wrapX(sx + 1000); break; }
           }
-          const right = s === 0 || this.coop;
+          const right = sl.left || this.coop;
           const np = this.spawn(sl.type, sl.side, sx, right ? -650 : -1150, right ? 0 : Math.PI, { slot: s, inv: 2.2 });
           sl.pid = np.id;
           np.fresh = this.t + 9; // po návratu do boje chvíli útočí jen jeden
@@ -1634,8 +1639,17 @@
 
     // ve dvou: na hráče už nezbyl letoun, poslední má spoluhráč
     noSpare(sl) { return !!this.coop && sl.lives > 0 && sl.lives <= this.slots.filter((q) => q !== sl && !q.waiting).length; }
-    // letoun, který hráč sleduje: svůj, nebo spoluhráčův, když už žádný nemá
-    eyes(slot) { const s = this.slots[slot]; return (s && s.out && this.humanPlane(1 - slot)) || this.humanPlane(slot); }
+    // čí letoun hráč sleduje: svůj, nebo spoluhráčův, když už žádný nemá
+    watched(slot) {
+      const s = this.slots[slot], n = this.slots.length;
+      if (s && s.out) for (let k = 1; k < n; k++) { const i = (slot + k) % n, p = this.humanPlane(i); if (p && p.st === 'fly' && !this.slots[i].out) return i; }
+      return s && s.out && n === 2 ? 1 - slot : slot;
+    }
+    eyes(slot) { return this.humanPlane(this.watched(slot)) || this.humanPlane(slot); }
+
+    // souboj: sestřely celého týmu, 0 = tým prvního hráče, 1 = jeho soupeři
+    teamOf(slot) { return this.slots[slot].side === this.slots[0].side ? 0 : 1; }
+    teamKills(team) { return this.slots.reduce((n, s, i) => n + (this.teamOf(i) === team ? s.kills : 0), 0); }
 
     basesLeft() { return this.bases.filter((b) => !b.dead && !b.home).length; }
 
@@ -1657,9 +1671,8 @@
           this.overT = 0;
         }
       } else {
-        const won = [];
-        for (let s = 0; s < this.slots.length; s++) if (this.slots[s].kills >= this.target) won.push(s);
-        if (won.length) { this.over = won.length > 1 ? { draw: true } : { winner: won[0] }; this.overT = 0; }
+        const won = [0, 1].filter((team) => this.teamKills(team) >= this.target);
+        if (won.length) { this.over = won.length > 1 ? { draw: true } : { winner: won[0] && this.slots.findIndex((s, i) => this.teamOf(i) === 1) }; this.overT = 0; } // winner = první hráč vítězného týmu
       }
     }
 
@@ -1769,7 +1782,7 @@
         pid: n(sl.pid), kills: n(sl.kills), lives: n(sl.lives), respawnT: n(sl.respawnT), waiting: !!sl.waiting, deaths: n(sl.deaths), score: n(sl.score), mult: n(sl.mult) || 1, out: !!sl.out, shots: n(sl.shots), hits: n(sl.hits), bestCombo: n(sl.bestCombo),
       }, { type: this.cfg.players[i].type, paint: this.cfg.players[i].paint, side: PLANES[this.cfg.players[i].type].side }));
       const o = s.over && typeof s.over === 'object' ? s.over : null;
-      this.over = o && { win: !!o.win, draw: !!o.draw, winner: o.winner === 1 ? 1 : 0, t: n(o.t), bonus: n(o.bonus), wave: n(o.wave), front: n(o.front), lost: Array.isArray(o.lost) ? GOAL_FIELDS[0][1].filter((k) => o.lost.includes(k)) : [] };
+      this.over = o && { win: !!o.win, draw: !!o.draw, winner: Number.isInteger(o.winner) && s.slots[o.winner] ? o.winner : 0, t: n(o.t), bonus: n(o.bonus), wave: n(o.wave), front: n(o.front), lost: Array.isArray(o.lost) ? GOAL_FIELDS[0][1].filter((k) => o.lost.includes(k)) : [] };
       if (o && DF.LOST_CAUSES.includes(o.why)) this.over.why = o.why;
       for (const e of s.events || []) { e.s = clamp(fin(e.s) ? e.s : 1, 0, 4); this.events.push(e); }
       return true;

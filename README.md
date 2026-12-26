@@ -10,7 +10,7 @@ World War I (biplanes), World War II (fighters with bombs) and the modern era
     npm install
     node server.js        # http://localhost:8080  (other port: PORT=8091 node server.js)
 
-The server serves the static files and relays the online two-player game (rooms with a code).
+The server serves the static files and relays the online game for two to four players (rooms with a code).
 Single player against bots and local two-player work without the server too (just open index.html); online play needs the server.
 
 ## Controls
@@ -47,7 +47,10 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
 ## Features
 - **Two players together:** co-op against bots at one keyboard or online – missions, special orders, the Battle for the Front and Survival. You share the spare planes and the enemy sends one more
   fighter. At one keyboard you share the view while you fly close together; when you split up, so does the screen. Medals and records are for solo flights.
-  Online, the second player reads the briefing of the mission the host has chosen.
+  Online, the others read the briefing of the mission the host has chosen.
+- **Online for three and four:** a room has four seats. In co-op the enemy sends one more fighter in the first wave for every teammate, with three or four players also in every later one, and records are kept for each number of players.
+  A duel is a fight of two teams: the kills of the whole team count, the host can move players between the teams, and the smaller team gets a wingman for every missing player.
+  You can enter a name that the others see above your plane, in the list of teammates and in the results. When someone leaves or loses the connection, the autopilot flies their plane and the others play on; whoever comes during a game joins the next one.
 - **Duel:** two players against each other at one keyboard or online, first to 3, 5 or 10 kills. Each side can bring one or two wingmen;
   their kills count for their player. The number of duels won stays on the result while you keep playing rematches.
 - **Training:** a few short tasks teach the controls (turning, throttle, guns, shooting ahead of a moving target, aces, bombs, plus missiles and flares in the modern era).
@@ -100,7 +103,7 @@ Best held sideways. The Back button pauses the flight, and *Add to home screen* 
 - **Aces (special manoeuvres):** 1 loop, 2 turnabout (Immelmann – half a loop and flying the other way), 3 smoke screen
   (enemies and guns cannot see through it; in the modern era also chaff against missiles), 4 roll (briefly dodge bullets). Each ace has a cooldown.
 - **Damage:** a damaged plane turns worse, smokes and sinks towards the ground; a badly damaged one burns.
-- **Score:** points for every destroyed target; a streak of kills without being hit raises the multiplier up to ×5. Every 5000 points earns an extra plane (for two players it is their shared score).
+- **Score:** points for every destroyed target; a streak of kills without being hit raises the multiplier up to ×5. Every 5000 points earns an extra plane (in co-op it is the shared score).
   The best score of each mission is saved.
 - **Missiles:** keep the enemy in your sights until the frame turns red (LOCK) – then the missile homes in.
   Without a lock it flies straight. The supply slowly refills.
@@ -121,4 +124,4 @@ The game was inspired by classic Flash aerial combat games (especially *Dogfight
 and code are original.
 
 ## Structure
-`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `front.js` battle for the front · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` graphics · `hud.js` · `replay.js` the replay of the last shot · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `server.js` online · `main.js` menus and the game loop.
+`js/data.js` planes and missions · `i18n.js` texts (EN/CS) · `progress.js` medals, ranks, records · `game.js` simulation · `ground.js` + `ground_art.js` vehicles, the city and downed airmen · `front.js` battle for the front · `training.js` training · `ai.js` bots · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` graphics · `hud.js` · `replay.js` the replay of the last shot · `audio.js` · `input.js` (keyboard + gamepad) · `touch.js` (touch) · `net.js` + `crew.js` + `server.js` online · `main.js` menus and the game loop.

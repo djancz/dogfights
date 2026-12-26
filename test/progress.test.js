@@ -47,12 +47,12 @@ test('the battle for the front keeps the best result and gives one point per era
   const DF = loadGame(), Pr = DF.Progress, points = () => Pr.rank().pts;
   assert.deepEqual(Pr.front(2, 'normal'), { share: 0, score: 0 });
   assert.equal(Pr.setFront(2, 'normal', 41, 3000).first, false); assert.equal(points(), 0);
-  assert.equal(Pr.setFront(2, 'normal', 96, 9000, true).first, false); // ve dvou se vede zvlášť a bod není
+  assert.equal(Pr.setFront(2, 'normal', 96, 9000, 2).first, false); // ve dvou se vede zvlášť a bod není
   assert.equal(points(), 0);
   const old = Pr.setFront(2, 'hard', 60, 2000); assert.equal(old.first, true); assert.equal(points(), 1);
   assert.equal(Pr.setFront(2, 'normal', 70, 1000).first, false); assert.equal(points(), 1);
   assert.deepEqual(Pr.front(2, 'normal'), { share: 70, score: 3000 });
-  assert.deepEqual(Pr.front(2, 'normal', true), { share: 96, score: 9000 });
+  assert.deepEqual(Pr.front(2, 'normal', 2), { share: 96, score: 9000 });
 });
 
 test('damaged storage reads as an empty one', () => {

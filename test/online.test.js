@@ -19,7 +19,7 @@ test('the guest refuses damaged snapshots and keeps its state', () => {
 // ------------------------------------------------------------ server
 function hasWs() { try { require('ws'); return true; } catch { return false; } }
 
-test('the server hands messages between two players', { skip: !hasWs() && 'run npm ci first' }, async (ctx) => {
+test('the server hands messages between the players of a room', { skip: !hasWs() && 'run npm ci first' }, async (ctx) => {
   const WebSocket = require('ws');
   const port = 20000 + process.pid % 20000;
   const child = spawn(process.execPath, [path.join(ROOT, 'server.js')], { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -43,16 +43,29 @@ test('the server hands messages between two players', { skip: !hasWs() && 'run n
   assert.match(code, /^[A-Z2-9]{4}$/);
   guest.send({ t: 'join', code: code.toLowerCase() });
   assert.equal((await guest.next()).t, 'joined');
-  assert.deepEqual(await host.next(), { t: 'peer', joined: true });
+  assert.deepEqual(await host.next(), { t: 'peer', joined: true, id: 1 });
   third.send({ t: 'join', code });
   assert.equal((await third.next()).code, 'full');
   host.send({ t: 'relay', d: { k: 'snap', n: 1 } });
   assert.deepEqual(await guest.next(), { t: 'relay', d: { k: 'snap', n: 1 } });
   guest.send({ t: 'relay', d: { k: 'in', n: 2 } });
-  assert.deepEqual(await host.next(), { t: 'relay', d: { k: 'in', n: 2 } });
+  assert.deepEqual(await host.next(), { t: 'relay', d: { k: 'in', n: 2 }, from: 1 });
   host.close();
   assert.deepEqual(await guest.next(), { t: 'peer', joined: false, closed: true });
   third.send({ t: 'join', code });
   assert.equal((await third.next()).code, 'noroom');
-  guest.close(); third.close();
+  // čtyři hráči: hostitel píše všem i jednomu, hosté jen hostiteli, a místo po odchodu zase někdo zabere
+  third.send({ t: 'create', size: 99 });
+  const big = (await third.next()).code, crew = [guest, await player(), await player()], late = await player();
+  for (const [i, g] of crew.entries()) { g.send({ t: 'join', code: big }); assert.equal((await g.next()).t, 'joined'); assert.deepEqual(await third.next(), { t: 'peer', joined: true, id: i + 1 }); }
+  late.send({ t: 'join', code: big }); assert.equal((await late.next()).code, 'full');
+  third.send({ t: 'relay', d: { k: 'start' }, to: 2 }); third.send({ t: 'relay', d: { k: 'snap' } });
+  assert.deepEqual(await crew[0].next(), { t: 'relay', d: { k: 'snap' } }); assert.deepEqual(await crew[1].next(), { t: 'relay', d: { k: 'start' } }); assert.deepEqual(await crew[1].next(), { t: 'relay', d: { k: 'snap' } }); await crew[2].next();
+  crew[2].send({ t: 'relay', d: { k: 'in' }, to: 1, from: 1 }); assert.deepEqual(await third.next(), { t: 'relay', d: { k: 'in' }, from: 3 }); // host nemůže psát jinému hostovi ani za něj
+  crew[0].send({ t: 'kick', id: 2 }); crew[0].send({ t: 'relay', d: { k: 'in' } }); assert.equal((await third.next()).from, 1); // odebírat smí jen hostitel
+  third.send({ t: 'kick', id: 2 }); assert.deepEqual(await crew[1].next(), { t: 'peer', joined: false, closed: true, kicked: true }); assert.deepEqual(await third.next(), { t: 'peer', joined: false, id: 2 });
+  late.send({ t: 'join', code: big }); await late.next(); assert.deepEqual(await third.next(), { t: 'peer', joined: true, id: 4 });
+  crew[0].close(); assert.deepEqual(await third.next(), { t: 'peer', joined: false, id: 1 });
+  third.close(); for (const g of [crew[2], late]) assert.deepEqual(await g.next(), { t: 'peer', joined: false, closed: true });
+  for (const g of [crew[1], crew[2], late]) g.close();
 });

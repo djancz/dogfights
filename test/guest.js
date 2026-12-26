@@ -50,6 +50,11 @@ const sync = (era) => {
     checkSame(playOnline({ mode: 'bots', era, survival: true, diff: 'normal', seed: 12, players: [{ type: a }, { type: a }] }, 60));
     checkSame(playOnline({ mode: 'bots', era, orders: 20261224, gen: 2, diff: 'normal', seed: 20261224, players: [{ type: a }, { type: a }] }, 60));
     checkSame(playOnline({ mode: 'bots', era, orders: 12, gen: 2, diff: 'normal', seed: 12, players: [{ type: a }, { type: a }] }, 30));
+    // čtyři hráči: tým proti týmu, spolu v misi a v Přežití
+    checkSame(playOnline({ mode: 'versus', era, target: 5, wings: 1, seed: 15, players: [{ type: a }, { type: b }, { type: a }, { type: b }] }, 45));
+    checkSame(playOnline({ mode: 'versus', era, target: 5, wings: 0, seed: 16, players: [{ type: b }, { type: a, extra: 1 }, { type: b }] }, 45));
+    checkSame(playOnline({ mode: 'bots', era, level: 9, diff: 'normal', seed: 17, players: [{ type: a }, { type: a }, { type: a }, { type: a }] }, 45));
+    checkSame(playOnline({ mode: 'bots', era, survival: true, diff: 'hard', seed: 18, players: [{ type: a }, { type: a }, { type: a }] }, 45));
     const line = playOnline({ mode: 'bots', era, front: true, diff: 'normal', seed: 21, theme: 'day', players: [{ type: a }, { type: a }] }, 60);
     checkSame(line);
     assert.ok(Math.abs(hostDX(line)) < 8, `${line.at}: the front is ${hostDX(line)} px elsewhere`);

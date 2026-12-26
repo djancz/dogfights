@@ -57,9 +57,9 @@ test('an older page of the host still ends mission 6 with the last fighter', () 
   assert.deepEqual([strike({}), strike({ remote: true, gen: 2 }), strike({ remote: true })], [true, true, false]);
 });
 
-test('two players meet one more fighter in the first wave of every mission but the first', () => {
-  const DF = loadGame(), foes = (level, two) => new DF.Game({ mode: 'bots', era: 2, level, diff: 'normal', seed: 3, players: two ? [{ type: 'spit' }, { type: 'spit' }] : [{ type: 'spit' }] }).foesLeft();
-  DF.LEVELS.forEach((lv, i) => assert.equal(foes(i, true) - foes(i, false), lv.scout ? 0 : 1, `mission ${i + 1}`));
+test('for every mate one more fighter flies in the first wave, for the third and fourth player also later', () => {
+  const DF = loadGame(), foes = (level, n) => new DF.Game({ mode: 'bots', era: 2, level, diff: 'normal', seed: 3, players: Array.from({ length: n }, () => ({ type: 'spit' })) }).foesLeft();
+  DF.LEVELS.forEach((lv, i) => [2, 3, 4].forEach((n) => assert.equal(foes(i, n) - foes(i, 1), lv.scout ? 0 : n - 1 + (n - 2) * (lv.waves.length - 1), `mission ${i + 1}, ${n} players`)));
 });
 
 test('mission 6 ends with the bases, whoever destroys them, and rewards a bomber that made it', () => {
