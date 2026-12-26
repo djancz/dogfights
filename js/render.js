@@ -1422,7 +1422,7 @@
           if (!mine(e)) break;
           popups.push({ x: e.x, y: e.y - 26, text: e.pts ? '+' + e.pts + (e.mult > 1 ? ' ×' + e.mult : '') : '+1', t: 0, big: e.pts >= 250 || e.mult >= 3, wing: !!e.wing, slot: e.slot });
           if (!e.wing && !won) A.score(e.mult || 0); break;
-        case 'assist': if (mine(e)) popups.push({ x: e.x, y: e.y - 26, text: DF.t('hud.assist'), t: 0, wing: true, slot: e.slot }); break;
+        case 'assist': if (mine(e)) popups.push({ x: e.x, y: e.y - 54, text: DF.t('hud.assist'), t: 0, wing: true, slot: e.slot }); break;
         case 'dust': if (DF.riverAt(e.x)) fx.smoke(e.x, e.y, 0, -90, 3, 0.4, -1); else fx.dust(e.x, e.y); break;
         case 'boom': {
           const s = e.s || 1;

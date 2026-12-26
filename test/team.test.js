@@ -29,12 +29,22 @@ test('everybody in a duel reads who shot down whom, also a wingman, a crash and 
   g.slots[0].kills = 1; const foe = p(2); kill(p(0).id, foe); assert.ok(feed(guests[2]).includes('· match point'), feed(guests[2]).join()); assert.deepEqual(room.problems(), []);
 });
 
-test('the replay of a duel shows the shot that decided it, not a crash of the same moment', async () => {
+for (const also of [false, true]) test(`the replay of a duel shows the shot that decided it, not ${also ? 'another kill' : 'a crash'} of the same moment`, async () => {
   const { room, g, host, guests, p } = await duel(); g.slots[0].kills = 2; const [me, bob, cat] = [p(0), p(1), p(2)]; room.step(60); bob.inv = cat.inv = 0;
-  g.damage(bob, 1e4, me.id); g.killPlane(cat, 0, true);
+  g.damage(bob, 1e4, me.id); if (also) g.damage(cat, 1e4, p(3).id); else g.killPlane(cat, 0, true);
   for (let i = 0; i < 300 && !room.windows.every((w) => w.S.film); i++) room.step();
-  for (const w of room.windows) { assert.equal(w.S.film.cut.id, bob.id); assert.ok(w.S.film.text.includes('Ada') || w.S.film.text.includes('(you)'), w.S.film.text); assert.ok(w.S.film.head.endsWith('3 : 0 Central Powers'), w.S.film.head); }
+  for (const w of room.windows) { assert.equal(w.S.film.cut.id, bob.id); assert.ok(w.S.film.text.includes('Ada') || w.S.film.text.includes('(you)'), w.S.film.text); assert.ok(w.S.film.head.endsWith(`${also ? 4 : 3} : 0 Central Powers`), w.S.film.head); }
   const f = guests[0].S.film; for (let i = 0; i < 200 && f.t < f.cut.t - 0.2; i++) room.step(); assert.deepEqual(f.labels().map((q) => q.s), ['Ada', 'you']); assert.deepEqual(room.problems(), []);
+});
+
+test('an opponent has either a name or an arrow, wherever they are on the screen', async () => {
+  const { room, g, host, p } = await duel(); const R = host.DF.Render, bob = p(1); g.clouds = []; p(2).x = host.DF.wrapX(p(0).x + 5000); p(3).x = host.DF.wrapX(p(0).x + 5000); room.step(3);
+  for (const [x, y] of [[300, -240], [640, -240], [1100, -30], [115, 135], [640, 80], [1200, 40], [300, 300], [-50, 300], [640, 715], [640, 900], [262, 160]]) {
+    const at = R.worldToScreen(bob.x, bob.y); bob.x = host.DF.wrapX(bob.x + (x - at.x) / R.cam.zoom); bob.y += (y - at.y) / R.cam.zoom;
+    const seen = Object.keys(hud(host)).filter((s) => /^Bob( \d+ m)?$/.test(s)); assert.equal(seen.length, 1, `at ${x}, ${y}: ${seen.join() || 'nothing'}`);
+    if (y < 0 || y > 720 || x < 0) assert.notEqual(seen[0], 'Bob', `a name outside the screen at ${x}, ${y}`);
+    const q = hud(host)[seen[0]]; assert.ok(!(q[0] < 246 && q[1] < 114), `under the panel at ${q}`);
+  }
 });
 
 test('who has softened a plane up for a teammate gets an assist', async () => {

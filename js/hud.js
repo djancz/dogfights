@@ -376,13 +376,14 @@
       panel(ctx, g, g.humanPlane(s), s, right ? w - 24 : 24, y0 + 24, local ? L(right ? 'hud.p2' : 'hud.p1') : '', right ? 'right' : 'left');
     }
     // šipky k cílům mimo obrazovku: leží na okraji plochy pod ukazateli a navzájem se nepřekrývají
-    const box = { l: 38, r: w - 38, t: split ? y0 + SPLIT_TOP[lower ? 1 : 0] + 14 : topPad + 22, b: split && !lower ? y1 - 46 : y1 - 40 };
+    const box = { l: 38, r: w - 38, t: split ? y0 + SPLIT_TOP[lower ? 1 : 0] + 14 : topPad + 22 + 20 * feed.length, b: split && !lower ? y1 - 46 : y1 - 40 };
     const arrows = [];
     // group: šipky stejného druhu u stejného okraje se sloučí do jedné s počtem
     // prio: když se u okraje všechny nevejdou, zůstanou ty s nejnižším číslem (0 = ohrožené letiště) a z nich nejbližší
-    const addArrow = (wx, wy, prio, kind, col, label, labelCol, group) => {
+    // force: cíl je sice v obraze, ale pod ukazateli
+    const addArrow = (wx, wy, prio, kind, col, label, labelCol, group, force) => {
       const sp = wts(wx, wy);
-      if (sp.x > box.l && sp.x < box.r && sp.y > box.t - 14 && sp.y < box.b) return;
+      if (!force && sp.x > box.l && sp.x < box.r && sp.y > box.t - 14 && sp.y < box.b) return;
       const cx = (box.l + box.r) / 2, cy = (box.t + box.b) / 2, vx = sp.x - cx, vy = sp.y - cy;
       const kx = (box.r - box.l) / 2 / Math.max(1, Math.abs(vx)), ky = (box.b - box.t) / 2 / Math.max(1, Math.abs(vy)), k = Math.min(kx, ky);
       const side = kx < ky ? (vx < 0 ? 'l' : 'r') : (vy < 0 ? 't' : 'b'), d = Math.hypot(vx, vy), same = group && arrows.find((q) => q.label === label && q.side === side);
@@ -401,7 +402,7 @@
       planeMark(v, p, c, y0, y1);
       const help = v.alarm && p.slot === v.alarm.slot; if (tag) continue; // je vidět i se jménem, šipka by jen překážela
       const mate = local && p.slot >= 0 ? p.slot + 1 + ' · ' : named(g, p.slot) ? who(g, p.slot) + ' ' : v.coop && p.slot >= 0 ? L('hud.mate') + ' ' : c === COL.ally && PLANES[p.type].cls === 'bomber' ? L('hud.bomber') + ' ' : c === COL.raid ? L('hud.raider') + ' ' : '';
-      addArrow(p.x, p.y, p.slot >= 0 || p.escort || c === COL.raid ? 1 : 2, 'plane', help ? 'rgba(255,181,46,0.98)' : c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) * metres(g)) + ' m' : '', c.text);
+      addArrow(p.x, p.y, p.slot >= 0 || p.escort || c === COL.raid ? 1 : 2, 'plane', help ? 'rgba(255,181,46,0.98)' : c.arrow, me ? mate + Math.round(Math.hypot(dx(me.x, p.x), p.y - me.y) * metres(g)) + ' m' : '', c.text, false, tag === null);
     }
     for (const b of g.bases || []) {
       if (b.dead) continue;
@@ -441,8 +442,9 @@
       const vert = side === 'l' || side === 'r', ax = vert ? 'y' : 'x', gap = (p, q) => (vert ? 40 : p.half + q.half);
       const aces = vert && local && slots.includes(side === 'l' ? 0 : 1); // v rohu dole leží ikony es
       const under = side === 't' && g.mode === 'bots' && !local ? (jet ? 306 : wingOf(g) || mates.length ? 206 : 0) : mates.length ? 206 : 0; // řada zbývajících letounů a wingman vlevo
-      const lo = side === 'l' ? topL : side === 'r' ? topR : split && !lower && side === 't' ? 262 : Math.max(box.l, under);
-      const hi = touch && side === 'b' ? w - touch : touch && side === 'r' ? box.b - low - 40 : vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : split && lower && side === 't' ? w - 262 : box.r;
+      const duel = side === 't' && g.mode === 'versus' && !split; // v souboji sahají štítky letounů níž než radar
+      const lo = side === 'l' ? topL : side === 'r' ? topR : duel || (split && !lower && side === 't') ? 262 : Math.max(box.l, under);
+      const hi = touch && side === 'b' ? w - touch : touch && side === 'r' ? box.b - low - 40 : vert ? (aces ? y1 - (split && !lower ? 116 : 92) : box.b) : (duel && local) || (split && lower && side === 't') ? w - 262 : box.r;
       let list = arrows.filter((q) => q.side === side).sort((p, q) => p[ax] - q[ax]);
       const need = () => list.reduce((sum, q, i) => sum + (i ? gap(list[i - 1], q) : 0), 0);
       while (list.length > 1 && need() > hi - lo) { const last = list.reduce((p, q) => (q.prio > p.prio || (q.prio === p.prio && q.d > p.d) ? q : p)); last.off = true; list = list.filter((q) => q !== last); }
@@ -545,11 +547,12 @@
     ctx.fillStyle = c.dot; ctx.fillRect(q.x - 13, by + 1, 26 * clamp(p.hp / p.maxhp, 0, 1), 2);
   }
 
-  // Jméno u letounu jiného hráče: nad značkou, a když tam není místo, pod letounem. Vrací false, když letoun není v obraze nebo je pod ukazateli.
+  // Jméno u letounu jiného hráče: nad značkou, a když tam není místo, pod letounem. Vrací false, když letoun není v obraze, a null, když je pod ukazateli.
   function nameTag(v, p, c, me) {
     const { ctx, g, w, h } = v, q = v.wts(p.x, p.y), half = PLANES[p.type].len * 0.5 * R.cam.zoom / v.hk, s = who(g, p.slot), low = DF.Touch.on ? (DF.Touch.aceBottom + DF.Touch.aceSize) / v.hk : 0;
     const under = (x, y) => (Math.abs(x - w / 2) < Math.min(260, w * 0.21) + 12 && y < topPad) || (x < 262 && y < Math.max(warnTop(g, me) - 16, matesEnd(g, me))) || (x > w - 236 && y < 84); // skóre a radar, štítek a spoluhráči, esa
-    if (q.x < 16 || q.x > w - 16 || q.y > h - 14 - low || under(q.x, q.y)) return false;
+    if (q.x < 16 || q.x > w - 16 || q.y < 8 || q.y > h - 14 - low) return false;
+    if (under(q.x, q.y)) return null;
     ctx.font = `${fontPx(13)}px ${FONT}`;
     const tw = ctx.measureText(s).width + 8, x = clamp(q.x, tw / 2 + 4, w - tw / 2 - 4), above = q.y - half - 32, y = above - 12 > 4 && !under(x, above - 10) ? above : q.y + half + 20;
     ctx.fillStyle = 'rgba(18,13,8,0.5)'; ctx.fillRect(x - tw / 2, y - 12, tw, 17);

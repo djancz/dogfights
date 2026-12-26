@@ -1620,7 +1620,7 @@
       this.event('down', p.x, p.y, 1, { id: p.id });
       const to = slot >= 0 && this.slots[slot].side !== p.side ? slot : lead != null && this.slots[lead].side !== p.side ? lead : -1;
       this.creditAssist(p, to);
-      this.blow('plane', p, owner, { to, wing: to >= 0 && to !== slot ? 1 : 0, lead: p.lead == null ? -1 : p.lead, end: this.mode === 'versus' && to >= 0 && this.teamKills(this.teamOf(to)) >= this.target ? 1 : 0 });
+      this.blow('plane', p, owner, { to, wing: to >= 0 && to !== slot ? 1 : 0, lead: p.lead == null ? -1 : p.lead, end: this.mode === 'versus' && to >= 0 && this.teamKills(this.teamOf(to)) === this.target ? 1 : 0 }); // jen ten, kterým tým dosáhl cíle, ne další v témže okamžiku
     }
 
     stepSlots(dt) {
