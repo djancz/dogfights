@@ -52,7 +52,7 @@ test('briefings, tips and orders are complete in both languages', () => {
     const check = (s, k) => assert.ok(typeof s === 'string' && s && s !== k && !/undefined|\{\w+\}|NaN/.test(s), `${l} ${k}: ${s}`);
     DF.LEVELS.forEach((lv, i) => {
       check(DF.levelName(i), `name ${i + 1}`);
-      for (const era of [1, 2, 3]) check(DF.levelBrief(i, era), `brief ${i + 1}, era ${era}`);
+      for (const era of [1, 2, 3]) { check(DF.levelBrief(i, era), `brief ${i + 1}, era ${era}`); check(DF.levelGoal(i, era), `goal ${i + 1}, era ${era}`); }
       for (const mode of ['Rot', 'Pilot', 'Mouse', 'Touch']) for (const era of [1, 2, 3]) check(DF.levelTip(i, mode, era), `tip ${i + 1} ${mode}, era ${era}`);
       for (const mode of ['Rot', 'Pilot', 'Mouse']) check(DF.levelTip(i, mode, 1, true), `tip ${i + 1} ${mode} for two`);
     });

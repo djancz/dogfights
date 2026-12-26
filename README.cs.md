@@ -47,11 +47,14 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
 ## Herní prvky
 - **Dva hráči spolu:** spolupráce proti botům u jedné klávesnice i online – mise, zvláštní rozkazy, Bitva o frontu a Přežití. Letouny navíc máte společné a nepřítel posílá o stíhačku víc.
   U jedné klávesnice máte společný obraz, dokud letíte blízko sebe; když se rozdělíte, rozdělí se i obrazovka. Medaile a rekordy jsou za sólo lety.
+  Online si druhý hráč přečte briefing mise, kterou hostitel vybral.
 - **Souboj:** dva hráči proti sobě u jedné klávesnice nebo online, do 3, 5 nebo 10 sestřelů. Každý může mít jednoho nebo dva wingmany,
   jejich sestřely se počítají jejich hráči. Při odvetách výsledek ukazuje i počet vyhraných soubojů.
 - **Výcvik:** pár krátkých úkolů naučí ovládání (zatáčení, plyn, střelbu, míření před letící cíl, esa, bomby, v moderní éře rakety a světlice).
   Kdo se dlouho netrefuje, tomu kroužek ukáže, kam mířit. Nováček má výcvik jako první tlačítko hlavní nabídky, později je ve výběru mise.
+  Pomáhá i první mise: průzkumník začíná před vámi, a když se netrefujete, ukáže se týž kroužek.
 - **Pokračovat:** první tlačítko hlavní nabídky vás vezme rovnou do další mise s letounem, se kterým jste letěli naposledy.
+  Napíše i to, o co v ní jde. Po třech misích nabídka přidá rozkaz dne, dokud ho nesplníte.
 - **Přežití:** nekonečné a stále silnější vlny nepřátel, dokud vám nedojdou letouny. Hraje se z výběru mise, ukládá se nejlepší vlna i skóre.
 - **Bitva o frontu:** dvě letky a dvě armády se přetahují o frontovou linii, sólo i ve dvou. Z obou stran k ní jezdí vozidla a kdo je na místě silnější, ten ji posouvá (tank platí za dva náklaďáky). Bez vaší pomoci naši pomalu prohrávají.
   Bombardujte a ostřelujte nepřátelská, zastavte bombardéry mířící na frontu a zničte nepřátelský sklad, tím na 45 sekund přerušíte posily.
@@ -67,6 +70,7 @@ Nejlíp se hraje na šířku. Tlačítko Zpět let pozastaví a volba *Přidat n
   od kadeta po generála a každá hodnost odemkne nové zbarvení letounu (vybírá se u výběru letadla, online ho vidí i soupeř).
 - **Mise s briefingem:** každá má úkol a tip. Kromě letadel je třeba ničit pozorovací balóny (v moderní éře
   radarové aerostaty), vzducholoď (AWACS), zásobovací vlak, pozemní základny a válečné lodě na moři. Směr ukazují žluté šipky s názvem cíle.
+  Nepřátelský bombardér, který míří na naše letiště, město nebo frontu, má oranžovou značku.
   Kulomety vzducholodi nestřílejí skrz její trup: shora vás ohrozí jen horní, zdola jen dolní.
 - **Průzkum (11. mise):** proleťte nízko vyznačenými rámečky nad čtyřmi nepřátelskými tábory, dokud necvakne závěrka, a snímky dovezte domů. Bojovat nemusíte.
 - **Obr (12. mise):** na naše letiště letí obří čtyřmotorový letoun s vlastními střeleckými věžemi. Trup má pancéřovaný, dokud mu nevyřadíte všechny motory;
@@ -115,4 +119,4 @@ Hra vznikla s inspirací klasickými flashovými leteckými souboji (zejména *D
 a kód jsou vlastní.
 
 ## Struktura
-`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `ground.js` + `ground_art.js` vozidla, město a sestřelení letci · `front.js` bitva o frontu · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.
+`js/data.js` letadla a mise · `i18n.js` texty (EN/CS) · `progress.js` medaile, hodnosti, rekordy · `game.js` simulace · `ground.js` + `ground_art.js` vozidla, město a sestřelení letci · `front.js` bitva o frontu · `training.js` výcvik · `ai.js` boti · `render.js` + `paint.js` + `planes_art.js` + `buildings_art.js` grafika · `hud.js` · `audio.js` · `input.js` (klávesnice + gamepad) · `touch.js` (dotyk) · `net.js` + `server.js` online · `main.js` menu a smyčka.

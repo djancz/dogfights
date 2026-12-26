@@ -311,10 +311,42 @@
   }
 
   // strom jako bitmapa 96×128 (pata uprostřed dole): 'leaf' | 'conifer' | 'bush' | 'palm' | 'cactus'
+  // topol: štíhlá koruna z drobných chomáčů listí, které míří vzhůru; nahoře řídne a prosvítá
+  function paintPoplar(g, r, tone, snowy) {
+    const lean = (r() - 0.5) * 9, axis = (t) => 36 + lean * t * t, wide = (t) => 21 * Math.pow(Math.sin(Math.PI * (0.16 + 0.84 * t)), 0.8) * (1 - 0.35 * t) + 2;
+    g.strokeStyle = '#43342a'; g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(36, 223); g.lineTo(axis(0.1), 180); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.moveTo(axis(0.1), 190); g.quadraticCurveTo(axis(0.4), 120, axis(0.95), 22); g.stroke(); // kmen prosvítá mezerami
+    const tufts = [];
+    for (let i = 0; i < 88; i++) {
+      const t = Math.pow((i + r()) / 88, 0.92), side = r() + r() - 1, w = wide(t);
+      if (t > 0.6 && r() < (t - 0.6) * 0.5) continue;
+      tufts.push([axis(t) + side * w, 204 - t * 190, (3 + r() * 3) * (1 - 0.4 * t), side]);
+    }
+    const puff = ([x, y, R, s], dx, dy, k, stretch) => { g.beginPath(); g.ellipse(x + dx, y + dy, R * k, R * k * stretch, s * 0.5, 0, TAU); g.fill(); };
+    for (const q of tufts) { g.fillStyle = tone(0.56 + 0.08 * r()); puff(q, 1.4, 3, 1.25, 1.9); }
+    for (const q of tufts) { g.fillStyle = tone(0.86 - q[3] * 0.16 + (r() - 0.5) * 0.12); puff(q, 0, 0, 1, 1.8); }
+    g.globalAlpha = 0.75; for (const q of tufts) if (q[3] < 0.35) { g.fillStyle = tone(1.24 - q[3] * 0.14); puff(q, -q[2] * 0.3, -q[2] * 0.5, 0.5, 1.6); } g.globalAlpha = 1;
+    if (snowy) for (const q of tufts) if (r() < 0.6) { g.fillStyle = 'rgba(244,248,252,0.85)'; puff(q, -0.5, -q[2] * 0.9, 0.7, 0.7); }
+  }
+  // holý strom: kmen se větví, větve se tenčí a stáčejí vzhůru; světlo padá zleva
+  function paintBare(g, r, tone, snowy) {
+    const limbs = [];
+    const grow = (x, y, a, len, w, n) => {
+      const bend = (r() - 0.5) * 0.5, x1 = x + Math.cos(a) * len, y1 = y + Math.sin(a) * len, mx = (x + x1) / 2 + Math.cos(a + 1.57) * bend * len * 0.4, my = (y + y1) / 2 + Math.sin(a + 1.57) * bend * len * 0.4;
+      limbs.push([x, y, mx, my, x1, y1, w]);
+      if (n) for (const s of r() < 0.35 && n < 4 ? [-1, 0.1, 1] : [-1, 1]) grow(x1, y1, a + s * (0.32 + r() * 0.34) - (a + 1.57) * 0.18, len * (0.62 + r() * 0.2), w * 0.62, n - 1);
+    };
+    grow(48, 127, -1.57 + (r() - 0.5) * 0.16, 36, 6.4, 4);
+    g.lineCap = 'round';
+    for (const [k, dx, kw] of [[0.75, 0.5, 1], [1.35, -0.4, 0.38]]) for (const [x, y, mx, my, x1, y1, w] of limbs) { g.strokeStyle = tone(k); g.lineWidth = w * kw; g.beginPath(); g.moveTo(x + dx * w * 0.5, y); g.quadraticCurveTo(mx + dx * w * 0.5, my, x1 + dx * w * 0.35, y1); g.stroke(); }
+    if (snowy) for (const [x, y, , , x1, y1, w] of limbs) if (w < 5 && Math.abs(x1 - x) > 4) { g.strokeStyle = 'rgba(244,248,252,0.85)'; g.lineWidth = Math.max(1, w * 0.5); g.beginPath(); g.moveTo(x, y - w * 0.5); g.lineTo(x1, y1 - w * 0.4); g.stroke(); }
+  }
   function makeTree(seed, kind, col, snowy) {
-    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 128;
+    const cv = document.createElement('canvas'); cv.width = kind === 'poplar' ? 72 : 96; cv.height = kind === 'poplar' ? 224 : 128;
     const g = cv.getContext('2d'), r = DF.rng(seed), c = rgb(col);
     const tone = (k) => `rgb(${clamp(c[0] * k, 0, 255) | 0},${clamp(c[1] * k, 0, 255) | 0},${clamp(c[2] * k, 0, 255) | 0})`;
+    if (kind === 'poplar') { paintPoplar(g, r, tone, snowy); return cv; }
+    if (kind === 'bare') { paintBare(g, r, tone, snowy); return cv; }
     if (kind !== 'bush') { g.fillStyle = '#43342a'; g.fillRect(45, 84, 6, 44); }
     if (kind === 'conifer') {
       for (let i = 0; i < 5; i++) {

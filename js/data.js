@@ -185,6 +185,7 @@
   // zničené letiště, zničené město nebo zajatí letci = prohraná mise (viz ground.js)
   // escort: náš bombardér letí zničit nepřátelské základny, hráč ho doprovází
   // strike: mise končí zničením cílů, stíhače netřeba sestřelit; baseHp: výdrž základen; gap: po kolika sekundách nejpozději přiletí další vlna
+  // guard: eso hlídá vlak, přiletí od něj a dřív, když se k němu hráč přiblíží
   // scout: první letoun je průzkumník a po čase prchá; home: naše základna, na kterou míří bombardéry
   // spare: letouny navíc v dlouhých misích; par: čas na medaili v sekundách podle éry
   // ace: které eso éry přiletí jako první (viz DF.ACES)
@@ -196,7 +197,7 @@
     { theme: 'day', land: 'desert', waves: [[['bomber', 1, 0.4], ['light', 1, 0.4]], [['light', 1, 0.4]]], aa: 0, bases: 1, home: true, wing: 1, par: [100, 80, 75] },
     { theme: 'dusk', waves: [[['std', 2, 0.5]], [['std', 1, 0.5]]], aa: 2, airship: 1, sea: true, wing: 1, spare: 1, par: [150, 130, 75] },
     { theme: 'blizzard', waves: [[['std', 2, 0.55]], [['std', 2, 0.55]], [['light', 2, 0.55]]], aa: 2, sam: 1, bases: 2, baseHp: 170, escort: true, strike: true, gap: 22, wing: 1, spare: 1, par: [115, 95, 85] },
-    { theme: 'sunset', land: 'desert', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, ace: 0, wing: 1, spare: 2, par: [85, 80, 90] },
+    { theme: 'sunset', land: 'desert', waves: [[['std', 2, 0.55]], [['ace', 1, 0.78]]], aa: 3, sam: 1, train: 1, guard: true, ace: 0, wing: 1, spare: 2, par: [85, 80, 90] },
     { theme: 'storm', waves: [[['bomber', 1, 0.55], ['std', 1, 0.6]], [['std', 2, 0.58]]], aa: 2, sam: 1, sea: true, ships: 2, home: true, wing: 2, spare: 2, par: [160, 160, 145] },
     { theme: 'night', waves: [[['std', 2, 0.62]], [['bomber', 1, 0.6], ['light', 1, 0.65]], [['std', 1, 0.65]]], aa: 3, sam: 1, bases: 2, balloons: 2, train: 1, home: true, wing: 2, spare: 4, par: [260, 230, 200] },
     { theme: 'sunset', land: 'autumn', waves: [[['std', 2, 0.5]], [['bomber', 1, 0.55], ['ace', 1, 0.6]], [['light', 1, 0.55], ['ace', 1, 0.68]]], aa: 2, sam: 1, bases: 2, airship: 1, home: true, ace: 1, wing: 2, spare: 6, par: [320, 280, 230] },
@@ -359,4 +360,9 @@
     DF.clearSpots = DF.groundClear(lv, hx);
   };
   DF.setTerrain(0);
+  // krajina jiné hry jen na chvíli: fn si z ní vezme, co potřebuje, a pak se vrátí ta současná
+  DF.borrowTerrain = (fn) => {
+    const old = table.slice(), { rivers, terrainSeed, land, clearSpots } = DF;
+    try { fn(); } finally { table.set(old); Object.assign(DF, { rivers, terrainSeed, land, clearSpots }); }
+  };
 })();

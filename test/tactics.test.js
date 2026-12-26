@@ -75,3 +75,23 @@ test('mission 6 ends with the bases, whoever destroys them, and rewards a bomber
     assert.deepEqual(g.over.lost, alive ? [] : ['escort'], at);
   }
 });
+
+test('the ace of mission 7 comes from the train and sooner when the player gets close to it', () => {
+  for (const era of [1, 2, 3]) for (const side of [1, -1]) {
+    const DF = loadGame(), g = new DF.Game({ mode: 'bots', era, level: 6, diff: 'normal', players: [{ type: { 1: 'camel', 2: 'spit', 3: 'f16' }[era] }] }), me = g.humanPlane(0), train = g.targets.find((t) => t.kind === 'train');
+    const hold = (d, seconds) => { for (let i = 0; i < seconds / DT; i++) { Object.assign(me, { x: DF.wrapX(train.x - side * d), y: -900, a: side > 0 ? 0 : Math.PI, inv: 9 }); g.step(DT, [{}]); } };
+    const foes = () => g.planes.filter((p) => p.side !== me.side && p.st === 'fly'), ace = () => g.planes.find((p) => p.ace);
+    hold(1000, 1); assert.ok(!ace(), `era ${era}: the ace joins two fighters`);
+    foes()[0].st = 'gone'; hold(2500, 5); assert.ok(!ace(), `era ${era}: far from the train`);
+    hold(1000, 0.1); assert.ok(ace(), `era ${era}: nobody guards the train`);
+    assert.equal(Math.sign(DF.dx(me.x, ace().x)), side, `era ${era}: the ace comes from the other side`);
+  }
+});
+
+test('reinforcements fly towards the player from either side', () => {
+  for (const era of [1, 2, 3]) for (const level of [1, 6, 8]) for (const dir of [1, -1]) {
+    const DF = loadGame(), g = new DF.Game({ mode: 'bots', era, level, diff: 'normal', players: [{ type: PLANE[era] }] }), old = new Set(g.planes), me = g.humanPlane(0);
+    g.spawnWave([['std', 2, 0.5]], me.x, dir);
+    for (const p of g.planes) if (!old.has(p)) assert.ok(Math.sign(DF.dx(me.x, p.x)) === dir && Math.cos(p.a) * dir < 0, `era ${era}, mission ${level + 1}: a plane from the ${dir > 0 ? 'right' : 'left'} flies away`);
+  }
+});

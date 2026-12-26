@@ -2,7 +2,7 @@
 (function () {
   const DF = window.DF;
   let ctx = null, master = null, sfx = null, noiseBuf = null, eng = null;
-  let muted = false, cockpitT = 0, jet = null, foe = null, whizzT = 0;
+  let muted = false, cockpitT = 0, jet = null, foe = null, whizzT = 0, markT = -1;
   // rána podle éry: délka, šum od–do, tón těla (Hz), hlasitost vlastního kulometu (změřená tak, aby nezanikla pod motorem a hudbou)
   const GUNS = { 1: [0.08, 2200, 420, 120, 0.36], 2: [0.07, 2700, 520, 150, 0.34], 3: [0.055, 3500, 700, 95, 0.26] };
   let shotT = 0;
@@ -170,7 +170,7 @@
     if (sfx) sfx.gain.setTargetAtTime(gainOf('sound'), ctx.currentTime, 0.02);
     if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.02);
   }
-  const musicGain = () => (mus.on ? MUSIC_VOL * gainOf('music') * (mus.duck ? 0.55 : 1) : 0);
+  const musicGain = () => (mus.on ? MUSIC_VOL * gainOf('music') * (mus.duck || mus.hush ? 0.55 : 1) : 0);
 
   function tick() {
     if (!ctx || ctx.state !== 'running' || !mus.mood) return;
@@ -223,6 +223,8 @@
         mus.cur = mood; mus.timer = setInterval(tick, 90);
       }
     },
+    // rozhodnuto, ale ještě se dolétává: hudba ztichne, ať vynikne dopad
+    hush(on) { if (on !== !!mus.hush) { mus.hush = on; if (mus.bus) mus.bus.gain.setTargetAtTime(musicGain(), ctx.currentTime, on ? 0.12 : 0.5); } },
     // stereo poloha pro následující zvuky; 0 = střed
     setPan(p) { pan = Math.max(-0.85, Math.min(0.85, p || 0)); },
     // vol 0..1 podle vzdálenosti
@@ -236,7 +238,12 @@
       noise(dur, f0 * 0.9, f1, 0.14 * vol);
     },
     hit(vol) { noise(0.05, 4200, 1500, 0.1 * vol, 'bandpass'); tone(900, 0.04, 0.03 * vol, 'square', 400); },
-    hitMark() { tone(1500, 0.045, 0.05, 'triangle', 2100, 0); }, // potvrzení vlastního zásahu
+    // potvrzení vlastního zásahu: nejvýš jednou za 80 ms, první po odmlce zazvoní víc
+    hitMark() {
+      if (!ctx || ctx.currentTime < markT + 0.08) return;
+      if (ctx.currentTime > markT + 0.4) { tone(2350, 0.11, 0.045, 'triangle', 1900, 0); noise(0.05, 5200, 2600, 0.09, 'bandpass', 0); }
+      markT = ctx.currentTime; tone(1500, 0.045, 0.05, 'triangle', 2100, 0);
+    },
     hurt() { noise(0.13, 900, 180, 0.26, 'lowpass', 0); tone(150, 0.1, 0.12, 'square', 70, 0); }, // zásah do vlastního letounu
     score(k) { tone(587, 0.1, 0.07, 'triangle', 587, 0); setTimeout(() => tone(880 + 60 * (k || 0), 0.2, 0.07, 'triangle', 880 + 60 * (k || 0), 0), 80); },
     wave() { tone(294, 0.28, 0.06, 'sawtooth', 294, 0); setTimeout(() => tone(392, 0.4, 0.06, 'sawtooth', 392, 0), 200); }, // houkačka: další vlna

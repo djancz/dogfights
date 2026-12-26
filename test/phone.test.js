@@ -70,3 +70,30 @@ test('after a lost city the result gives the tip of that mission', () => {
   for (let i = 0; i < 400 && S.state !== 'over'; i++) game.run(1);
   assert.equal(S.state, 'over'); assert.ok(game.ui.innerHTML.includes(DF.levelTip(13, 'Touch', 2)), game.ui.innerHTML);
 });
+
+// nakreslí ukazatele do záznamu: { texts, rects: barvy obdélníků }
+function record(game, g, opts = {}) {
+  const out = { texts: [], rects: [] }, state = {};
+  const ctx = new Proxy({}, { get: (o, k) => (k in state ? state[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 7 }) : k === 'fillText' ? (s) => { out.texts.push(String(s)); } : k === 'fillRect' ? () => { out.rects.push(state.fillStyle); } : () => ({ addColorStop() {} })), set: (o, k, v) => { state[k] = v; return true; } });
+  game.DF.Hud.draw(ctx, g, Object.assign({ local: false, viewSlots: [0] }, opts));
+  return out;
+}
+
+test('a bomber that threatens the airfield stands out, but not when it hides in a cloud', () => {
+  const game = openGame({ search: '?auto=bots&era=2&level=3', store: { df_lang: 'en' } }), { S } = game; game.run(30);
+  const g = S.game, bomber = g.planes.find((p) => p.role === 'bomber'), orange = '#ff9d2e';
+  let seen = record(game, g); assert.ok(seen.texts.some((s) => /^BOMBER \d+ m$/.test(s)), seen.texts.join('|')); assert.ok(seen.rects.includes(orange)); assert.ok(seen.texts.some((s) => /Enemies left 3/.test(s)));
+  g.hidden = (p) => p === bomber;
+  seen = record(game, g); assert.ok(!seen.texts.some((s) => /^BOMBER/.test(s)) && !seen.rects.includes(orange), 'the cloud does not hide the bomber');
+  assert.deepEqual(record(game, g, { over: true }), { texts: [], rects: [] });
+  assert.deepEqual(game.problems, []);
+});
+
+test('the icons of the aces take no touches until the training gets to them', () => {
+  const game = openGame({ width: 844, height: 390 }), { S } = game;
+  game.window.dispatch('pointerdown', { pointerType: 'touch' }); game.ui.querySelector('[data-act="learn"]').click(); game.run(5);
+  const aces = game.body.nodes.find((n) => n.id === 'touch').querySelector('.t-aces');
+  assert.equal(aces.style.display, 'none', 'invisible icons catch the steering thumb');
+  const tr = S.game.training; tr.i = tr.list.indexOf('ace'); tr.st = null; game.run(2);
+  assert.equal(aces.style.display, '');
+});
